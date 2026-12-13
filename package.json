@@ -1,0 +1,46 @@
+{
+  "name": "orgvault",
+  "version": "3.1.0",
+  "productName": "OrgVault",
+  "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "app.orgvault.desktop",
+    "productName": "OrgVault",
+    "copyright": "Copyright © OrgVault",
+    "files": [
+      "index.html",
+      "styles.css",
+      "org.js",
+      "app.js",
+      "sticky.html",
+      "sticky.css",
+      "sticky.js",
+      "electron/**",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "OrgVault.exe",
+      "icon": "electron/icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

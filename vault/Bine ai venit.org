@@ -1,0 +1,23 @@
+#+TITLE: Bine ai venit în OrgVault
+#+AUTHOR: OrgVault
+#+DATE: <2026-12-13>
+
+* Bun venit în OrgVault
+Aceasta este o aplicație de notițe *similară cu Obsidian*, dar nu
+folosește Markdown: fiecare notă este un fișier =Org Mode= (.org), randat
+în stil ~org-modern~ — titluri fără stele, TODO-uri colorate, sarcini
+bifabile direct din randare și tabele curate.
+
+Versiunea în engleză: [[Welcome.org][Welcome (English)]].
+
+* TODO Încearcă interfața
+- [ ] Apasă pe o casetă de mai jos — bifează sarcina chiar din randare
+- [X] Citește [[Proiecte.org]] și [[Agenda.org]]
+- [ ] Apasă pe un titlu din randare pentru a-l plia / deplia
+- [ ] Folosește căutarea (tasta ~/~), Agenda și Graful de linkuri
+
+* Ce este diferit față de Markdown?
+- Titlurile încep cu ~*~, ~**~, ~***~ — stelele sunt ascunse de randarea org-modern
+- Sarcinile sunt titluri cu cuvinte-cheie: *TODO*, *DOING*, *NEXT*, *DONE*
+- Metadatele stau în drawere ~:PROPERTIES:~, iar planificarea în ~SCHEDULED:~ / ~DEADLINE:~
+- Accentul este *bold*, italic este /italic/, iar codul inline este ~code~

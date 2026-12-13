@@ -1,0 +1,234 @@
+#+TITLE: OrgVault — Org Mode, randat modern / rendered modern
+#+AUTHOR: OrgVault
+
+* RO — Ce este OrgVault?
+OrgVault este o aplicație de notițe *similară cu Obsidian*, dar în loc de
+Markdown folosește =Org Mode= (.org), cu randare în stil ~org-modern~:
+titluri fără stele și cu bară colorată pe nivel, TODO-uri colorate
+(*TODO*, *DOING*, *NEXT*, *WAITING*, *DONE*), sarcini bifabile direct din
+randare, drawere ~:PROPERTIES:~, planificare ~SCHEDULED:~ / ~DEADLINE:~,
+tabele curate și blocuri de cod cu limbaj afișat.
+
+** Funcții
+- Vault local în browser (localStorage), explorator de fișiere .org
+- Editor + randare live, în modul Împărțit / Editor / Randare
+- Căutare în tot vaultul (tasta ~/~), structură, backlinkuri, etichete
+- Agendă TODO cu termene, graf de linkuri [[linkuri interne]]
+- Click pe un titlu din randare pliază / depliază secțiunea
+- Bifarea din randare scrie înapoi în sursa .org
+- Import fișiere .org / folder, descărcare notă curentă
+- Interfață bilingvă: comutatorul =RO / EN= din antetul barei laterale,
+  salvat local
+
+** Cum rulezi
+Nu este nevoie de instalare. Din folderul ~orgvault~:
+#+BEGIN_SRC shell
+python -m http.server 8000
+#+END_SRC
+Apoi deschide http://localhost:8000 în browser.
+Poți deschide și ~index.html~ direct, dar serverul local este recomandat.
+
+* EN — What is OrgVault?
+OrgVault is a note-taking app *similar to Obsidian*, but instead of
+Markdown it uses =Org Mode= (.org), rendered in ~org-modern~ style:
+star-free headlines with a coloured bar per level, colourful TODOs
+(*TODO*, *DOING*, *NEXT*, *WAITING*, *DONE*), tasks tickable right from
+the rendered view, ~:PROPERTIES:~ drawers, ~SCHEDULED:~ / ~DEADLINE:~
+planning, clean tables and code blocks with a language header.
+
+** Features
+- Local vault in the browser (localStorage), .org file explorer
+- Live editor + render, in Split / Editor / Render modes
+- Full-vault search (key ~/~), outline, backlinks, tags
+- TODO agenda with deadlines, internal-link graph
+- Click a rendered headline to fold / unfold its section
+- Ticking a rendered checkbox writes back to the .org source
+- Import .org files / folders, download the current note
+- Bilingual interface: the =RO / EN= switch in the sidebar header,
+  saved locally
+
+** How to run
+No installation needed. From the ~orgvault~ folder:
+#+BEGIN_SRC shell
+python -m http.server 8000
+#+END_SRC
+Then open http://localhost:8000 in your browser.
+Opening ~index.html~ directly also works, but a local server is recommended.
+
+* Diferențe față de Obsidian / Differences from Obsidian
+- Format: =.org= în loc de =.md= / =.org= instead of =.md=
+- Emphasis: *bold*, /italic/, _underline_, +strike+, ~code~, =verbatim=
+- Tasks are TODO-keyword headlines, not Markdown checkboxes alone
+- Next step posibil / possible next step: împachetare Electron / Electron packaging
+
+* Teste / Tests
+#+BEGIN_SRC shell
+node test/org.test.js
+#+END_SRC
+
+* OrgVault 2.0 — aplicația .exe / the .exe app
+** RO
+Versiunea profesională este o aplicație *Electron* împachetată ca un singur
+fișier Windows portabil: ~dist/OrgVault.exe~ (aprox. 105 MB, x64). Nu cere
+instalare: îl copiezi oriunde și îl pornești direct.
+
+Interfață apropiată de Obsidian: bară de titlu proprie cu controale de
+fereastră, /ribbon/ vertical în stânga, /tab-uri/ pentru notițe deschise,
+bară de stare jos. Implicit, o notă se deschide *randată automat*, ca în
+Obsidian (modul Randare); butonul =Editează= (sau ~Ctrl+E~) trece în editor,
+iar modul =Împărțit= arată editorul și randarea în același timp, cu
+actualizare automată la tastare.
+
+*Meniul slash ~/~*: tastează /=/= la început de linie în editor și apare o
+paletă de comenzi (filtrată după textul tastat, navigare cu săgeți + ~Enter~
+sau click): titluri, TODO/DONE/DOING, liste, casete de bifat, tabel, bloc
+de cod, citat, exemplu, notiță/callout, link intern, linie orizontală, data
+de azi, =SCHEDULED:=, =DEADLINE:= și drawer =:PROPERTIES:=.
+
+*Export*:
+- =Export HTML= generează un fișier HTML autonom (.html), cu stilurile
+  org-modern încorporate — îl poți trimite sau publica direct.
+- =Export PDF= în aplicația .exe folosește dialogul sistemului și
+  randarea nativă (A4, fundal inclus); în browser folosește foaia de
+  tipărire, care arată doar nota randată.
+
+Paleta rapidă ~Ctrl+O~ (ca „Quick switcher" din Obsidian) deschide notițe
+după nume sau după titlurile din interior.
+
+** Cum reconstruiești .exe-ul
+#+BEGIN_SRC shell
+npm.cmd install --save-dev electron electron-builder
+npm.cmd run build:win
+#+END_SRC
+Rezultatul apare în ~dist/OrgVault.exe~. Pentru un instalator clasic:
+~npm.cmd run build:installer~. Pentru rularea aplicației fără împachetare:
+~npm.cmd start~.
+
+** EN
+The professional build is an *Electron* app packaged as a single portable
+Windows file: ~dist/OrgVault.exe~ (~105 MB, x64). No installation needed —
+copy it anywhere and run it directly.
+
+Obsidian-like interface: custom title bar with window controls, a vertical
+ribbon on the left, note *tabs*, and a bottom status bar. By default a note
+opens *automatically rendered*, like in Obsidian (Render mode); the =Edit=
+button (or ~Ctrl+E~) switches to the editor, and =Split= shows editor and
+render side by side, updating automatically as you type.
+
+*Slash menu ~/~*: type /=/= at the start of a line in the editor and a
+command palette appears (filtered by what you type; arrows + ~Enter~ or
+click): headings, TODO/DONE/DOING, lists, checkboxes, table, code block,
+quote, example, callout note, internal link, horizontal rule, today's
+date, =SCHEDULED:=, =DEADLINE:= and a =:PROPERTIES:= drawer.
+
+*Export*:
+- =Export HTML= writes a standalone .html file with the org-modern styles
+  inlined — ready to send or publish.
+- =Export PDF= in the .exe app uses the system save dialog and native
+  rendering (A4, background included); in a browser it falls back to the
+  print sheet, which shows only the rendered note.
+
+The ~Ctrl+O~ quick switcher (like Obsidian's) opens notes by name or by
+inner headlines.
+
+* OrgVault 3.0 — folder, GitHub, teme, sticky / folder, GitHub, themes, sticky
+** RO
+- *New note* a fost reparat în .exe: dialogurile =prompt/confirm= nu sunt
+  implementate de Electron, așa că aplicația folosește acum dialoguri proprii.
+- *Tabele cu Tab*: în editor, ~Tab~ la tine în tabel mută în celula următoare
+  și *realiniază tot tabelul* (separatorul se recalculează); din ultima celulă
+  creează un rând nou, iar ~Enter~ într-un rând creează rând nou aliniat.
+  ~Shift+Tab~ merge în celula anterioară.
+- *Teme*: selector în bara laterală — OrgVault Dark (implicit),
+  *Tokyo Night*, *Tokyo Night Storm*, *Tokyo Night Day* și *City Lights*,
+  salvate automat.
+- *Folder vault real*: butonul =Deschide folder vault= (în .exe, dialog de
+  sistem; în browser, File System Access). Exploratorul arată arborele de
+  foldere de pe disc, modificările externe se reîncarcă automat (watcher), iar
+  scrierile merg direct în fișierele .org (inclusiv subfoldere la notițe noi:
+  „Folder/Notă").
+- *GitHub Sync* (ca în VS Code, în .exe): stare depozit (ramură, modificări,
+  ahead/behind, remote), listează fișierele modificate, butoane
+  =Inițializează git=, =Pull=, =Commit & Push= (fetch + pull --rebase +
+  add + commit + push, cu mesaj personalizabil) și =GitHub ↗=.
+- *Sticky notes pe ecran*: butonul sticky din ribbon creează ferestre
+  plutitoare mereu-deasupra (în .exe sunt ferestre Electron reale), editabile
+  și randate Org, redimensionabile și pliabile. Butonul =Salvează în
+  fișier…= le scrie în *fișierul ales de tine* (dialog de sistem în .exe;
+  în browser, selector de fișier sau cale în vault), iar după asociere
+  sticky-ul salvează automat în acel fișier.
+
+** EN
+- *New note fixed* in the .exe: Electron does not implement
+  =prompt/confirm=, so the app now uses its own dialogs everywhere.
+- *Tables with Tab*: ~Tab~ inside a table moves to the next cell and
+  *realigns the whole table* (the separator is recomputed); from the last
+  cell it creates a new row, and ~Enter~ in a row creates an aligned new
+  row. ~Shift+Tab~ goes to the previous cell.
+- *Themes*: a sidebar selector — OrgVault Dark (default), *Tokyo Night*,
+  *Tokyo Night Storm*, *Tokyo Night Day* and *City Lights*, saved automatically.
+- *Real vault folder*: =Open vault folder= (system dialog in the .exe;
+  File System Access in browsers). The explorer shows the on-disk folder
+  tree, external changes reload automatically (watcher), and writes go
+  straight to the .org files (including subfolders for new notes: “Folder/Note”).
+- *GitHub Sync* (VS Code-style, in the .exe): repository status (branch,
+  changes, ahead/behind, remote), changed-file list, and =Initialize git=,
+  =Pull=, =Commit & Push= (fetch + pull --rebase + add + commit + push,
+  with a custom message) and =GitHub ↗= buttons.
+- *On-screen sticky notes*: the ribbon sticky button creates always-on-top
+  floating windows (real Electron windows in the .exe), editable and
+  Org-rendered, resizable and collapsible. =Save to file…= writes them to
+  *the file you choose* (system dialog in the .exe; file picker or a vault
+  path in browsers), and once linked the sticky autosaves into that file.
+
+* OrgVault 3.1.0 — curat, rapid, sticky mereu deschis
+** RO
+- Butoane mai mici și mai fine peste tot (ribbon, tab-uri, bara notei, sidebar).
+- Comutatorul Edit/Randare din dreapta barei notei (✎ ⇄ carte, ~Ctrl+E~),
+  navigare Înapoi/Înainte cu istoric, meniu ~⋮~ cu toate acțiunile.
+- Panouri laterale închise implicit la pornire (interfață curată).
+- =Salvează ca…= pentru nota principală (dialog de sistem în .exe).
+- Click pe badge-ul TODO îl ciclează (TODO → DOING → NEXT → WAITING →
+  DONE → fără), iar Agenda marchează termenele depășite.
+- =Live Preview= pe blocuri: activează din meniul ⋮, apoi click pe orice
+  bloc din randare îl editează pe loc, înapoi în sursa .org.
+- Panou =Source Control= dedicat (ribbon + tab-uri Explorer/SCM, badge cu
+  numărul de modificări), ca în VS Code.
+- =Captură rapidă= (~Ctrl+Alt+N~, inclusiv hotkey global în .exe) în
+  ~Inbox.org~ și =Jurnal zilnic= cu calendar (~Daily/YYYY-MM-DD.org~).
+- Tabele: toolbar în randare (+/− rând și coloană, aliniere
+  stânga/centru/dreapta prin separator :--: / --:), Tab/Enter realiniază.
+- Imagini: paste și drag-drop în editor (salvate în ~assets/~, linkuri
+  automate); drag-drop de fișiere .org le importă.
+- Linkuri spre titluri =[[fișier.org::*Titlu]]=, referințe la blocuri
+  =[[fișier::^id]]=, embed-uri =![[fișier.org]]= și =![[imagine.png]]=.
+- Proprietățile din randare se editează cu click (prompt pe valoare).
+- Template-uri la New Note: goală, ședință, proiect, jurnal zilnic, citire.
+- Sticky notes: închiderea ferestrei principale le lasă deschise (aplicația
+  rămâne în system tray, cu meniu „Ieșire completă"); opțional pornesc
+  singure la loginul Windows, ascunse în tray (Setări).
+
+** EN
+- Smaller, finer buttons everywhere (ribbon, tabs, note bar, sidebar).
+- Edit/Render switch at the top-right of the note pane (pencil ⇄ book,
+  ~Ctrl+E~), Back/Forward history navigation, and everything else in the
+  =⋮= menu. Side panels start collapsed for a clean reading view.
+- =Save as…= for the main note (system dialog in the .exe).
+- Clicking a TODO badge cycles its state; the Agenda flags overdue items.
+- Block-level =Live Preview=: enable it from the =⋮= menu, then click any
+  rendered block to edit it in place, back into the .org source.
+- Dedicated =Source Control= panel (ribbon + Explorer/SCM sidebar tabs,
+  change-count badge), VS Code-style.
+- =Quick capture= (~Ctrl+Alt+N~, including a global hotkey in the .exe)
+  into ~Inbox.org~, and =Daily notes= with a calendar (~Daily/YYYY-MM-DD.org~).
+- Tables: rendered-view toolbar (+/− row and column, left/center/right
+  alignment via the separator), Tab/Enter realign.
+- Images: paste & drag-drop into the editor (saved under ~assets/~,
+  automatic links); dropping .org files imports them.
+- Heading links =[[file.org::*Heading]]=, block refs =[[file::^id]]=,
+  and embeds =![[file.org]]= / =![[image.png]]=.
+- Rendered :PROPERTIES: values are click-to-edit.
+- New-note templates: blank, meeting, project, daily, reading.
+- Sticky notes: closing the main window leaves them open (the app stays
+  in the system tray, with a full Quit in the tray menu); optionally they
+  start by themselves at Windows login, hidden in the tray (Settings).

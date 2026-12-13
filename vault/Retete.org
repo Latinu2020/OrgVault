@@ -1,0 +1,16 @@
+#+TITLE: Rețete / Recipes
+
+* Clătite :gatit:mic-dejun:
+:PROPERTIES:
+:Timp: 20 min
+:Portii: 4
+:END:
+
+| Ingredient | Cantitate |
+|------------+-----------|
+| Făină | 250 g |
+| Lapte | 500 ml |
+| Ouă | 2 |
+
+- Amestecă ~făina~ cu sarea, adaugă *treptat* laptele.
+- Prăjește câte ~2 minute~ pe fiecare parte.

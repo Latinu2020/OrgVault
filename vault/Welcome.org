@@ -1,0 +1,23 @@
+#+TITLE: Welcome to OrgVault
+#+AUTHOR: OrgVault
+#+DATE: <2026-12-13>
+
+* Welcome to OrgVault
+This is a note-taking app *similar to Obsidian*, but it does not use
+Markdown: every note is an =Org Mode= file (.org), rendered in
+~org-modern~ style — star-free headlines, colourful TODOs, tasks you
+can tick right from the rendered view, and clean tables.
+
+Versiunea în română: [[Bine ai venit.org][Bine ai venit]].
+
+* TODO Try the interface
+- [ ] Click a checkbox below — tick the task right from the render
+- [X] Read [[Proiecte.org]] and [[Agenda.org]]
+- [ ] Click a headline in the render to fold / unfold it
+- [ ] Use search (key ~/~), the Agenda and the Link graph
+
+* What is different from Markdown?
+- Headlines start with ~*~, ~**~, ~***~ — org-modern rendering hides the stars
+- Tasks are headlines with keywords: *TODO*, *DOING*, *NEXT*, *DONE*
+- Metadata lives in ~:PROPERTIES:~ drawers; planning uses ~SCHEDULED:~ / ~DEADLINE:~
+- Bold is *bold*, italic is /italic/, inline code is ~code~

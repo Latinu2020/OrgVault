@@ -1,0 +1,9 @@
+/* OrgVault Sticky — fereastră plutitoare autonomă (Electron) */
+html, body { height: 100%; }
+body { margin: 0; background: #2b2b26; overflow: hidden; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+#stickyApp { height: 100vh; display: flex; flex-direction: column; }
+#stickyApp .sticky-head { cursor: grab; }
+#stickyApp .sticky-body { flex: 1; min-height: 0; }
+#stickyApp textarea[hidden], #stickyApp .sticky-preview[hidden] { display: none; }
+#stickySaveBtn { white-space: nowrap; }
+#stickyStatus { color: #b9b08a; font-size: 11px; }

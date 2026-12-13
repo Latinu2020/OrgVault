@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrgVault Sticky</title>
+  <link rel="icon" href="data:,">
+  <script>
+    try { var __th = localStorage.getItem('orgvault.theme'); if (__th) document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="sticky.css">
+</head>
+<body>
+  <div id="stickyApp">
+    <div class="sticky-head">
+      <input id="stickyTitle" class="sticky-title" type="text" placeholder="Sticky" autocomplete="off">
+      <button id="stickyMode" title="Editează / Randare — Edit / Render">◉</button>
+      <button id="stickyPin" class="on" title="Fixează deasupra / Keep on top">⌖</button>
+      <button id="stickyCollapse" title="Restrânge / Collapse">—</button>
+      <button id="stickyClose" title="Închide / Close">✕</button>
+    </div>
+    <div class="sticky-body" id="stickyBodyBox">
+      <textarea id="stickyEditor" spellcheck="false" placeholder="* notiță rapidă…"></textarea>
+      <div class="sticky-preview" id="stickyPreviewWrap" hidden>
+        <article id="stickyPreview" class="org-preview"></article>
+      </div>
+    </div>
+    <div class="sticky-foot" id="stickyFoot">
+      <span id="stickyFileLabel" class="sticky-file">—</span>
+      <button id="stickySaveBtn" class="btn small">Salvează în fișier…</button>
+    </div>
+  </div>
+  <script src="org.js"></script>
+  <script src="sticky.js"></script>
+</body>
+</html>

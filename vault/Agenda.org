@@ -1,0 +1,18 @@
+#+TITLE: Agenda
+
+* TODO [#A] Termină prototipul OrgVault
+SCHEDULED: <2026-12-14> DEADLINE: <2026-12-15>
+
+- [ ] Testează randarea org-modern
+- [X] Adaugă bifarea din randare
+
+* NEXT Cumpără un caiet nou :personal:
+SCHEDULED: <2026-12-18>
+
+* WAITING Răspuns de la editură :asteptare:
+
+* DONE Configurează vaultul local
+CLOSED: <2026-12-13>
+:LOGBOOK:
+- S-a creat la 2026-12-13
+:END:

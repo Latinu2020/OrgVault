@@ -1,0 +1,30 @@
+#+TITLE: Proiecte / Projects
+
+* TODO [#A] Lansează OrgVault :release:carte:
+SCHEDULED: <2026-12-20>
+:PROPERTIES:
+:Owner: Eu
+:Deadline: 2026-12-20
+:Tags: release, carte
+:END:
+
+Notele sunt fișiere .org locale; randarea este org-modern.
+
+- [ ] Pagina de prezentare
+- [ ] Capturi de ecran
+- [X] Numele nou: OrgVault
+
+* DOING Scrie documentația :docs:
+DEADLINE: <2026-12-27>
+
+#+BEGIN_QUOTE
+Org Mode este un mod de editare a textului pentru capturarea de notițe,
+listele de sarcini, planificarea proiectelor și autorarea de documente.
+#+END_QUOTE
+
+* NEXT Export în alte formate :idee:
+- [ ] HTML
+- [ ] PDF
+
+* DONE Alege formatul fișierelor :decizie:
+Fișierele sunt =.org=, nu Markdown.
