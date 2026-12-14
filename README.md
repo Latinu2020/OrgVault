@@ -17,9 +17,19 @@ Notițe Org Mode cu interfață tip Obsidian, randare modernă și sincronizare 
 
 ---
 
+![OrgVault — rendered note, folder tree and calendar](docs/screenshots/main.png)
+
 OrgVault keeps your notes as plain `.org` files in a folder you own, and gives them the interface you know from Obsidian: a file tree, tabs, backlinks, a graph, a calendar, Kanban and a command palette. Notes render in the clean [org-modern](https://github.com/minad/org-modern) style, so headlines, TODO states, tags, tables and code blocks look good without leaving Org syntax.
 
 Everything stays text. Every change — ticking a task, moving a Kanban card, renaming a note — is written back to the `.org` source, so it works with Emacs, diffs cleanly and syncs through Git.
+
+## Screenshots
+
+| Editor and live render | Kanban board |
+| --- | --- |
+| ![Split view: Org source next to the rendered note](docs/screenshots/split.png) | ![Kanban board with TODO, DOING, NEXT, WAITING and DONE columns](docs/screenshots/kanban.png) |
+| **Calendar** | |
+| ![Month calendar with daily notes and scheduled tasks](docs/screenshots/calendar.png) | |
 
 ## Features
 

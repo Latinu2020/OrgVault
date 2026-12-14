@@ -3464,6 +3464,7 @@
     lang = newLang;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* noop */ }
     applyLang();
+    renderCalendar($('rightCal'), true);
   }
   $('langRo').addEventListener('click', function () { setLang('ro'); });
   $('langEn').addEventListener('click', function () { setLang('en'); });

@@ -640,7 +640,7 @@ body.resizing{cursor:col-resize;user-select:none}
 #modal[data-kind="kanban"] #modalBody{display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
 .kb-bar{display:flex;align-items:center;gap:14px}
 .kb-hint{color:var(--faint);font-size:12px}
-.kb-board{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;overflow-x:auto;padding-bottom:4px}
+.kb-board{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:4px}
 .kb-col{display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,.025);border:1px solid var(--border-soft);border-radius:12px;transition:border-color .12s,background .12s}
 .kb-col.over{border-color:var(--accent);background:rgba(168,130,255,.07)}
 .kb-col>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-soft)}
