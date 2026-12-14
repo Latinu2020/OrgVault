@@ -10,6 +10,7 @@ Notițe Org Mode cu interfață tip Obsidian, randare modernă și sincronizare 
 [![Downloads](https://img.shields.io/github/downloads/Latinu2020/OrgVault/total)](https://github.com/Latinu2020/OrgVault/releases)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [**Download**](https://github.com/Latinu2020/OrgVault/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Shortcuts](#keyboard-shortcuts) · [Build](#building-from-source) · [Română](#română)
 
@@ -133,6 +134,10 @@ The renderer also runs in a browser: serve the folder (for example `python -m ht
 | `electron/` | Desktop shell: vault access, Git, tray, hotkeys |
 | `test/org.test.js` | Tests |
 
+## License
+
+[MIT](LICENSE) © 2026 Latinu2020
+
 ## Changelog
 
 See the [releases page](https://github.com/Latinu2020/OrgVault/releases) and [CHANGELOG.org](CHANGELOG.org).
@@ -146,5 +151,7 @@ See the [releases page](https://github.com/Latinu2020/OrgVault/releases) and [CH
 **Ce poate face:** editor cu randare live și meniu `/`, link-uri `[[…]]`, bară de formatare, tabele cu stiluri și sortare, imagini lipite, Kanban, calendar, agendă cu repetări, interogări Dataview, căutare cu filtre, panou Git cu rezolvare de conflicte, coș și backup, export HTML / PDF / Word, sticky notes pe ecran și captură rapidă.
 
 **Instalare:** descarcă din [ultimul release](https://github.com/Latinu2020/OrgVault/releases/latest) fie `OrgVault-Setup-x.y.z.exe` (instalare per utilizator, **fără drepturi de administrator**), fie `OrgVault-Portable.exe` (fără instalare). Pornește aplicația și alege **Deschide folder vault**.
+
+Licență: [MIT](LICENSE).
 
 Executabilele nu sunt încă semnate digital: la prima pornire, Windows SmartScreen poate afișa un avertisment — alege **Mai multe informații → Rulează oricum**.

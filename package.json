@@ -3,6 +3,8 @@
   "version": "3.3.0",
   "productName": "OrgVault",
   "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
+  "author": "Latinu2020",
+  "license": "MIT",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
