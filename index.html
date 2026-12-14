@@ -58,6 +58,9 @@
         <button class="ribbon-btn" id="ribbonDaily" title="Jurnal zilnic / Daily note + calendar">
           <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         </button>
+        <button class="ribbon-btn" id="ribbonKanban" title="Kanban — sarcini pe coloane / tasks by column">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/></svg>
+        </button>
         <span class="ribbon-div"></span>
         <button class="ribbon-btn" id="ribbonExportHtml" title="Export HTML">
           <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
@@ -135,6 +138,7 @@
           <button id="refreshFolderBtn" class="btn small" title="Reîncarcă folderul de pe disc">Reîmprospătează</button>
         </div>
         <div id="gitStatus" class="git-status">—</div>
+        <div id="gitConflicts" class="git-conflicts"></div>
         <div id="gitChanges" class="mini-list git-changes"></div>
         <input id="commitMsg" type="text" placeholder="Mesaj commit (opțional)" autocomplete="off">
         <div class="file-actions git-actions">
@@ -188,6 +192,7 @@
                 <div class="menu-div"></div>
                 <button id="menuSaveAsBtn" type="button">Salvează ca…</button>
                 <button id="menuExportHtmlBtn" type="button">Export HTML</button>
+                <button id="menuExportWordBtn" type="button">Export Word (.docx)</button>
                 <button id="menuExportPdfBtn" type="button">Export PDF</button>
                 <button id="menuDownloadBtn" type="button">Descarcă .org</button>
               </div>
@@ -197,6 +202,25 @@
 
         <section id="workspace">
           <div id="editorPane" class="pane">
+            <div id="fmtbar" role="toolbar" aria-label="Formatare">
+              <button data-fmt="h2" title="Titlu 2">H<sub>2</sub></button>
+              <button data-fmt="h3" title="Titlu 3">H<sub>3</sub></button>
+              <i></i>
+              <button data-fmt="bold" title="Aldin (Ctrl+B)"><b>B</b></button>
+              <button data-fmt="italic" title="Cursiv (Ctrl+I)"><em>I</em></button>
+              <button data-fmt="underline" title="Subliniat"><u>U</u></button>
+              <button data-fmt="strike" title="Tăiat"><s>S</s></button>
+              <button data-fmt="code" title="Cod inline">&lt;/&gt;</button>
+              <i></i>
+              <button data-fmt="ul" title="Listă">•≡</button>
+              <button data-fmt="ol" title="Listă numerotată">1≡</button>
+              <button data-fmt="check" title="Sarcină">☑</button>
+              <button data-fmt="quote" title="Citat">❝</button>
+              <i></i>
+              <button data-fmt="link" title="Link către notiță [[…]]">↗</button>
+              <button data-fmt="table" title="Tabel">▦</button>
+              <button data-fmt="src" title="Bloc de cod">{ }</button>
+            </div>
             <textarea id="editor" spellcheck="false" aria-label="Editor Org Mode"
               placeholder="* TODO Scrie ceva…&#10;- [ ] o sarcină bifată modern&#10;[[link către altă notă]]"></textarea>
           </div>
@@ -214,6 +238,7 @@
 
       <!-- Sidebar dreapta: structură, linkuri, etichete -->
       <aside id="rightbar">
+        <section id="rightCal" class="cal-compact"></section>
         <section>
           <h3 id="outlineHeading">Structură</h3>
           <nav id="outline" class="outline"></nav>
@@ -262,6 +287,8 @@
   </div>
 
   <script src="org.js"></script>
+  <script src="zip.js"></script>
+  <script src="dataview.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

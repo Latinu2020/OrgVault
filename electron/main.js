@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut }
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
+const OrgZip = require('../zip.js');
 
 let mainWindow = null;
 let tray = null;
@@ -170,10 +171,77 @@ ipcMain.handle('vault:rename', async (event, payload) => {
   return true;
 });
 
+// Ștergerea mută fișierul în .trash/<timp>/<cale> (recuperabil din Setări), nu îl șterge definitiv.
 ipcMain.handle('vault:delete', async (event, payload) => {
   const target = safeVaultPath(payload.relPath);
-  try { await fs.promises.unlink(target); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const dest = safeVaultPath('.trash/' + stamp + '/' + String(payload.relPath).replace(/^\/+/, ''));
+  try {
+    await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+    await fs.promises.rename(target, dest);
+  } catch (e) { if (e.code !== 'ENOENT') throw e; }
   return true;
+});
+async function walkFiles(dir, base, skip, out) {
+  for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+    if (skip.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) await walkFiles(full, base, skip, out);
+    else if (entry.isFile()) out.push({ full, rel: path.relative(base, full).split(path.sep).join('/') });
+  }
+  return out;
+}
+ipcMain.handle('vault:read-binary', async (event, payload) => {
+  const target = safeVaultPath(payload.relPath);
+  const st = await fs.promises.stat(target);
+  if (st.size > 25 * 1024 * 1024) throw new Error('Fișier prea mare / File too large');
+  return (await fs.promises.readFile(target)).toString('base64');
+});
+ipcMain.handle('vault:trash-list', async () => {
+  if (!vaultRoot) return [];
+  const root = path.join(vaultRoot, '.trash');
+  try {
+    const all = await walkFiles(root, root, new Set(), []);
+    return all.map((f) => { const i = f.rel.indexOf('/'); return { id: f.rel, stamp: f.rel.slice(0, i), rel: f.rel.slice(i + 1) }; })
+      .sort((a, b) => (a.stamp < b.stamp ? 1 : -1)).slice(0, 200);
+  } catch (e) { return []; }
+});
+ipcMain.handle('vault:trash-restore', async (event, payload) => {
+  const from = safeVaultPath('.trash/' + String(payload.id));
+  const rel = String(payload.id).slice(String(payload.id).indexOf('/') + 1);
+  let to = safeVaultPath(rel);
+  if (fs.existsSync(to)) to = to.replace(/(\.[^.\\/]+)?$/, ' (restaurat)$1');
+  await fs.promises.mkdir(path.dirname(to), { recursive: true });
+  await fs.promises.rename(from, to);
+  return path.relative(vaultRoot, to).split(path.sep).join('/');
+});
+// Backup: tot vaultul (fără .git, .trash, node_modules) într-un .zip ales de utilizator.
+ipcMain.handle('vault:backup', async (event) => {
+  if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const day = new Date().toISOString().slice(0, 10);
+  const result = await dialog.showSaveDialog(parent, {
+    title: 'Backup vault (.zip)',
+    defaultPath: 'OrgVault-backup-' + day + '.zip',
+    filters: [{ name: 'ZIP (.zip)', extensions: ['zip'] }]
+  });
+  if (result.canceled || !result.filePath) return null;
+  const list = await walkFiles(vaultRoot, vaultRoot, new Set(['.git', '.trash', 'node_modules']), []);
+  const entries = [];
+  for (const f of list) entries.push({ name: f.rel, data: await fs.promises.readFile(f.full) });
+  await fs.promises.writeFile(result.filePath, Buffer.from(OrgZip.zip(entries)));
+  return { path: result.filePath, count: entries.length };
+});
+ipcMain.handle('file:save-binary', async (event, payload) => {
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showSaveDialog(parent, {
+    title: 'Salvează / Save',
+    defaultPath: payload.suggestedName || 'document',
+    filters: payload.filters || []
+  });
+  if (result.canceled || !result.filePath) return null;
+  await fs.promises.writeFile(result.filePath, Buffer.from(payload.bytes));
+  return { path: result.filePath };
 });
 
 /* ---------------- atașamente binare + Save As + pornire la login ---------------- */
@@ -237,6 +305,12 @@ function gitError(err) {
   return e;
 }
 
+async function conflictFiles() {
+  try { return (await runGit(['diff', '--name-only', '--diff-filter=U'])).stdout.split('\n').map((s) => s.trim()).filter(Boolean); }
+  catch (e) { return []; }
+}
+function mergeInProgress() { return !!vaultRoot && fs.existsSync(path.join(vaultRoot, '.git', 'MERGE_HEAD')); }
+
 async function gitStatusData() {
   if (!vaultRoot) return { isRepo: false, root: null };
   try { await runGit(['rev-parse', '--is-inside-work-tree']); }
@@ -258,7 +332,7 @@ async function gitStatusData() {
       changes.push({ code: line.slice(0, 2).trim(), path: line.slice(3).trim().replace(/^"|"$/g, '') });
     }
   } catch (e) { /* status eșuat */ }
-  return { isRepo: true, root: vaultRoot, branch, remote, ahead, behind, changes };
+  return { isRepo: true, root: vaultRoot, branch, remote, ahead, behind, changes, conflicts: await conflictFiles(), merging: mergeInProgress() };
 }
 
 async function gitPullInternal(steps) {
@@ -269,7 +343,12 @@ async function gitPullInternal(steps) {
   let hasUpstream = true;
   try { await runGit(['rev-parse', '--abbrev-ref', '@{u}']); } catch (e) { hasUpstream = false; }
   if (hasUpstream) {
-    await runGit(['pull', '--rebase', '--autostash']);
+    try { await runGit(['pull', '--no-rebase', '--no-edit', '--autostash']); }
+    catch (e) {
+      const c = await conflictFiles();
+      if (c.length) throw new Error('OV_CONFLICT:' + c.join('|'));
+      throw e;
+    }
     steps.push('pull ✓');
   } else {
     steps.push('fără upstream configurat — skip pull');
@@ -295,7 +374,16 @@ ipcMain.handle('git:sync', async (event, payload) => {
     const before = await gitStatusData();
     if (!before.isRepo) throw new Error('Nu este depozit git. Inițializează mai întâi / Not a git repository. Initialize it first.');
     if (before.branch === 'HEAD') throw new Error('HEAD detașat / Detached HEAD');
-    await gitPullInternal(steps);
+    let merged = false;
+    if (mergeInProgress()) {
+      const c = await conflictFiles();
+      if (c.length) throw new Error('OV_CONFLICT:' + c.join('|'));
+      await runGit(['add', '-A']);
+      await runGit(['commit', '--no-edit']);
+      steps.push('merge ✓');
+      merged = true;
+    }
+    if (!merged) await gitPullInternal(steps);
     await runGit(['add', '-A']);
     try {
       const c = await runGit(['commit', '-m', (payload && payload.message) || 'OrgVault sync']);
@@ -308,6 +396,32 @@ ipcMain.handle('git:sync', async (event, payload) => {
     steps.push('push ✓ ' + before.branch);
   } catch (e) { throw gitError(e); }
   return { steps: steps.join('\n'), status: await gitStatusData() };
+});
+// Rezolvare conflict pe fișier: local (ours), remote (theirs) sau ambele (păstrează ambele variante).
+ipcMain.handle('git:resolve', async (event, payload) => {
+  const file = String((payload && payload.path) || '');
+  const abs = safeVaultPath(file);
+  try {
+    if (payload.choice === 'local') await runGit(['checkout', '--ours', '--', file]);
+    else if (payload.choice === 'remote') await runGit(['checkout', '--theirs', '--', file]);
+    else {
+      const txt = await fs.promises.readFile(abs, 'utf8');
+      const out = txt.replace(/^<<<<<<<[^\n]*\n([\s\S]*?)^=======\r?\n([\s\S]*?)^>>>>>>>[^\n]*(?:\n|$)/gm, (m, a, b) => a + b);
+      await fs.promises.writeFile(abs, out, 'utf8');
+    }
+    await runGit(['add', '--', file]);
+  } catch (e) { throw gitError(e); }
+  return gitStatusData();
+});
+// Commit local automat (fără rețea, deci fără conflicte); sare peste dacă e merge în curs.
+ipcMain.handle('git:commit', async (event, payload) => {
+  const st = await gitStatusData();
+  if (!st.isRepo || st.merging || st.conflicts.length || !st.changes.length) return st;
+  try {
+    await runGit(['add', '-A']);
+    await runGit(['commit', '-m', (payload && payload.message) || 'OrgVault auto-commit']);
+  } catch (e) { if (!/nothing to commit/i.test(e.output || '')) throw gitError(e); }
+  return gitStatusData();
 });
 ipcMain.handle('git:open-remote', async () => {
   const st = await gitStatusData();
@@ -461,6 +575,12 @@ app.whenReady().then(() => {
       sendToMain('app:command', { action: 'capture' });
     });
   } catch (e) { /* scurtătura poate fi ocupată: ignorăm */ }
+  try {
+    // Sticky nou de oriunde, fără să aduci fereastra principală în față.
+    globalShortcut.register('CommandOrControl+Alt+S', () => {
+      sendToMain('app:command', { action: 'new-sticky' });
+    });
+  } catch (e) { /* ocupată: ignorăm */ }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

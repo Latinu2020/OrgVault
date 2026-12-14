@@ -1,0 +1,209 @@
+/* OrgVault — Dataview pentru Org Mode (interogări în stil Obsidian Dataview).
+   Se folosește într-un bloc:
+     #+BEGIN_DATAVIEW
+     TABLE todo, deadline, tags
+     FROM "Proiecte" OR #work
+     WHERE todo = "TODO" AND deadline <= today+7
+     SORT deadline ASC
+     LIMIT 20
+     #+END_DATAVIEW
+   Tipuri: LIST | TABLE | TASK. Implicit rândurile sunt notițe; cu HEADLINES (ex. "TABLE HEADLINES …")
+   sau cu TASK rândurile sunt titluri TODO / casete de bifat. */
+(function (global) {
+  'use strict';
+  var Org = (typeof require === 'function' && typeof module !== 'undefined') ? require('./org.js') : global.OrgModern;
+  var esc = Org.escapeHtml;
+
+  function fold(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function dateOnly(ts) { var m = /(\d{4}-\d{2}-\d{2})/.exec(ts || ''); return m ? m[1] : ''; }
+  function baseName(n) { return String(n).replace(/\.org$/i, '').split('/').pop(); }
+
+  /* ---------------- extragere rânduri ---------------- */
+  function noteRows(files) {
+    return Object.keys(files).map(function (name) {
+      var tx = String(files[name]), title = /^#\+TITLE:\s*(.+)$/mi.exec(tx), date = /^#\+DATE:\s*[<\[]?(\d{4}-\d{2}-\d{2})/mi.exec(tx);
+      var ft = /^#\+FILETAGS:\s*(.+)$/mi.exec(tx), tags = ft ? ft[1].split(/[:\s]+/).filter(Boolean) : [];
+      var heads = Org.parseHeadings(tx), open = 0, done = 0;
+      heads.forEach(function (h) {
+        h.tags.forEach(function (t) { if (tags.indexOf(t) === -1) tags.push(t); });
+        if (h.keyword) { if (Org.DONE_KEYWORDS.indexOf(h.keyword) > -1) done++; else open++; }
+      });
+      return {
+        _kind: 'note', _name: name, file: name, title: title ? title[1].trim() : baseName(name), date: date ? date[1] : '',
+        tags: tags, headings: heads.length, tasks: open, done: done,
+        folder: name.indexOf('/') > -1 ? name.slice(0, name.lastIndexOf('/')) : ''
+      };
+    });
+  }
+  function headlineRows(files, onlyTodo) {
+    var out = [];
+    Object.keys(files).forEach(function (name) {
+      var lines = String(files[name]).split('\n'), trail = [];
+      lines.forEach(function (line, i) {
+        var h = Org.parseHeadline(line);
+        if (h) {
+          trail[h.level] = h; trail.length = h.level + 1;
+          if (onlyTodo && !h.keyword) return;
+          var row = { _kind: 'headline', _name: name, _line: i, _title: Org.plainText(h.title), file: name, title: Org.plainText(h.title), todo: h.keyword || '',
+            priority: h.priority || '', tags: h.tags.slice(), level: h.level, scheduled: '', deadline: '', closed: '', line: i + 1 };
+          for (var j = i + 1; j < Math.min(lines.length, i + 12); j++) {
+            var t = lines[j];
+            if (/^\*+\s/.test(t)) break;
+            var re = /(SCHEDULED|DEADLINE|CLOSED):\s*[<\[]([^>\]]+)[>\]]/g, m;
+            while ((m = re.exec(t)) !== null) row[m[1].toLowerCase()] = dateOnly(m[2]);
+            var pm = /^\s*:([A-Za-z][\w-]*):\s+(.+)$/.exec(t);
+            if (pm && !/^(SCHEDULED|DEADLINE|CLOSED)$/i.test(pm[1])) row['prop.' + pm[1].toLowerCase()] = pm[2].trim();
+          }
+          out.push(row);
+        } else if (onlyTodo) {
+          var cb = /^\s*(?:[-+*]|\d+[.)])\s+\[([\sXx-])\]\s+(.*)$/.exec(line);
+          if (cb) {
+            var parent = null;
+            for (var l = trail.length - 1; l >= 1; l--) if (trail[l]) { parent = trail[l]; break; }
+            out.push({ _kind: 'checkbox', _name: name, _line: i, _title: Org.plainText(cb[2]), file: name, title: Org.plainText(cb[2]),
+              todo: /[Xx]/.test(cb[1]) ? 'DONE' : 'TODO', priority: '', tags: parent ? parent.tags.slice() : [], level: 0,
+              scheduled: '', deadline: '', closed: '', line: i + 1 });
+          }
+        }
+      });
+    });
+    return out;
+  }
+
+  /* ---------------- parsare interogare ---------------- */
+  function parse(src) {
+    var q = { type: null, headlines: false, fields: [], from: [], where: '', sort: [], limit: 200 };
+    var lines = String(src).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) throw new Error('Interogare goală');
+    var head = /^(TABLE|LIST|TASK)\b\s*(HEADLINES\b)?\s*(.*)$/i.exec(lines[0]);
+    if (!head) throw new Error('Prima linie trebuie să înceapă cu TABLE, LIST sau TASK');
+    q.type = head[1].toUpperCase();
+    q.headlines = q.type === 'TASK' || !!head[2];
+    if (head[3]) q.fields = head[3].split(',').map(function (f) {
+      var m = /^\s*([\w.]+)(?:\s+AS\s+"([^"]*)")?\s*$/i.exec(f);
+      return m ? { name: m[1].toLowerCase(), label: m[2] || null } : null;
+    }).filter(Boolean);
+    lines.slice(1).forEach(function (l) {
+      var m = /^(FROM|WHERE|SORT|LIMIT)\b\s*(.*)$/i.exec(l);
+      if (!m) throw new Error('Linie necunoscută: ' + l);
+      var k = m[1].toUpperCase(), v = m[2];
+      if (k === 'FROM') q.from = v.split(/\s+OR\s+/i).map(function (s) { s = s.trim(); return s.charAt(0) === '#' ? { tag: fold(s.slice(1)) } : { path: fold(s.replace(/^"|"$/g, '')) }; });
+      else if (k === 'WHERE') q.where = v;
+      else if (k === 'SORT') q.sort = v.split(',').map(function (s) { var p = s.trim().split(/\s+/); return { field: p[0].toLowerCase(), desc: /^desc/i.test(p[1] || '') }; });
+      else if (k === 'LIMIT') q.limit = Math.max(1, parseInt(v, 10) || 200);
+    });
+    return q;
+  }
+
+  /* ---------------- WHERE ---------------- */
+  function addDays(iso, n) {
+    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(iso), d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function literal(tok, today) {
+    tok = tok.trim();
+    var s = /^"(.*)"$/.exec(tok); if (s) return s[1];
+    var td = /^today(?:\s*([+-])\s*(\d+))?$/i.exec(tok); if (td) return td[1] ? addDays(today, (td[1] === '-' ? -1 : 1) * +td[2]) : today;
+    if (/^null$/i.test(tok)) return '';
+    if (/^-?\d+(\.\d+)?$/.test(tok)) return parseFloat(tok);
+    return tok;
+  }
+  function evalCond(cond, row, today) {
+    var m = /^(!?)([\w.]+)\s*(?:(<=|>=|!=|=|<|>|contains)\s*(.+))?$/i.exec(cond.trim());
+    if (!m) throw new Error('Condiție invalidă: ' + cond);
+    var val = row[m[2].toLowerCase()];
+    if (!m[3]) { var truthy = Array.isArray(val) ? val.length > 0 : !!val; return m[1] ? !truthy : truthy; }
+    var op = m[3].toLowerCase(), lit = literal(m[4], today);
+    if (op === 'contains') {
+      return Array.isArray(val) ? val.some(function (v) { return fold(v) === fold(lit); }) : fold(val).indexOf(fold(lit)) > -1;
+    }
+    var a = Array.isArray(val) ? val.join(',') : val;
+    if (op === '=' || op === '!=') {
+      var eq = Array.isArray(val) ? val.some(function (v) { return fold(v) === fold(lit); }) : fold(a) === fold(lit);
+      return op === '=' ? eq : !eq;
+    }
+    if (a === '' || a == null) return false; // fără valoare nu satisface <, >, <=, >=
+    var an = typeof a === 'number' || typeof lit === 'number' ? parseFloat(a) : null, ln = typeof lit === 'number' ? lit : null;
+    var x = an != null && !isNaN(an) && ln != null ? an : String(a), y = an != null && !isNaN(an) && ln != null ? ln : String(lit);
+    return op === '<' ? x < y : op === '>' ? x > y : op === '<=' ? x <= y : x >= y;
+  }
+  function evalWhere(expr, row, today) {
+    if (!expr) return true;
+    return expr.split(/\s+OR\s+/i).some(function (orPart) {
+      return orPart.split(/\s+AND\s+/i).every(function (c) { return evalCond(c, row, today); });
+    });
+  }
+
+  /* ---------------- randare ---------------- */
+  function link(row, text) {
+    var target = row._kind === 'note' ? row._name : row._name + (row._kind === 'headline' ? '::*' + row._title : '');
+    return '<a href="#" class="org-link internal" data-target="' + esc(target) + '">' + esc(text) + '</a>';
+  }
+  function cell(row, field) {
+    var v = row[field];
+    if (field === 'file') return '<a href="#" class="org-link internal" data-target="' + esc(row._name) + '">' + esc(baseName(row._name)) + '</a>';
+    if (field === 'todo' && v) return '<span class="org-todo org-todo-' + esc(String(v).toLowerCase()) + '">' + esc(v) + '</span>';
+    if (Array.isArray(v)) return v.length ? v.map(function (t) { return '<span class="org-tag">' + esc(t) + '</span>'; }).join(' ') : '<span class="dv-empty">—</span>';
+    if (v === '' || v == null) return '<span class="dv-empty">—</span>';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return '<span class="org-timestamp">' + esc(v) + '</span>';
+    return esc(v);
+  }
+  var LABELS = { file: 'Fișier', title: 'Titlu', todo: 'Stare', tags: 'Etichete', date: 'Dată', deadline: 'Termen', scheduled: 'Programat', closed: 'Închis',
+    priority: 'Prioritate', tasks: 'Deschise', done: 'Gata', headings: 'Titluri', folder: 'Folder', level: 'Nivel', line: 'Linia' };
+  function label(f) { return f.label || LABELS[f.name] || f.name.replace(/^prop\./, ''); }
+
+  function run(src, files, today) {
+    today = today || new Date().toISOString().slice(0, 10);
+    try {
+      var q = parse(src);
+      var rows = q.headlines ? headlineRows(files, true) : noteRows(files);
+      if (q.type === 'TABLE' && q.headlines) rows = headlineRows(files, false);
+      if (q.from.length) rows = rows.filter(function (r) {
+        return q.from.some(function (f) { return f.tag != null ? r.tags.some(function (t) { return fold(t) === f.tag; }) : fold(r._name).indexOf(f.path) > -1; });
+      });
+      rows = rows.filter(function (r) { return evalWhere(q.where, r, today); });
+      q.sort.forEach(function (s) { /* aplicate de la ultimul la primul pentru stabilitate */ });
+      q.sort.slice().reverse().forEach(function (s) {
+        rows.sort(function (a, b) {
+          var x = a[s.field], y = b[s.field];
+          if (Array.isArray(x)) x = x.join(','); if (Array.isArray(y)) y = y.join(',');
+          var ex = x === '' || x == null, ey = y === '' || y == null;
+          if (ex || ey) return ex === ey ? 0 : (ex ? 1 : -1); // golurile la sfârșit
+          var c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+          return s.desc ? -c : c;
+        });
+      });
+      var total = rows.length;
+      rows = rows.slice(0, q.limit);
+      var html = '';
+      if (q.type === 'TABLE') {
+        var first = q.headlines ? 'title' : 'title';
+        html = '<div class="org-table-wrap dv-table"><table class="org-table"><thead><tr><th>' + (q.headlines ? 'Titlu' : 'Notă') + '</th>' +
+          q.fields.map(function (f) { return '<th>' + esc(label(f)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td>' + link(r, r.title) + '</td>' + q.fields.map(function (f) { return '<td>' + cell(r, f.name) + '</td>'; }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>';
+      } else if (q.type === 'LIST') {
+        html = '<ul class="org-list dv-list">' + rows.map(function (r) {
+          var extra = q.fields.map(function (f) { return cell(r, f.name); }).join(' · ');
+          return '<li>' + link(r, r.title) + (extra ? ' <span class="dv-extra">' + extra + '</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+      } else {
+        html = '<ul class="org-list dv-tasks">' + rows.map(function (r) {
+          var isDone = Org.DONE_KEYWORDS.indexOf(r.todo) > -1;
+          return '<li class="org-task' + (isDone ? ' done' : '') + '"><input type="checkbox" class="dv-check" disabled' + (isDone ? ' checked' : '') + '> <span>' +
+            (r._kind === 'headline' ? cell(r, 'todo') + ' ' : '') + link(r, r.title) + (r.deadline ? ' <span class="org-timestamp">' + esc(r.deadline) + '</span>' : '') +
+            ' <small class="dv-extra">' + esc(baseName(r._name)) + '</small></span></li>';
+        }).join('') + '</ul>';
+      }
+      if (!rows.length) html = '<div class="dv-empty-note">Niciun rezultat.</div>';
+      return html + '<div class="dv-foot">' + total + (total === 1 ? ' rezultat' : ' rezultate') + (total > rows.length ? ' (afișate ' + rows.length + ')' : '') + '</div>';
+    } catch (e) {
+      return '<div class="dv-error">Dataview: ' + esc(e && e.message || e) + '</div>';
+    }
+  }
+
+  var api = { run: run, parse: parse };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.OrgDataview = api;
+})(typeof window !== 'undefined' ? window : globalThis);

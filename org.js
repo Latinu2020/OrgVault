@@ -14,12 +14,80 @@
 
   function isExternal(target) { return /^(https?:|mailto:|file:)/i.test(target); }
 
+  /* ---------------- helpers: entități, matematică, evidențiere cod ---------------- */
+  var ENTITIES = {
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π',
+    rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Pi: 'Π',
+    rarr: '→', larr: '←', uarr: '↑', darr: '↓', harr: '↔', rArr: '⇒', lArr: '⇐', hArr: '⇔',
+    leq: '≤', geq: '≥', neq: '≠', approx: '≈', equiv: '≡', infty: '∞',
+    times: '×', div: '÷', pm: '±', deg: '°', cdot: '·', ldots: '…', hellip: '…',
+    mdash: '—', ndash: '–', copy: '©', reg: '®', trade: '™', euro: '€', pound: '£', sum: '∑',
+    sqrt: '√', forall: '∀', exists: '∃', cup: '∪', cap: '∩', checkmark: '✓', nbsp: ' '
+  };
+  // În matematică (în interiorul $…$) sunt sigure și numele scurte, ambigue în text obișnuit (căi Windows).
+  var MATH_ENTITIES = Object.assign({ in: '∈', to: '→', le: '≤', ge: '≥', ne: '≠', dots: '…' }, ENTITIES);
+  function entityHtml(name, whole) {
+    return Object.prototype.hasOwnProperty.call(ENTITIES, name) ? ENTITIES[name] : escapeHtml(whole);
+  }
+
+  // Matematică LaTeX simplă, fără bibliotecă: entități + indici/exponenți.
+  function mathHtml(src) {
+    return escapeHtml(src)
+      .replace(/\\([A-Za-z]+)/g, function (w, n) { return Object.prototype.hasOwnProperty.call(MATH_ENTITIES, n) ? MATH_ENTITIES[n] : w; })
+      .replace(/\^\{([^}]*)\}|\^(\w)/g, function (w, a, b) { return '<sup>' + (a != null ? a : b) + '</sup>'; })
+      .replace(/_\{([^}]*)\}|_(\w)/g, function (w, a, b) { return '<sub>' + (a != null ? a : b) + '</sub>'; });
+  }
+
+  var KEYWORDS = {};
+  ('if else elif for while return function def class import from as in not and or let const var fn lambda then end do ' +
+   'begin nil null true false None True False self this new try catch except finally switch case break continue defun ' +
+   'defvar setq progn when unless require use pub impl struct enum async await yield with interface type package ' +
+   'public private static void int string bool select where insert update delete create table').split(' ')
+    .forEach(function (k) { KEYWORDS[k] = 1; });
+
+  function highlight(lang, code) {
+    var l = String(lang || '').toLowerCase();
+    if (!l || /^(text|txt|org|html|xml|json|csv)$/.test(l)) return escapeHtml(code);
+    var lc = /^(py|python|sh|shell|bash|zsh|yaml|yml|ruby|rb|r|toml|conf|makefile|powershell|ps1|perl)$/.test(l) ? '#'
+      : /^(el|elisp|emacs-lisp|lisp|clojure|clj|scheme|ini)$/.test(l) ? ';'
+      : /^(sql|lua|haskell|hs)$/.test(l) ? '--'
+      : /^(tex|latex)$/.test(l) ? '%' : '//';
+    var lisp = lc === ';';
+    var re = new RegExp(
+      '("(?:\\\\.|[^"\\\\\\n])*"' + (lisp ? '' : "|'(?:\\\\.|[^'\\\\\\n])*'") + ')' +
+      '|(' + lc.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '[^\\n]*' + (lc === '//' ? '|/\\*[\\s\\S]*?\\*/' : '') + ')' +
+      '|(\\b\\d+(?:\\.\\d+)?\\b)|(\\b[A-Za-z_][\\w-]*\\b)', 'g');
+    var out = '', last = 0, m;
+    while ((m = re.exec(code)) !== null) {
+      out += escapeHtml(code.slice(last, m.index));
+      var cls = m[1] ? 'str' : m[2] ? 'com' : m[3] ? 'num' : KEYWORDS[m[4]] ? 'kw' : null;
+      out += cls ? '<span class="tok-' + cls + '">' + escapeHtml(m[0]) + '</span>' : escapeHtml(m[0]);
+      last = m.index + m[0].length;
+      if (m[0] === '') re.lastIndex++;
+    }
+    return out + escapeHtml(code.slice(last));
+  }
+
+  // Cache mic pentru parsere: același text e analizat de mai multe panouri la fiecare tastare.
+  // Rezultatele nu trebuie modificate de apelant.
+  function memo(fn) {
+    var cache = new Map();
+    return function (text) {
+      var key = String(text == null ? '' : text);
+      if (cache.has(key)) return cache.get(key);
+      var val = fn(key);
+      if (cache.size >= 8) cache.delete(cache.keys().next().value);
+      cache.set(key, val);
+      return val;
+    };
+  }
+
   /* ---------------- inline ---------------- */
   function renderInline(text, depth, options) {
     if (depth == null) depth = 0;
     var src = String(text == null ? '' : text);
     // Ordinea contează: linkuri, cod, timestamp, autolink, apoi emphasis. La sfârșit: embeds ![[…]] (grupurile 13/14).
-    var re = /\[\[([^\]]+)\]\[([^\]]+)\]\]|\[\[([^\]]+)\]\]|([~=`])((?:(?!\4)[^\n])+?)\4|\*([^*\n]+)\*|\/([^\/\n]+)\/|_([^_\n]+)_|\+([^+\n]+)\+|(https?:\/\/[^\s<]+)|<(\d{4}-\d{2}-\d{2}[^>\n]*)>|\[(\d{4}-\d{2}-\d{2}[^\]\n]*)\]|!\[\[([^\]]+)\]\[[^\]]+\]\]|!\[\[([^\]]+)\]\]/g;
+    var re = /\[\[([^\]]+)\]\[([^\]]+)\]\]|\[\[([^\]]+)\]\]|([~=`])((?:(?!\4)[^\n])+?)\4|\*([^*\n]+)\*|\/([^\/\n]+)\/|_([^_\n{][^_\n]*)_|\+([^+\n]+)\+|(https?:\/\/[^\s<]+)|<(\d{4}-\d{2}-\d{2}[^>\n]*)>|\[(\d{4}-\d{2}-\d{2}[^\]\n]*)\]|!\[\[([^\]]+)\]\[[^\]]+\]\]|!\[\[([^\]]+)\]\]|\[fn:([^\]\s]+)\]|\[(\d*\/\d*|\d*%)\]|\\\\(?=\s|$)|(?<![\w:\\])\\([A-Za-z]+)(?![A-Za-z])|([_^])\{([^}\n]+)\}|\\\(([^\n]+?)\\\)|\$([^\s$](?:[^$\n]*[^\s$])?)\$(?![\w$])/g;
     var out = '', last = 0, m;
     while ((m = re.exec(src)) !== null) {
       var before = src.slice(last, m.index);
@@ -52,6 +120,18 @@
         out += '<span class="org-timestamp">' + escapeHtml(m[11] || m[12]) + '</span>';
       } else if (m[13] != null || m[14] != null) { // ![[target]] — embed
         out += embedHtml(m[13] || m[14], options);
+      } else if (m[15] != null) {   // [fn:1] — referință la notă de subsol
+        out += '<sup class="org-fnref"><a href="#fn-' + escapeHtml(m[15]) + '" id="fnref-' + escapeHtml(m[15]) + '">' + escapeHtml(m[15]) + '</a></sup>';
+      } else if (m[16] != null) {   // [2/5] sau [40%] — cookie de statistică
+        out += '<span class="org-cookie">' + escapeHtml(m[16]) + '</span>';
+      } else if (m[0] === '\\\\') {   // \\ — rupere de linie
+        out += '<br>';
+      } else if (m[17] != null) {   // \alpha, \rarr … (necunoscut rămâne text)
+        out += entityHtml(m[17], m[0]);
+      } else if (m[18] != null) {   // a_{i}, x^{2}
+        out += (m[18] === '^' ? '<sup>' : '<sub>') + renderInline(m[19], depth + 1, options) + (m[18] === '^' ? '</sup>' : '</sub>');
+      } else if (m[20] != null || m[21] != null) {   // \(…\) și $…$
+        out += '<span class="org-math">' + mathHtml(m[20] != null ? m[20] : m[21]) + '</span>';
       }
       last = m.index + m[0].length;
       if (m[0] === '') re.lastIndex++;
@@ -71,6 +151,8 @@
     if (/\.(png|jpe?g|gif|svg|webp)$/i.test(target) && !isExternal(target)) {
       return '<img class="org-image" data-asset="' + escapeHtml(target) + '" alt="' + escapeHtml(label) + '" src="' + escapeHtml(target) + '">';
     }
+    var fm = /^file:(?!\/\/)(.+\.org(?:::.*)?)$/i.exec(target);
+    if (fm) target = fm[1].replace(/^\.\//, '');
     if (isExternal(target)) {
       return '<a href="' + escapeHtml(target) + '" target="_blank" rel="noopener">' + renderInline(label, depth + 1, options) + '</a>';
     }
@@ -86,7 +168,7 @@
       try { sub = options.embed(target); } catch (e) { sub = null; }
       if (sub != null) {
         return '<div class="org-embed" data-target="' + escapeHtml(target) + '">' +
-          render(String(sub), { embed: options.embed, _depth: (options._depth || 0) + 1 }) + '</div>';
+          render(String(sub), { embed: options.embed, dataview: options.dataview, _depth: (options._depth || 0) + 1 }) + '</div>';
       }
     }
     return '<span class="org-embed-missing">![[' + escapeHtml(target) + ']]</span>';
@@ -101,12 +183,13 @@
   }
 
   /* ---------------- headline ---------------- */
+  var TODO_RE = new RegExp('^(' + TODO_KEYWORDS.join('|') + ')\\s+');
   function parseHeadline(line) {
     var m = /^(\*+)\s+(.*)$/.exec(line);
     if (!m) return null;
     var level = Math.min(m[1].length, 6);
     var rest = m[2], keyword = null, priority = null, tags = [];
-    var km = new RegExp('^(' + TODO_KEYWORDS.join('|') + ')\\s+').exec(rest);
+    var km = TODO_RE.exec(rest);
     if (km) { keyword = km[1]; rest = rest.slice(km[0].length); }
     var pm = /^\[#([ABC])\]\s*/.exec(rest);
     if (pm) { priority = pm[1]; rest = rest.slice(pm[0].length); }
@@ -139,7 +222,7 @@
       for (var j = i + 1; j < Math.min(lines.length, i + 6); j++) {
         var t = lines[j];
         if (/^\*+\s/.test(t)) break;
-        var rePlan = /(SCHEDULED|DEADLINE|CLOSED):\s*<([^>]+)>/g, sm;
+        var rePlan = /(SCHEDULED|DEADLINE|CLOSED):\s*[<\[]([^>\]]+)[>\]]/g, sm;
         while ((sm = rePlan.exec(t)) !== null) {
           if (sm[1] === 'SCHEDULED') item.scheduled = sm[2];
           if (sm[1] === 'DEADLINE') item.deadline = sm[2];
@@ -164,14 +247,87 @@
     return out;
   }
 
+  /* ---------------- date și repetări (+1w, ++1m, .+1d) ---------------- */
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function isoOf(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function parseTimestamp(s) {
+    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+    if (!m) return null;
+    var r = /(?:^|\s)(\+\+|\.\+|\+)(\d+)([dwmy])(?=[\s>\]]|$)/.exec(s);
+    return { y: +m[1], m: +m[2], d: +m[3], repeater: r ? { kind: r[1], n: +r[2], unit: r[3] } : null };
+  }
+  function stepDate(p, rep) { // p = [y, m, d]; returnează [y, m, d] avansat cu un interval
+    var y = p[0], mo = p[1], d = p[2];
+    if (rep.unit === 'd' || rep.unit === 'w') {
+      var dt = new Date(Date.UTC(y, mo - 1, d + rep.n * (rep.unit === 'w' ? 7 : 1)));
+      return [dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()];
+    }
+    var total = (rep.unit === 'm' ? mo - 1 + rep.n : mo - 1 + rep.n * 12);
+    y += Math.floor(total / 12); mo = total % 12 + 1;
+    var last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    return [y, mo, Math.min(d, last)];
+  }
+  function dowOf(p) { return DOW[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()]; }
+  // Mută un timestamp repetitiv la următoarea apariție (Org: + de la dată, ++ după azi, .+ de la azi).
+  function shiftTimestamp(ts, todayIso) {
+    var p = parseTimestamp(ts);
+    if (!p || !p.repeater) return ts;
+    var today = /(\d{4})-(\d{2})-(\d{2})/.exec(todayIso || '');
+    var t = today ? [+today[1], +today[2], +today[3]] : [p.y, p.m, p.d];
+    var r = p.repeater, next = stepDate(r.kind === '.+' ? t : [p.y, p.m, p.d], r);
+    if (r.kind === '++') { var guard = 0; while (isoOf(next[0], next[1], next[2]) <= isoOf(t[0], t[1], t[2]) && guard++ < 1000) next = stepDate(next, r); }
+    return ts.replace(/(\d{4}-\d{2}-\d{2})(\s+[A-Za-z]{2,}\.?)?/, function (all, d, w) {
+      return isoOf(next[0], next[1], next[2]) + (w ? ' ' + dowOf(next) : '');
+    });
+  }
+  // Datele (ISO) ale unui timestamp în intervalul [from, to]; repetările se extind.
+  function expandRepeats(ts, fromIso, toIso) {
+    var p = parseTimestamp(ts), out = [];
+    if (!p) return out;
+    var cur = [p.y, p.m, p.d], n = 0;
+    do {
+      var iso = isoOf(cur[0], cur[1], cur[2]);
+      if (iso > toIso) break;
+      if (iso >= fromIso) out.push(iso);
+      if (!p.repeater) break;
+      cur = stepDate(cur, p.repeater);
+    } while (++n < 800);
+    return out;
+  }
+
   /* ---------------- blocuri ---------------- */
   function isSpecial(line) {
-    return /^(\*+\s|\s*(?:[-+*]|\d+[.)])\s|\||#\+|:[\w-]+:\s*$|SCHEDULED:|DEADLINE:|-{5,}\s*$)/.test(line);
+    return /^(\*+\s|\s*(?:[-+*]|\d+[.)])\s|\||#\+|:[\w-]+:\s*$|SCHEDULED:|DEADLINE:|-{5,}\s*$|\s*:(?:\s|$)|\s*\\begin\{)/.test(line);
   }
 
   function render(text, options) {
     var lines = String(text == null ? '' : text).split('\n');
-    var html = [], i = 0;
+    var html = [], i = 0, pending = {}, taken = {}, footnotes = [];
+    var TBL_FLAGS = ['striped', 'compact', 'borderless', 'grid', 'accent', 'wide', 'narrow'];
+    var LI = /^(?:\s*(?:[-+]|\d+[.)])|\s+\*)\s+/;
+    var HIDDEN = /^(NAME|OPTIONS|STARTUP|TODO|SEQ_TODO|TYP_TODO|SETUPFILE|PROPERTY|LATEX_\w*|HTML_\w*|TBLFM|LANGUAGE|CATEGORY|ARCHIVE|SELECT_TAGS|EXCLUDE_TAGS|TAGS|PRIORITIES|CONSTANTS|MACRO|TOC|INCLUDE|ATTR_\w+)$/;
+    var CALLOUTS = { NOTE: 'Note', TIP: 'Tip', WARNING: 'Warning', IMPORTANT: 'Important', CAUTION: 'Caution' };
+    // Directivele #+CAPTION / #+ATTR_* se aplică doar blocului care urmează imediat.
+    function caption(kind, startLine) {
+      var p = pending.end === startLine - 1 ? pending : {}; pending = {}; taken = p;
+      return p.caption ? '<div class="org-caption org-caption-' + kind + '">' + ri(p.caption) + '</div>' : '';
+    }
+    // Progres pentru cookie-uri [x/y]: subtitluri TODO dacă există, altfel casete bifabile.
+    function progress(idx, level) {
+      var total = 0, done = 0, sub = 0, subDone = 0;
+      for (var j = idx + 1; j < lines.length; j++) {
+        var hh = parseHeadline(lines[j]);
+        if (hh) {
+          if (hh.level <= level) break;
+          if (hh.level === level + 1 && hh.keyword) { sub++; if (DONE_KEYWORDS.indexOf(hh.keyword) > -1) subDone++; }
+          continue;
+        }
+        var cb = /^\s*(?:[-+*]|\d+[.)])\s+\[([\sXx-])\]/.exec(lines[j]);
+        if (cb) { total++; if (/[Xx]/.test(cb[1])) done++; }
+      }
+      return sub ? { done: subDone, total: sub } : { done: done, total: total };
+    }
     function ri(t) { return renderInline(t, 0, options); }
     function rng(a, b) { return ' data-start-line="' + a + '" data-end-line="' + b + '"'; }
 
@@ -189,9 +345,16 @@
       if (/^\s*$/.test(line)) { i++; continue; }
 
       // #+TITLE: / #+AUTHOR: / #+DATE: și alte cuvinte-cheie
-      var kw = /^#\+([A-Za-z]+):\s*(.*)$/.exec(line);
+      var kw = /^#\+([A-Za-z_]+):\s*(.*)$/.exec(line);
       if (kw) {
         var key = kw[1].toUpperCase(), val = kw[2];
+        if (key === 'CAPTION' || key === 'ATTR_TABLE' || key === 'ATTR_ORG' || key === 'ATTR_HTML') {
+          if (pending.end !== lineNo - 1) pending = {};
+          if (key === 'CAPTION') pending.caption = val; else if (key === 'ATTR_TABLE') pending.attr = val; else pending.img = val;
+          pending.end = lineNo; i++; continue;
+        }
+        if (HIDDEN.test(key)) { if (pending.end === lineNo - 1) pending.end = lineNo; i++; continue; }
+        if (key === 'RESULTS') { html.push('<div class="org-results-label"' + rng(lineNo, lineNo + 1) + '>results</div>'); i++; continue; }
         if (key === 'TITLE') html.push('<h1 class="org-title"' + rng(lineNo, lineNo + 1) + '>' + ri(val || 'Fără titlu') + '</h1>');
         else if (key === 'AUTHOR' || key === 'DATE' || key === 'SUBTITLE') html.push('<div class="org-meta-line"' + rng(lineNo, lineNo + 1) + '>' + ri(val) + '</div>');
         else html.push('<div class="org-keyword"' + rng(lineNo, lineNo + 1) + '><span>#' + escapeHtml(kw[1]) + '</span> ' + ri(val) + '</div>');
@@ -205,12 +368,25 @@
         var kind = begin[1].toUpperCase(), arg = (begin[2] || '').trim();
         i++;
         var body = collectUntil(new RegExp('^#\\+END_' + kind + '\\b', 'i'));
-        if (kind === 'SRC') {
-          html.push('<div class="org-src-block"' + rng(lineNo, i) + '><div class="org-src-header">' + escapeHtml((arg || 'code').toLowerCase()) + '</div><pre><code>' + escapeHtml(body.join('\n')) + '</code></pre></div>');
+        var bodyText = body.join('\n');
+        if (kind === 'DATAVIEW' || (kind === 'SRC' && /^dataview$/i.test(arg.split(/\s+/)[0]))) {
+          if (options && typeof options.dataview === 'function') html.push('<div class="org-dataview"' + rng(lineNo, i) + '>' + options.dataview(bodyText) + '</div>');
+          else html.push('<pre class="org-example"' + rng(lineNo, i) + '><code>' + escapeHtml(bodyText) + '</code></pre>');
+        } else if (kind === 'SRC') {
+          var lang = (arg.split(/\s+/)[0] || '').toLowerCase();
+          html.push(caption('src', lineNo) + '<div class="org-src-block"' + rng(lineNo, i) + '><div class="org-src-header">' + escapeHtml(lang || 'code') + '</div><pre><code>' + highlight(lang, bodyText) + '</code></pre></div>');
         } else if (kind === 'QUOTE') {
-          html.push('<blockquote class="org-quote"' + rng(lineNo, i) + '>' + render(body.join('\n'), options) + '</blockquote>');
+          html.push('<blockquote class="org-quote"' + rng(lineNo, i) + '>' + render(bodyText, options) + '</blockquote>');
+        } else if (kind === 'CENTER') {
+          html.push('<div class="org-center"' + rng(lineNo, i) + '>' + render(bodyText, options) + '</div>');
+        } else if (kind === 'VERSE') {
+          html.push('<div class="org-verse"' + rng(lineNo, i) + '>' + ri(bodyText).replace(/\n/g, '<br>') + '</div>');
+        } else if (CALLOUTS[kind]) {
+          html.push('<div class="org-callout callout-' + kind.toLowerCase() + '"' + rng(lineNo, i) + '><div class="org-callout-title">' + CALLOUTS[kind] + '</div>' + render(bodyText, options) + '</div>');
+        } else if (kind === 'COMMENT' || kind === 'EXPORT') {
+          // comentariile și exporturile brute nu se randează (EXPORT html ar permite injecție)
         } else {
-          html.push('<pre class="org-example"' + rng(lineNo, i) + '><code>' + escapeHtml(body.join('\n')) + '</code></pre>');
+          html.push('<pre class="org-example"' + rng(lineNo, i) + '><code>' + escapeHtml(bodyText) + '</code></pre>');
         }
         continue;
       }
@@ -222,7 +398,15 @@
         var inner = '';
         if (h.keyword) inner += '<span class="org-todo org-todo-' + h.keyword.toLowerCase() + '" data-line="' + lineNo + '" data-keyword="' + escapeHtml(h.keyword) + '" title="TODO → DOING → NEXT → WAITING → DONE">' + escapeHtml(h.keyword) + '</span>';
         if (h.priority) inner += '<span class="org-priority priority-' + h.priority.toLowerCase() + '">#' + h.priority + '</span>';
-        inner += '<span class="org-heading-title">' + ri(h.title) + '</span>';
+        var ck = /\s*\[(\d*\/\d*|\d*%)\]/.exec(h.title), prog = '';
+        if (ck) {
+          var pr = progress(lineNo, h.level);
+          if (pr.total) {
+            var pct = Math.round(pr.done * 100 / pr.total);
+            prog = '<span class="org-progress" title="' + pr.done + '/' + pr.total + '"><span style="width:' + pct + '%"></span></span><span class="org-cookie">' + pr.done + '/' + pr.total + '</span>';
+          } else prog = '<span class="org-cookie">' + escapeHtml(ck[1]) + '</span>';
+        }
+        inner += '<span class="org-heading-title">' + ri(ck ? h.title.replace(ck[0], '') : h.title) + '</span>' + prog;
         if (h.tags.length) inner += '<span class="org-tags">' + h.tags.map(function (t) { return '<span class="org-tag">' + escapeHtml(t) + '</span>'; }).join('') + '</span>';
         html.push('<h' + h.level + ' id="line-' + lineNo + '" class="' + cls + '" data-level="' + h.level + '" data-line="' + lineNo + '" data-start-line="' + lineNo + '" data-end-line="' + (lineNo + 1) + '">' + inner + '</h' + h.level + '>');
         i++; continue;
@@ -232,7 +416,8 @@
       if (/^(SCHEDULED|DEADLINE|CLOSED):/.test(line)) {
         var plan = escapeHtml(line)
           .replace(/(SCHEDULED|DEADLINE|CLOSED):/g, '<span class="org-planning-label">$1</span>')
-          .replace(/&lt;([^&]+?)&gt;/g, '<span class="org-timestamp">$1</span>');
+          .replace(/&lt;([^&]+?)&gt;/g, '<span class="org-timestamp">$1</span>')
+          .replace(/\[(\d{4}-[^\]]+?)\]/g, '<span class="org-timestamp closed">$1</span>');
         html.push('<div class="org-planning"' + rng(lineNo, lineNo + 1) + '>' + plan + '</div>');
         i++; continue;
       }
@@ -268,12 +453,24 @@
         var hasHeader = parsed.length > 1 && parsed[1].sep;
         var sepRow = null;
         parsed.forEach(function (r) { if (r.sep && !sepRow) sepRow = r; });
-        var aligns = parsed.map(function () { return 'left'; });
+        var ncols = 0, aligns = [];
+        parsed.forEach(function (r) { ncols = Math.max(ncols, r.cells.length); });
+        for (var ac = 0; ac < ncols; ac++) aligns.push('left');
         if (sepRow) {
           sepRow.cells.forEach(function (c, ci) {
             var s0 = c.charAt(0) === ':', s1 = c.charAt(c.length - 1) === ':';
             aligns[ci] = (s0 && s1) ? 'center' : (s1 ? 'right' : 'left');
           });
+        }
+        // Coloanele numerice fără aliniere explicită se aliniază la dreapta, ca în Org.
+        for (var nc = 0; nc < ncols; nc++) {
+          if (sepRow && /:/.test(sepRow.cells[nc] || '')) continue;
+          var vals = [];
+          parsed.forEach(function (r, idx) {
+            if (r.sep || (hasHeader && idx === 0)) return;
+            if (r.cells[nc]) vals.push(r.cells[nc]);
+          });
+          if (vals.length && vals.every(function (v) { return /^[-+]?[\d\s.,]*\d%?$/.test(v); })) aligns[nc] = 'right';
         }
         var thead = '', tbody = '';
         parsed.forEach(function (r, idx) {
@@ -286,28 +483,37 @@
           if (hasHeader && idx === 0) thead = '<thead><tr>' + cellsHtml + '</tr></thead>';
           else tbody += '<tr>' + cellsHtml + '</tr>';
         });
-        html.push('<div class="org-table-wrap"' + rng(lineNo, i) + '><table class="org-table">' + thead + '<tbody>' + tbody + '</tbody></table></div>');
+        html.push(caption('table', lineNo));
+        var tcls = (taken.attr || '').split(/\s+/).filter(function (x) { return TBL_FLAGS.indexOf(x) > -1; }).map(function (x) { return ' tbl-' + x; }).join('');
+        html.push('<div class="org-table-wrap' + tcls + '"' + rng(lineNo, i) + '><table class="org-table">' + thead + '<tbody>' + tbody + '</tbody></table></div>');
         continue;
       }
 
-      // Liste (inclusiv task-uri cu [ ] / [X])
-      if (/^\s*(?:[-+*]|\d+[.)])\s+/.test(line)) {
+      // Liste: task-uri [ ] / [X] / [-], liste de descriere "termen :: text", linii de continuare
+      if (LI.test(line)) {
         var startLine = i, items = [];
-        while (i < lines.length && /^\s*(?:[-+*]|\d+[.)])\s+/.test(lines[i])) { items.push({ text: lines[i], line: i }); i++; }
+        while (i < lines.length) {
+          if (LI.test(lines[i])) { items.push({ text: lines[i], line: i, cont: [] }); i++; }
+          else if (items.length && /^\s+\S/.test(lines[i]) && !/^\s*(\||#\+|:\s)/.test(lines[i])) { items[items.length - 1].cont.push(lines[i].trim()); i++; }
+          else break;
+        }
         var ordered = /^\s*\d+[.)]\s+/.test(items[0].text);
         var lis = items.map(function (it) {
           var mX = /^(\s*)(?:[-+*]|\d+[.)])\s+(.*)$/.exec(it.text);
           var indent = mX ? mX[1].replace(/\t/g, '  ').length : 0;
           var depth = Math.max(0, Math.floor(indent / 2));
-          var body = mX ? mX[2] : it.text;
-          var cb = /^\[([\sXx])\]\s+(.*)$/.exec(body);
+          var body = (mX ? mX[2] : it.text) + (it.cont.length ? ' ' + it.cont.join(' ') : '');
+          var cb = /^\[([\sXx-])\]\s+(.*)$/.exec(body);
+          var text = cb ? cb[2] : body;
+          var dm = /^(.+?)\s+::(?:\s+(.*))?$/.exec(text);
+          var inner2 = dm ? '<span class="org-dt">' + ri(dm[1]) + '</span> <span class="org-dd">' + ri(dm[2] || '') + '</span>' : ri(text);
           var liCls = '', content;
           if (cb) {
             var checked = /[Xx]/.test(cb[1]);
-            liCls = ' class="org-task' + (checked ? ' done' : '') + '"';
-            content = '<input type="checkbox" class="org-checkbox" data-line="' + it.line + '"' + (checked ? ' checked' : '') + '> <span>' + ri(cb[2]) + '</span>';
+            liCls = ' class="org-task' + (checked ? ' done' : '') + (cb[1] === '-' ? ' partial' : '') + '"';
+            content = '<input type="checkbox" class="org-checkbox" data-line="' + it.line + '"' + (checked ? ' checked' : '') + '> <span>' + inner2 + '</span>';
           } else {
-            content = ri(body);
+            content = inner2;
           }
           return '<li' + liCls + ' style="--depth:' + depth + '">' + content + '</li>';
         }).join('');
@@ -317,10 +523,55 @@
 
       if (/^-{5,}\s*$/.test(line)) { html.push('<hr class="org-hr"' + rng(lineNo, lineNo + 1) + '>'); i++; continue; }
 
+      // Text cu lățime fixă: linii care încep cu ": "
+      if (/^\s*:(?:\s|$)/.test(line)) {
+        var fw = [];
+        while (i < lines.length && /^\s*:(?:\s|$)/.test(lines[i])) { fw.push(lines[i].replace(/^\s*: ?/, '')); i++; }
+        html.push('<pre class="org-example"' + rng(lineNo, i) + '><code>' + escapeHtml(fw.join('\n')) + '</code></pre>');
+        continue;
+      }
+
+      // Definiție de notă de subsol: [fn:1] text
+      var fd = /^\[fn:([^\]\s]+)\]\s*(.*)$/.exec(line);
+      if (fd && (lineNo === 0 || /^\s*$/.test(lines[lineNo - 1]) || /^\*+\s/.test(lines[lineNo - 1]))) {
+        var fb = [fd[2]]; i++;
+        while (i < lines.length && !/^\s*$/.test(lines[i]) && !isSpecial(lines[i])) { fb.push(lines[i]); i++; }
+        footnotes.push({ id: fd[1], text: fb.join(' ') });
+        continue;
+      }
+
+      // Matematică: $$…$$ pe o linie și medii \begin{…}…\end{…}
+      var dd = /^\s*\$\$(.+)\$\$\s*$/.exec(line);
+      if (dd) { html.push('<div class="org-math org-math-block"' + rng(lineNo, ++i) + '>' + mathHtml(dd[1]) + '</div>'); continue; }
+      var me = /^\s*\\begin\{([A-Za-z*]+)\}/.exec(line);
+      if (me) {
+        var endTok = '\\end{' + me[1] + '}', mb = [line]; i++;
+        if (line.indexOf(endTok) === -1) {
+          while (i < lines.length) { mb.push(lines[i]); i++; if (lines[i - 1].indexOf(endTok) > -1) break; }
+        }
+        var mtxt = mb.join('\n').replace(/\\(?:begin|end)\{[^}]*\}/g, '').trim();
+        html.push('<div class="org-math org-math-block"' + rng(lineNo, i) + '>' + mathHtml(mtxt).replace(/\n/g, '<br>') + '</div>');
+        continue;
+      }
+
       // Paragraf: liniile consecutive până la un bloc special
       var para = [line]; i++;
       while (i < lines.length && !/^\s*$/.test(lines[i]) && !isSpecial(lines[i])) { para.push(lines[i]); i++; }
+      // Paragraf care e doar o imagine [[cale.png]] → figură, cu legendă (#+CAPTION) și lățime (#+ATTR_ORG: :width 300)
+      var fig = para.length === 1 && /^\s*\[\[([^\]]+\.(?:png|jpe?g|gif|svg|webp))\](?:\[([^\]]*)\])?\]\s*$/i.exec(para[0]);
+      if (fig && !isExternal(fig[1])) {
+        caption('figure', lineNo);
+        var wd = /:width\s+(\d{2,4})/.exec(taken.img || '');
+        html.push('<figure class="org-figure"' + rng(lineNo, i) + '><img class="org-image" data-asset="' + escapeHtml(fig[1]) + '" alt="' + escapeHtml(fig[2] || fig[1]) + '" src="' + escapeHtml(fig[1]) + '"' + (wd ? ' style="width:' + wd[1] + 'px"' : '') + '>' +
+          (taken.caption ? '<figcaption>' + ri(taken.caption) + '</figcaption>' : '') + '</figure>');
+        continue;
+      }
       html.push('<p' + rng(lineNo, i) + '>' + ri(para.join(' ')) + '</p>');
+    }
+    if (footnotes.length) {
+      html.push('<section class="org-footnotes"><hr class="org-hr"><ol>' + footnotes.map(function (f) {
+        return '<li id="fn-' + escapeHtml(f.id) + '"><span>' + ri(f.text) + '</span> <a class="org-fnback" href="#fnref-' + escapeHtml(f.id) + '">↩</a></li>';
+      }).join('') + '</ol></section>');
     }
     return html.join('\n');
   }
@@ -328,10 +579,15 @@
   var api = {
     render: render,
     renderInline: renderInline,
-    parseHeadings: parseHeadings,
-    parseAgendaItems: parseAgendaItems,
-    parseTasks: parseTasks,
+    parseHeadings: memo(parseHeadings),
+    parseAgendaItems: memo(parseAgendaItems),
+    parseTasks: memo(parseTasks),
     parseHeadline: parseHeadline,
+    parseTimestamp: parseTimestamp,
+    shiftTimestamp: shiftTimestamp,
+    expandRepeats: expandRepeats,
+    isoOf: isoOf,
+    dowOf: dowOf,
     plainText: plainText,
     escapeHtml: escapeHtml,
     TODO_KEYWORDS: TODO_KEYWORDS,

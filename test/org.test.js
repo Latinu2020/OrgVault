@@ -129,4 +129,86 @@ check('link spre titlu cu spații: [[fișier::*Titlu doua]]', () => {
   assert.match(html, />Titlu doua<\/a>/);
 });
 
+check('cod SRC colorat sintactic, fără injecție HTML', () => {
+  const html = Org.render('#+BEGIN_SRC python\n# nota\nif x == "<b>": return 42\n#+END_SRC\n');
+  assert.match(html, /tok-com/); assert.match(html, /tok-kw">if</); assert.match(html, /tok-num">42</);
+  assert.doesNotMatch(html, /<b>/);
+});
+check('liste: continuare, descriere și [-] parțial', () => {
+  const html = Org.render('- termen :: definiție\n- [-] parțial\n  continuare\n* Titlu\n');
+  assert.match(html, /org-dt">termen</); assert.match(html, /org-task partial/); assert.match(html, /parțial continuare/);
+  assert.match(html, /<h1[^>]*id="line-3"/);
+});
+check('note de subsol, indici, entități și matematică', () => {
+  const html = Org.render('Text[fn:1] H_{2}O \\alpha $x^2$.\n\n[fn:1] Nota.\n');
+  assert.match(html, /org-fnref/); assert.match(html, /<sub>2<\/sub>/); assert.match(html, /α/);
+  assert.match(html, /org-math">x<sup>2/); assert.match(html, /id="fn-1"/);
+  assert.doesNotMatch(Org.render('costă $5 și $10'), /org-math/);
+});
+check('blocuri: callout, center, comment ascuns, export ascuns', () => {
+  const html = Org.render('#+BEGIN_WARNING\nAtenție\n#+END_WARNING\n#+BEGIN_COMMENT\nsecret\n#+END_COMMENT\n#+BEGIN_EXPORT html\n<script>x</script>\n#+END_EXPORT\n');
+  assert.match(html, /callout-warning/); assert.doesNotMatch(html, /secret|<script>/);
+});
+check('tabel: caption și coloane numerice la dreapta; cookie de progres', () => {
+  let html = Org.render('#+CAPTION: Preturi\n| a | b |\n|---+---|\n| x | 10 |\n| y | 2,5 |\n');
+  assert.match(html, /org-caption[^>]*>Preturi/); assert.match(html, /<td style="text-align:right">10</);
+  html = Org.render('* Proiect [/]\n- [X] a\n- [ ] b\n');
+  assert.match(html, /org-progress/); assert.match(html, />1\/2</);
+});
+
+check('căi Windows nu sunt transformate în entități; în matematică da', () => {
+  assert.match(Org.renderInline('C:\\temp\\to\\file \\Users\\pi'), /C:\\temp\\to\\file \\Users\\pi/);
+  assert.match(Org.renderInline('\\alpha și $a \\in B$'), /α/);
+  assert.match(Org.renderInline('$a \\in B$'), /∈/);
+});
+check('#+CAPTION orfan nu ajunge pe un tabel de mai târziu', () => {
+  assert.doesNotMatch(Org.render('#+CAPTION: orfan\nText\n\n| a | 1 |\n'), /org-caption/);
+  assert.match(Org.render('#+CAPTION: ok\n#+ATTR_HTML: x\n| a | 1 |\n'), /org-caption/);
+});
+check('referința [fn:1] la început de linie de paragraf rămâne text; definiția după rând gol e notă', () => {
+  const html = Org.render('Linie\n[fn:1] continuă\n\n[fn:1] Definiție.\n');
+  assert.match(html, /continuă/); assert.match(html, /id="fn-1"/);
+});
+
+check('repetări: shiftTimestamp și expandRepeats', () => {
+  assert.strictEqual(Org.shiftTimestamp('2026-01-31 Sat +1m', '2026-01-31'), '2026-02-28 Sat +1m');
+  assert.strictEqual(Org.shiftTimestamp('2026-12-14 Mon +1w', '2026-12-14'), '2026-12-21 Mon +1w');
+  assert.strictEqual(Org.shiftTimestamp('2026-12-01 Tue ++1w', '2026-12-14'), '2026-12-15 Tue ++1w');
+  assert.strictEqual(Org.shiftTimestamp('2026-12-01 Tue .+3d', '2026-12-14'), '2026-12-17 Thu .+3d');
+  assert.strictEqual(Org.shiftTimestamp('2026-12-01 Tue', '2026-12-14'), '2026-12-01 Tue');
+  assert.deepStrictEqual(Org.expandRepeats('2026-12-01 Tue +1w', '2026-12-10', '2026-12-31'), ['2026-12-15', '2026-12-22', '2026-12-29']);
+  assert.deepStrictEqual(Org.expandRepeats('2026-12-20', '2026-12-01', '2026-12-31'), ['2026-12-20']);
+});
+check('agenda: CLOSED cu paranteze pătrate', () => {
+  const it = Org.parseAgendaItems('* DONE x\nCLOSED: [2026-12-14 Mon 10:00] SCHEDULED: <2026-12-10 Thu +1w>\n')[0];
+  assert.strictEqual(it.closed, '2026-12-14 Mon 10:00'); assert.strictEqual(it.scheduled, '2026-12-10 Thu +1w');
+});
+
+check('tabel: #+ATTR_TABLE adaugă clase doar din lista permisă', () => {
+  const html = Org.render('#+ATTR_TABLE: striped compact evil"x\n| a | 1 |\n');
+  assert.match(html, /org-table-wrap tbl-striped tbl-compact"/); assert.doesNotMatch(html, /evil/);
+});
+check('imagine singură → figură cu legendă și lățime', () => {
+  const html = Org.render('#+CAPTION: Schema\n#+ATTR_ORG: :width 300\n[[assets/a.png]]\n');
+  assert.match(html, /<figure class="org-figure"/); assert.match(html, /width:300px/); assert.match(html, /<figcaption>Schema/);
+  assert.doesNotMatch(Org.render('Text [[assets/a.png]] în rând'), /<figure/);
+});
+check('Dataview: TABLE/TASK/LIST, FROM, WHERE, SORT', () => {
+  const DV = require('../dataview.js');
+  const files = {
+    'Proiecte/A.org': '#+TITLE: Alfa\n#+FILETAGS: :work:\n* TODO Raport :work:\nDEADLINE: <2026-12-20 Sun>\n* DONE Vechi\n',
+    'Proiecte/B.org': '#+TITLE: Beta\n* TODO Plată\nDEADLINE: <2026-12-10 Thu>\n- [ ] subtask\n',
+    'Altele.org': '#+TITLE: Gamma\n* NEXT Ceva\n'
+  };
+  let h = DV.run('TABLE HEADLINES todo, deadline\nFROM "Proiecte"\nWHERE todo = "TODO"\nSORT deadline ASC', files, '2026-12-14');
+  assert.ok(h.indexOf('Plată') < h.indexOf('Raport')); assert.doesNotMatch(h, /Vechi|Ceva/); assert.match(h, /2 rezultate/);
+  h = DV.run('TASK\nWHERE deadline <= today+7 AND deadline', files, '2026-12-14');
+  assert.match(h, /Plată/); assert.match(h, /Raport/) === undefined; 
+  assert.doesNotMatch(h, /subtask/);
+  h = DV.run('LIST\nFROM #work', files, '2026-12-14');
+  assert.match(h, /Alfa/); assert.doesNotMatch(h, /Beta|Gamma/);
+  assert.match(DV.run('TABLE\nFOO bar', files), /dv-error/);
+  assert.match(Org.render('#+BEGIN_DATAVIEW\nLIST\n#+END_DATAVIEW\n', { dataview: () => '<b>ok</b>' }), /org-dataview"[^>]*><b>ok/);
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

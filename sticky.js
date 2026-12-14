@@ -24,6 +24,8 @@
   var closeBtn = document.getElementById('stickyClose');
   var bodyBox = document.getElementById('stickyBodyBox');
   var foot = document.getElementById('stickyFoot');
+  var colorBtn = document.getElementById('stickyColor');
+  var COLORS = ['yellow', 'blue', 'green', 'pink', 'dark'];
 
   var s = null;
   var saveTimer = null;
@@ -36,6 +38,14 @@
     modeBtn.textContent = renderMode ? '✎' : '◉';
     if (renderMode) refreshPreview();
   }
+  function applyColor() { document.body.setAttribute('data-color', (s && s.color) || 'yellow'); }
+  // Titlul se ia din prima linie dacă nu a fost scris unul.
+  function autoTitle() {
+    if (titleInp.value.trim()) return;
+    var first = (editor.value.split('\n').filter(function (l) { return l.trim(); })[0] || '').replace(/^[#*\s]+/, '').slice(0, 40);
+    if (first) { titleInp.value = first; document.title = first; }
+  }
+  function toggleMode() { s.mode = s.mode === 'render' ? 'edit' : 'render'; applyMode(); persist(false); }
   function applyFileLabel() {
     fileLabel.textContent = (s && s.fileLabel) || (s && s.filePath) || 'fără fișier asociat / no linked file';
   }
@@ -64,12 +74,35 @@
   titleInp.addEventListener('input', schedule);
   editor.addEventListener('input', function () {
     if (s.mode === 'render') refreshPreview();
+    autoTitle();
     schedule();
   });
-  modeBtn.addEventListener('click', function () {
-    s.mode = s.mode === 'render' ? 'edit' : 'render';
-    applyMode();
+  modeBtn.addEventListener('click', toggleMode);
+  colorBtn.addEventListener('click', function () {
+    s.color = COLORS[(COLORS.indexOf(s.color || 'yellow') + 1) % COLORS.length];
+    applyColor();
     persist(false);
+  });
+  // În randare: bifarea scrie înapoi în text, dublu-click revine la editare.
+  preview.addEventListener('change', function (ev) {
+    var cb = ev.target;
+    if (!cb.classList || !cb.classList.contains('org-checkbox')) return;
+    var lines = editor.value.split('\n'), n = parseInt(cb.getAttribute('data-line'), 10);
+    if (lines[n] == null) return;
+    lines[n] = lines[n].replace(/\[(?: |x|X|-)\]/, cb.checked ? '[X]' : '[ ]');
+    editor.value = lines.join('\n');
+    refreshPreview();
+    schedule();
+  });
+  preview.addEventListener('dblclick', function (ev) {
+    if (ev.target.closest && ev.target.closest('input,a')) return;
+    if (s.mode === 'render') toggleMode();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    var k = ev.key.toLowerCase();
+    if (k === 'e') { ev.preventDefault(); toggleMode(); }
+    else if (k === 's') { ev.preventDefault(); if (s.filePath) persist(true); else saveBtn.click(); }
   });
   pinBtn.addEventListener('click', function () {
     s.alwaysOnTop = !s.alwaysOnTop;
@@ -118,7 +151,9 @@
       bodyBox.hidden = true; foot.hidden = true; collapseBtn.textContent = '▢';
     }
     applyFileLabel();
+    applyColor();
     applyMode();
+    if (s.mode !== 'render') editor.focus();
     document.title = s.title || 'OrgVault Sticky';
   })();
 })();

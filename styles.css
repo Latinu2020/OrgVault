@@ -17,10 +17,10 @@ body{
 }
 button{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100vh}
-#shell{display:grid;grid-template-columns:48px 292px minmax(0,1fr) 282px;min-height:0;flex:1}
-#app.left-collapsed #shell{grid-template-columns:48px minmax(0,1fr) 282px}
+#shell{position:relative;display:grid;grid-template-columns:48px var(--left-w,292px) minmax(0,1fr) var(--right-w,282px);min-height:0;flex:1}
+#app.left-collapsed #shell{grid-template-columns:48px minmax(0,1fr) var(--right-w,282px)}
 #app.left-collapsed #sidebar{display:none}
-#app.right-collapsed #shell{grid-template-columns:48px 292px minmax(0,1fr)}
+#app.right-collapsed #shell{grid-template-columns:48px var(--left-w,292px) minmax(0,1fr)}
 #app.right-collapsed #rightbar{display:none}
 #app.left-collapsed.right-collapsed #shell{grid-template-columns:48px minmax(0,1fr)}
 
@@ -250,7 +250,7 @@ label.btn{user-select:none}
 
 @media (max-width:1100px){
   #shell,#app.left-collapsed #shell,#app.right-collapsed #shell,#app.left-collapsed.right-collapsed #shell{grid-template-columns:48px 260px minmax(0,1fr)}
-  #rightbar{display:none}
+  #rightbar,.resizer{display:none!important}
   .view-split #workspace{grid-template-columns:1fr 1fr}
 }
 @media (max-width:760px){
@@ -444,3 +444,219 @@ html[data-theme="tokyo-day"] .org-preview code.org-verbatim{background:#fff}
   .org-headline{background:none!important}
   a{color:#5b3df0!important}
 }
+
+/* ---- Randare Org extinsă: cod colorat, callout-uri, note de subsol, matematică, progres ---- */
+.tok-str{color:var(--c3)}.tok-com{color:var(--faint);font-style:italic}.tok-num{color:var(--c4)}.tok-kw{color:var(--c5);font-weight:600}
+.org-callout{border-left:4px solid var(--c2);background:rgba(97,175,239,.09);border-radius:0 9px 9px 0;margin:14px auto;padding:4px 16px 8px}
+.org-callout-title{font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--c2);margin:6px 0 2px}
+.callout-tip{border-color:var(--c3);background:rgba(152,195,121,.09)}.callout-tip .org-callout-title{color:var(--c3)}
+.callout-warning,.callout-caution{border-color:var(--c4);background:rgba(229,192,123,.09)}.callout-warning .org-callout-title,.callout-caution .org-callout-title{color:var(--c4)}
+.callout-important{border-color:var(--c1);background:rgba(224,108,117,.09)}.callout-important .org-callout-title{color:var(--c1)}
+.org-center{text-align:center}.org-verse{margin:12px auto;padding-left:18px;border-left:2px solid var(--border);font-style:italic;line-height:1.7}
+.org-caption{margin:12px auto 4px;font-size:12.5px;color:var(--muted);font-style:italic}
+.org-results-label{font:11px Consolas,monospace;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;margin:10px auto 2px}
+.org-dt{font-weight:700;color:var(--accent)}.org-dd{color:var(--text)}
+.org-task.partial::marker,.org-task.partial{color:var(--c4)}
+.org-cookie{font:600 11px Consolas,monospace;color:var(--muted);background:rgba(255,255,255,.06);border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:2px}
+.org-progress{display:inline-block;width:64px;height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-left:10px;vertical-align:3px;overflow:hidden}
+.org-progress>span{display:block;height:100%;background:var(--c3)}
+.org-math{font-family:"Cambria Math",Cambria,Georgia,serif;font-style:italic;color:var(--c6)}
+.org-math-block{display:block;text-align:center;margin:14px auto;font-size:1.1em}
+.org-fnref{font-size:.75em}.org-footnotes{margin-top:34px;font-size:.9em;color:var(--muted)}.org-footnotes ol{padding-left:22px}.org-fnback{text-decoration:none;margin-left:4px}
+sub,sup{line-height:0}
+
+/* ---- Finisaje de interfață ---- */
+::selection{background:rgba(168,130,255,.35)}
+*{scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:#555;background-clip:content-box;border:2px solid transparent}
+button,.tab,.ribbon-btn,.file-btn{transition:background-color .12s,color .12s,border-color .12s,box-shadow .12s}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+input:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(168,130,255,.45)}
+.org-preview{font-feature-settings:"kern","liga";-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.org-preview p{line-height:1.72}
+.org-preview a{text-underline-offset:3px}
+.org-table tbody tr:hover{background:rgba(255,255,255,.035)}
+.org-src-block,.org-callout,.org-table-wrap{box-shadow:0 1px 0 rgba(255,255,255,.03),0 6px 18px rgba(0,0,0,.18)}
+#preview:empty::before,.org-preview:empty::before{content:"Alege sau creează o notă  ·  Open or create a note  (Ctrl+O)";display:block;margin:18vh auto 0;text-align:center;color:var(--faint);font-size:14px;letter-spacing:.02em}
+@media print{.org-callout,.org-src-block,.org-table-wrap{box-shadow:none}}
+
+/* ---- Titluri mai fine: bară subțire, fără fundal lat ---- */
+.org-title{font-size:27px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.org-headline{margin:20px auto 6px;padding:2px 0 2px 11px;border-radius:0;font-weight:650;letter-spacing:-.005em;line-height:1.35}
+.org-headline.level-1{font-size:21px;margin-top:30px;padding-bottom:5px;border-left-width:3px;border-bottom:1px solid var(--border-soft);background:none}
+.org-headline.level-2{font-size:18px;border-left-width:3px;background:none}
+.org-headline.level-3{font-size:16.5px;border-left-width:2px;background:none}
+.org-headline.level-4{font-size:15.5px;border-left-width:2px;background:none}
+.org-headline.level-5{font-size:14.5px;border-left-width:2px;background:none;font-weight:600}
+.org-headline.level-6{font-size:14px;border-left-width:2px;background:none;font-weight:600;color:var(--muted)}
+.org-headline:hover{background:rgba(255,255,255,.025)}
+.org-todo{font-size:10.5px;padding:1px 7px;border-radius:5px;margin-right:8px;vertical-align:1px}
+
+/* ---- Calendar, agendă pe zile, conflicte git ---- */
+.cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px}
+.cal-day.selected{border-color:var(--accent);background:rgba(168,130,255,.14)}
+.cal-day.has-note::after{display:none}
+.cal-dots{display:flex;gap:3px}
+.cal-dots i,.cal-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:0}
+.dot-daily{background:var(--c3)}.dot-dated{background:var(--c2)}.dot-scheduled{background:var(--c4)}.dot-deadline{background:var(--c1)}
+.cal-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;color:var(--faint);font-size:11px}.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-panel{margin-top:14px;border-top:1px solid var(--border-soft);padding-top:12px}
+.cal-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.cal-panel-head strong{text-transform:capitalize;font-size:14px}
+.day-icon{margin-right:6px}
+.agenda-tabs{display:flex;gap:6px;margin-bottom:12px}
+.git-conflicts{margin:8px 0}
+.conflict-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border-soft)}
+.conflict-name{flex:1;min-width:0;font:12px Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- Tabele personalizabile (#+ATTR_TABLE), Dataview, figuri ---- */
+.org-table-wrap.tbl-striped .org-table tbody tr:nth-child(even){background:rgba(255,255,255,.035)}
+.org-table-wrap.tbl-compact .org-table th,.org-table-wrap.tbl-compact .org-table td{padding:3px 9px;font-size:.92em}
+.org-table-wrap.tbl-borderless{border-color:transparent;box-shadow:none}
+.org-table-wrap.tbl-borderless .org-table td,.org-table-wrap.tbl-borderless .org-table th{border:0}
+.org-table-wrap.tbl-grid .org-table td,.org-table-wrap.tbl-grid .org-table th{border:1px solid var(--border-soft)}
+.org-table-wrap.tbl-accent .org-table th{background:var(--accent);color:#fff}
+.org-table-wrap.tbl-wide{width:100%}.org-table-wrap.tbl-narrow{width:max-content;max-width:100%}
+.org-dataview{margin:14px auto}
+.dv-foot{font-size:11px;color:var(--faint);margin:4px 2px 0;text-align:right}
+.dv-empty,.dv-empty-note{color:var(--faint)}.dv-extra{color:var(--muted);font-size:.9em}
+.dv-error{border-left:3px solid var(--c1);background:rgba(224,108,117,.1);padding:8px 12px;border-radius:0 8px 8px 0;font:12.5px Consolas,monospace;color:var(--c1)}
+.dv-tasks{list-style:none;padding-left:0}.dv-check{accent-color:var(--c3)}
+.org-figure{margin:16px auto;text-align:center}.org-figure img{max-width:100%;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.org-figure figcaption{margin-top:6px;font-size:12.5px;color:var(--muted);font-style:italic}
+.org-image{max-width:100%}
+
+/* ---- Calendar mai frumos ---- */
+#modal[data-kind="calendar"]{width:min(560px,94vw)}
+#modal[data-kind="calendar"] #modalBody{padding:18px 20px 20px}
+.cal-head{margin-bottom:14px}.cal-head strong{font-size:17px;text-transform:capitalize;letter-spacing:-.01em}
+.cal-grid{gap:5px}
+.cal-dow{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 0 6px}
+.cal-day{border:1px solid transparent;background:rgba(255,255,255,.035);border-radius:12px;min-height:50px;font-size:13.5px;font-weight:500}
+.cal-day:hover{background:rgba(255,255,255,.08);border-color:var(--border)}
+.cal-grid>:nth-child(7n+6),.cal-grid>:nth-child(7n){color:var(--muted)}
+.cal-day.today>span{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800}
+.cal-day.today{color:var(--text);border-color:transparent}
+.cal-day.selected{background:rgba(168,130,255,.16);border-color:var(--accent)}
+.cal-dots{gap:4px;height:6px}.cal-dots i{width:6px;height:6px}
+.cal-panel{border-top:1px solid var(--border-soft);margin-top:16px;padding-top:14px}
+.cal-panel .agenda-item{margin-top:6px}
+.cal-legend{justify-content:center;margin-top:14px}
+
+/* ---- Interfață: finisaje profesionale ---- */
+.tab{border-radius:9px 9px 0 0;font-weight:500}
+.tab.active{box-shadow:0 -1px 0 rgba(255,255,255,.04) inset}
+.btn{border-radius:8px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 8px rgba(124,92,255,.25)}
+#modal{border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#modal>header{padding:15px 20px}#modal>header h2{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.side-heading{letter-spacing:.1em;margin-top:12px}
+#statusbar{font-size:11.5px;letter-spacing:.01em}
+.agenda-item{border-radius:10px;transition:background .12s}
+.agenda-item:hover{background:rgba(255,255,255,.05)}
+.agenda-group h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.settings-row{padding:12px 0}.settings-row strong{font-size:13.5px}.settings-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.slash-title{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
+#slashMenu{border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.slash-item{border-radius:8px}
+.search-hit{border-radius:8px}
+.table-toolbar{padding:6px;background:var(--panel);border:1px solid var(--border-soft);border-radius:10px;max-width:max-content}
+.table-toolbar .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ---- Calendar în stil Obsidian: compact, fără cutii, ziua de azi colorată ---- */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-title{font-size:20px;font-weight:600;text-transform:capitalize}
+.cal-year{color:var(--accent)}
+.cal-nav{display:flex;align-items:center;gap:2px}
+.cal-nav .btn{border:0;background:transparent;font-weight:700;color:var(--text);padding:4px 8px}
+.cal-nav .btn:hover{background:var(--bg3);border-color:transparent}
+.cal-nav .cal-today-btn{font-size:11px;letter-spacing:.06em}
+.cal-grid{gap:2px 0;border-top:0}
+.cal-dow{border-bottom:1px solid var(--border-soft);margin-bottom:4px}
+.cal-day{background:transparent;border:0;border-radius:8px;min-height:44px;font-weight:500}
+.cal-day:hover{background:var(--bg3)}
+.cal-day.out{color:var(--faint);opacity:.55}
+.cal-day.today>span{background:none;color:var(--accent);min-width:0;height:auto;font-weight:800;border-radius:0}
+.cal-day.selected{background:var(--bg3);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal-grid>:nth-child(7n+6),.cal-grid>:nth-child(7n){color:inherit}
+
+/* ---- Calendar în bara dreaptă, opțiuni, bara de formatare ---- */
+#rightbar #rightCal{margin-bottom:14px;padding-bottom:6px;border-bottom:1px solid var(--border-soft)}
+.cal-compact .cal-title{font-size:16px}
+.cal-compact .cal-day{min-height:34px;font-size:12.5px;border-radius:7px}
+.cal-compact .cal-dow{font-size:9.5px}
+.cal-compact .cal-dots{height:5px;gap:3px}.cal-compact .cal-dots i{width:5px;height:5px}
+.cal-compact .cal-panel{margin-top:10px;padding-top:10px}
+.cal-compact .cal-panel-head{flex-direction:column;align-items:flex-start;gap:6px}
+.cal-compact .cal-panel-head strong{font-size:12.5px;text-transform:capitalize}
+.cal-compact .cal-nav .btn{padding:3px 6px}
+.cal-grid.wk{grid-template-columns:22px repeat(7,1fr)}
+.cal-wk{display:grid;place-items:center;font-size:10px;color:var(--faint);border-right:1px solid var(--border-soft);margin-right:3px}
+#editorPane{display:flex;flex-direction:column}
+#editorPane #editor{flex:1;height:auto;min-height:0}
+#fmtbar{display:flex;align-items:center;gap:2px;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
+#fmtbar button{border:0;background:transparent;color:var(--text);min-width:28px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;padding:0 6px}
+#fmtbar button:hover{background:var(--bg3)}
+#fmtbar i{width:1px;height:16px;background:var(--border);margin:0 5px}
+
+/* ---- Arbore de foldere în stil Obsidian ---- */
+.folder-node>summary{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--text)}
+.folder-node>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(-45deg);transition:transform .12s;flex:none;margin:0 3px 0 1px}
+.folder-node[open]>summary::before{transform:rotate(45deg)}
+.folder-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-count{font-size:10.5px;color:var(--faint)}
+.folder-children{margin-left:9px;border-left:1px solid var(--border-soft)}
+.file-item{font-weight:400;padding-top:4px;padding-bottom:4px}
+
+/* ---- Meniu contextual ---- */
+.ctx-menu{position:fixed;z-index:1000;min-width:210px;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.ctx-item{display:flex;align-items:center;gap:9px;width:100%;padding:6px 10px;border:0;background:transparent;color:var(--text);border-radius:6px;cursor:pointer;font-size:13px;text-align:left}
+.ctx-item:hover,.ctx-item:focus{background:var(--bg3);outline:none}
+.ctx-item.danger{color:#ff8a8a}.ctx-item.danger:hover{background:rgba(224,108,117,.14)}
+.ctx-ico{width:16px;text-align:center;color:var(--muted)}
+.ctx-item kbd{margin-left:auto;font:11px Consolas,monospace;color:var(--faint)}
+.ctx-sep{height:1px;background:var(--border-soft);margin:4px 2px}
+.drop-target{background:rgba(168,130,255,.16)!important;outline:1px dashed var(--accent);border-radius:6px}
+
+/* ---- Panouri redimensionabile ---- */
+.resizer{position:absolute;top:0;bottom:0;width:7px;z-index:6;cursor:col-resize}
+.resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:transparent;transition:background .15s}
+.resizer:hover::after,body.resizing .resizer::after{background:var(--accent)}
+.resizer-left{left:calc(48px + var(--left-w,292px) - 4px)}
+.resizer-right{right:calc(var(--right-w,282px) - 4px)}
+#app.left-collapsed .resizer-left,#app.right-collapsed .resizer-right{display:none}
+body.resizing{cursor:col-resize;user-select:none}
+
+/* ---- Ziua din calendarul lateral: un rând per element ---- */
+.cal-compact .agenda-item{display:flex;align-items:center;gap:6px;padding:4px 7px;margin-top:1px;border-radius:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.cal-compact .agenda-item>span:not(.day-icon):not(.org-todo){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cal-compact .agenda-item small{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;color:var(--faint)}
+.cal-compact .agenda-item .org-todo{font-size:9.5px;padding:0 4px}
+.cal-compact .day-icon{font-size:11px}
+
+/* ---- Kanban ---- */
+#modal[data-kind="kanban"]{width:min(1280px,96vw);height:88vh}
+#modal[data-kind="kanban"] #modalBody{display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
+.kb-bar{display:flex;align-items:center;gap:14px}
+.kb-hint{color:var(--faint);font-size:12px}
+.kb-board{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;overflow-x:auto;padding-bottom:4px}
+.kb-col{display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,.025);border:1px solid var(--border-soft);border-radius:12px;transition:border-color .12s,background .12s}
+.kb-col.over{border-color:var(--accent);background:rgba(168,130,255,.07)}
+.kb-col>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-soft)}
+.kb-count{color:var(--faint);font-size:12px}
+.kb-add{margin-left:auto;border:0;background:transparent;color:var(--muted);border-radius:6px;width:24px;height:24px;cursor:pointer}
+.kb-add:hover{background:var(--bg3);color:var(--text)}
+.kb-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:7px}
+.kb-card{position:relative;background:var(--bg3);border:1px solid var(--border-soft);border-radius:9px;padding:9px 11px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .1s,border-color .1s}
+.kb-card:hover{border-color:var(--border);transform:translateY(-1px)}
+.kb-card:focus{outline:2px solid var(--accent);outline-offset:1px}
+.kb-card.dragging{opacity:.45}
+.kb-card.pri-a{border-left:3px solid #e06c75}.kb-card.pri-b{border-left:3px solid #e5c07b}.kb-card.pri-c{border-left:3px solid #61afef}
+.kb-pri{float:right;font:700 10px Consolas,monospace;color:var(--muted)}
+.kb-title{font-size:13.5px;line-height:1.4}
+.kb-done .kb-title,.kb-cancelled .kb-title,.kb-canceled .kb-title{color:var(--muted);text-decoration:line-through}
+.kb-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;font-size:11px}
+.kb-date{color:var(--muted)}.kb-date.overdue{color:#ff8a8a;font-weight:700}
+.kb-file{margin-left:auto;color:var(--faint)}
+.kb-empty{color:var(--faint);font-size:12px;text-align:center;padding:16px 0;border:1px dashed var(--border-soft);border-radius:8px}

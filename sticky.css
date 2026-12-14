@@ -6,4 +6,39 @@ body { margin: 0; background: #2b2b26; overflow: hidden; font-family: "Segoe UI"
 #stickyApp .sticky-body { flex: 1; min-height: 0; }
 #stickyApp textarea[hidden], #stickyApp .sticky-preview[hidden] { display: none; }
 #stickySaveBtn { white-space: nowrap; }
+/* culori ca la notițele adezive: se schimbă din butonul ● */
+body[data-color="yellow"] { --sb:#fff3a8; --sh:#f3df72; --st:#3b3410; --sl:#e0cd62; }
+body[data-color="blue"]   { --sb:#cfe8ff; --sh:#a9d2f7; --st:#12304d; --sl:#90bfe8; }
+body[data-color="green"]  { --sb:#d6f5cf; --sh:#b2e5a8; --st:#1a3a14; --sl:#9ad18d; }
+body[data-color="pink"]   { --sb:#ffd9e6; --sh:#f7b5cd; --st:#4a1426; --sl:#e99ab8; }
+body[data-color] #stickyApp, body[data-color] .sticky-body textarea, body[data-color] .sticky-preview { background: var(--sb); color: var(--st); }
+body[data-color] .sticky-head { background: var(--sh); }
+body[data-color] .sticky-foot { background: var(--sh); border-color: var(--sl); }
+body[data-color] .sticky-title, body[data-color] .sticky-head button, body[data-color] .sticky-file, body[data-color] .sticky-hint { color: var(--st); }
+body[data-color] .sticky-foot .btn { background: rgba(0,0,0,.08); border-color: var(--sl); color: var(--st); }
+body[data-color] .sticky-preview, body[data-color] .sticky-preview .org-heading-title, body[data-color] .sticky-preview p, body[data-color] .sticky-preview li { color: var(--st); }
+.sticky-hint { font-size: 10.5px; color: #b9b08a; opacity: .8; white-space: nowrap; }
+.sticky-foot { flex-wrap: wrap; }
 #stickyStatus { color: #b9b08a; font-size: 11px; }
+
+/* ---- randare în culoarea sticky-ului (nu în tema aplicației) ---- */
+body[data-color="yellow"] { --sa:#8a6d00; } body[data-color="blue"] { --sa:#1d5f99; }
+body[data-color="green"] { --sa:#2f6f22; }  body[data-color="pink"] { --sa:#a8325e; }
+body[data-color]:not([data-color="dark"]) .sticky-preview { color: var(--st); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-title,.org-headline,.org-heading-title,.org-meta-line,.org-keyword,td,th,li,p,blockquote,figcaption,summary) { color: var(--st) !important; text-shadow: none; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-title { border-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-headline { background: none; border-left-color: var(--sa); border-bottom-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-src-block,.org-example,.org-callout,.org-quote,.org-properties,.org-drawer,.org-table-wrap) { background: rgba(0,0,0,.06); border-color: var(--sl); box-shadow: none; color: var(--st); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-src-header,.org-table th) { background: rgba(0,0,0,.08); color: var(--st); border-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-src-block code,.org-example code,code.org-verbatim,.org-prop-value) { color: var(--st); background: transparent; border-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-table td { border-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-timestamp,.org-tag,.org-cookie,.org-planning-label) { background: rgba(0,0,0,.09); color: var(--st); }
+body[data-color]:not([data-color="dark"]) .sticky-preview a { color: var(--sa); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-list li::marker { color: var(--sa); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-checkbox { background: transparent; border-color: var(--sa); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-task.done span { color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-hr { border-color: var(--sl); }
+body[data-color]:not([data-color="dark"]) .sticky-preview .tok-com { color: rgba(0,0,0,.45); }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.tok-str,.tok-num,.tok-kw) { color: var(--sa); }
+body[data-color]:not([data-color="dark"]) { color-scheme: light; }
+body[data-color]:not([data-color="dark"]) ::-webkit-scrollbar-thumb { background: var(--sl); }

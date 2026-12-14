@@ -19,6 +19,11 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   onAppCommand: (cb) => ipcRenderer.on('app:command', (event, payload) => cb(payload)),
   renameVaultFile: (from, to) => ipcRenderer.invoke('vault:rename', { from, to }),
   deleteVaultFile: (relPath) => ipcRenderer.invoke('vault:delete', { relPath }),
+  readBinary: (relPath) => ipcRenderer.invoke('vault:read-binary', { relPath }),
+  trashList: () => ipcRenderer.invoke('vault:trash-list'),
+  trashRestore: (id) => ipcRenderer.invoke('vault:trash-restore', { id }),
+  backupVault: () => ipcRenderer.invoke('vault:backup'),
+  saveBinary: (bytes, suggestedName, filters) => ipcRenderer.invoke('file:save-binary', { bytes, suggestedName, filters }),
   onVaultChanged: (cb) => ipcRenderer.on('vault:changed', (event, payload) => cb(payload)),
 
   // Git / GitHub
@@ -26,6 +31,8 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   gitInit: () => ipcRenderer.invoke('git:init'),
   gitPull: () => ipcRenderer.invoke('git:pull'),
   gitSync: (message) => ipcRenderer.invoke('git:sync', { message }),
+  gitResolve: (path, choice) => ipcRenderer.invoke('git:resolve', { path, choice }),
+  gitCommit: (message) => ipcRenderer.invoke('git:commit', { message }),
   openRemote: () => ipcRenderer.invoke('git:open-remote'),
 
   // Sticky notes

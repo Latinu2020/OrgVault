@@ -232,3 +232,33 @@ inner headlines.
 - Sticky notes: closing the main window leaves them open (the app stays
   in the system tray, with a full Quit in the tray menu); optionally they
   start by themselves at Windows login, hidden in the tray (Settings).
+
+* OrgVault 3.2.0
+** RO
+- *Notiță nouă curată*: fișierul conține doar =#+TITLE:=, fără dată sau TODO-uri adăugate.
+- *Titluri mai fine*: bară subțire pe nivel, fără fundal lat.
+- *Calendar* (ribbon): lună cu puncte pentru jurnale, notițe cu =#+DATE:=, =SCHEDULED= și =DEADLINE= (inclusiv repetări); click pe zi arată conținutul, cu buton pentru jurnalul zilei.
+- *Agendă pe 14 zile*, cu sarcini restante și repetări =+1w=, =++1m=, =.+1d=. Bifarea unei sarcini repetitive mută data; bifarea celorlalte adaugă =CLOSED:= și =:LOGBOOK:=.
+- *Căutare indexată* cu filtre: =tag:x=, =todo:= / =todo:next=, =path:folder=, ="frază exactă"=.
+- *Git*: conflictele la pull se rezolvă din panou (Local / Remote / Ambele); opțional commit local automat la 5 minute (Setări).
+- *Backup .zip* și *coș* (=.trash/=, restaurare din Setări); ștergerea unei notițe în .exe o mută în coș.
+- *Export Word (.docx)* real, fără bibliotecă externă.
+- *Sticky*: culori, =Ctrl+E=, =Ctrl+S=, bifare în randare, hotkey global =Ctrl+Alt+S=.
+** EN
+- Clean new notes (only =#+TITLE:=), slimmer headlines, calendar and 14-day agenda with repeaters, indexed search with filters, git conflict resolver and optional auto-commit, zip backup and trash, real .docx export, easier sticky notes (colours, shortcuts, global =Ctrl+Alt+S=).
+
+** 3.2.0 — completări / additions
+- *Dataview*: bloc =#+BEGIN_DATAVIEW= cu =TABLE|LIST|TASK=, =FROM "folder" OR #tag=, =WHERE todo = "TODO" AND deadline <= today+7=, =SORT=, =LIMIT=; =TABLE HEADLINES= listează titluri. Slash: /dataview.
+- *Link-uri*: tastează =[[= și alege notița din listă (ca în Obsidian) sau /link.
+- *Tabele*: bara din randare are stil (dungi, compact, fără borduri, antet colorat — scrise ca =#+ATTR_TABLE:=) și sortare A→Z / Z→A pe coloană.
+- *Imagini*: lipire din clipboard, apar ca figură cu =#+CAPTION:= și =#+ATTR_ORG: :width 300=; sunt încorporate în Export HTML/PDF și în .docx.
+- *Sticky*: randarea folosește culoarea sticky-ului, nu tema aplicației.
+- *Installer fără admin*: =npm.cmd run build:all= produce =dist/OrgVault-Setup-<versiune>.exe= (instalare per utilizator, în %LOCALAPPDATA%\Programs, fără drepturi de administrator) și =dist/OrgVault-Portable.exe=.
+
+** 3.3.0
+- *Kanban* (butonul din bara stângă): coloane TODO / DOING / NEXT / WAITING / DONE pentru notița curentă sau tot vault-ul; tragi cardul în altă coloană și starea se scrie în fișier (cu =CLOSED= și =LOGBOOK= la DONE). ＋ adaugă o sarcină.
+- *Click-dreapta* pe notiță: deschide, duplică, notiță nouă alături, copiază =[[link]]=, redenumește/mută (F2), șterge. Pe folder: notiță nouă, subfolder, redenumește, șterge. Pe tab: închide, închide celelalte.
+- *Tragere cu mouse-ul*: notiță peste folder = mutare (linkurile se actualizează); notiță în editor = inserează =[[link]]=.
+- *Panouri redimensionabile*: trage marginea barei stângi/drepte (dublu-click = lățime implicită).
+- *Calendar în bara dreaptă* cu lista zilei pe rânduri; opțiuni: săptămâna începe duminica, numărul săptămânii.
+- *Bară de formatare* deasupra editorului (H2, H3, aldin, cursiv, liste, sarcină, citat, link, tabel, cod); Ctrl+B / Ctrl+I.

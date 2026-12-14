@@ -1,6 +1,6 @@
 {
   "name": "orgvault",
-  "version": "3.1.0",
+  "version": "3.3.0",
   "productName": "OrgVault",
   "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
   "main": "electron/main.js",
@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "build:win": "electron-builder --win portable --x64",
-    "build:installer": "electron-builder --win nsis --x64"
+    "build:installer": "electron-builder --win nsis --x64",
+    "build:all": "electron-builder --win portable nsis --x64"
   },
   "build": {
     "appId": "app.orgvault.desktop",
@@ -18,6 +19,8 @@
       "index.html",
       "styles.css",
       "org.js",
+      "zip.js",
+      "dataview.js",
       "app.js",
       "sticky.html",
       "sticky.css",
@@ -33,10 +36,31 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
         }
       ],
-      "artifactName": "OrgVault.exe",
       "icon": "electron/icon.ico"
+    },
+    "portable": {
+      "artifactName": "OrgVault-Portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OrgVault",
+      "installerIcon": "electron/icon.ico",
+      "uninstallerIcon": "electron/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "OrgVault-Setup-${version}.exe"
     }
   },
   "devDependencies": {

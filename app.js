@@ -33,12 +33,12 @@
       stickySaved: 'salvat în', settingsTitle: 'Setări OrgVault', folderWord: 'folder', filesWord: 'fișiere .org',
       splitView: '◐ Vizualizare împărțită', downloadOrg: 'Descarcă .org', moreActions: 'Mai multe acțiuni',
       saveAs: 'Salvează ca…', livePreview: '◉ Live Preview (editare blocuri)', captureTitle: 'Captură rapidă',
-      captureDest: 'Fișier destinație', capturePh: 'Scrie o idee, o sarcină…', dailyTitle: 'Jurnal zilnic — alege ziua',
+      captureDest: 'Fișier destinație', capturePh: 'Scrie o idee, o sarcină…', dailyTitle: 'Calendar — notițe și sarcini',
       overdue: 'depășit', explorerWord: 'Explorator', tplBlank: 'Notă goală', tplMeeting: 'Ședință',
       tplProject: 'Proiect', tplDaily: 'Jurnal zilnic', tplReading: 'Citire / carte',
       startupStickies: 'Pornește stickies la login (Windows)', saveAsCopied: 'copie salvată în',
       tableAddRow: '+ Rând', tableAddCol: '+ Coloană', tableDelRow: '− Rând', tableDelCol: '− Coloană', tableAlign: 'Aliniere',
-      exportHtml: 'Export HTML', exportPdf: 'Export PDF', editNote: '✎ Editează', viewRenderBtn: '◉ Randare',
+      exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: '✎ Editează', viewRenderBtn: '◉ Randare',
       paletteTitle: 'Deschide nota — schimbare rapidă', palettePh: 'Scrie numele unei notițe sau al unui titlu…',
       noPalette: 'Nicio notă potrivită.', aboutTitle: 'Despre OrgVault',
       aboutBody: 'OrgVault 2.0 — notițe Org Mode randate în stil org-modern, interfață apropiată de Obsidian.\n\nRO: implicit nota se deschide randată automat (ca în Obsidian). Apasă Editează sau Ctrl+E pentru editor, Împărțit pentru ambele. Ctrl+O deschide paleta rapidă. Exportă HTML (fișier autonom) sau PDF (în aplicația .exe, prin dialogul sistemului).\n\nEN: notes open rendered automatically by default (like Obsidian). Press Edit or Ctrl+E for the editor, Split for both. Ctrl+O opens the quick switcher. Export standalone HTML or PDF (in the .exe app, via the system dialog).'
@@ -69,12 +69,12 @@
       stickySaved: 'saved to', settingsTitle: 'OrgVault settings', folderWord: 'folder', filesWord: '.org files',
       splitView: '◐ Split view', downloadOrg: 'Download .org', moreActions: 'More actions',
       saveAs: 'Save as…', livePreview: '◉ Live Preview (block editing)', captureTitle: 'Quick capture',
-      captureDest: 'Destination file', capturePh: 'Write an idea, a task…', dailyTitle: 'Daily note — pick a day',
+      captureDest: 'Destination file', capturePh: 'Write an idea, a task…', dailyTitle: 'Calendar — notes and tasks',
       overdue: 'overdue', explorerWord: 'Explorer', tplBlank: 'Blank note', tplMeeting: 'Meeting',
       tplProject: 'Project', tplDaily: 'Daily note', tplReading: 'Reading / book',
       startupStickies: 'Start stickies at login (Windows)', saveAsCopied: 'copy saved to',
       tableAddRow: '+ Row', tableAddCol: '+ Column', tableDelRow: '− Row', tableDelCol: '− Column', tableAlign: 'Align',
-      exportHtml: 'Export HTML', exportPdf: 'Export PDF', editNote: '✎ Edit', viewRenderBtn: '◉ Render',
+      exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: '✎ Edit', viewRenderBtn: '◉ Render',
       paletteTitle: 'Open note — quick switcher', palettePh: 'Type a note name or a headline…',
       noPalette: 'No matching note.', aboutTitle: 'About OrgVault',
       aboutBody: 'OrgVault 2.0 — Org Mode notes rendered in org-modern style, with an Obsidian-like interface.\n\nEN: notes open rendered automatically by default (like Obsidian). Press Edit or Ctrl+E for the editor, Split for both. Ctrl+O opens the quick switcher. Export standalone HTML or PDF (in the .exe app, via the system dialog).\n\nRO: implicit nota se deschide randată automat (ca în Obsidian). Apasă Editează sau Ctrl+E pentru editor, Împărțit pentru ambele. Ctrl+O deschide paleta rapidă. Exportă HTML (fișier autonom) sau PDF (în aplicația .exe, prin dialogul sistemului).'
@@ -364,16 +364,16 @@
   });
 
   /* ---------------- fișiere ---------------- */
+  var openFolders = {}; // calea folderului -> deschis/închis, păstrat între reînnoiri
   function renderFileList(filter) {
     fileList.innerHTML = '';
     var q = fold(filter || '');
-    var names = Object.keys(files).sort(function (a, b) { return a.localeCompare(b, lang === 'ro' ? 'ro' : 'en'); });
+    var names = Object.keys(files).filter(function (n) { return !/^data:/.test(String(files[n]).slice(0, 5)); }).sort(function (a, b) { return a.localeCompare(b, lang === 'ro' ? 'ro' : 'en'); });
     function fileButton(name, depth) {
       var b = el('button', 'file-item' + (name === active ? ' active' : ''));
       if (depth) b.style.paddingLeft = (9 + depth * 13) + 'px';
-      b.appendChild(el('span', 'ext', 'ORG'));
       b.appendChild(el('span', '', displayName(name)));
-      b.title = name;
+      b.title = name; b.draggable = true;
       b.addEventListener('click', function () { openFile(name); });
       return b;
     }
@@ -394,19 +394,25 @@
       }
       node.files.push(name);
     });
-    function renderNode(node, depth, container) {
+    function countFiles(n) { return n.files.length + Object.keys(n.folders).reduce(function (s, k) { return s + countFiles(n.folders[k]); }, 0); }
+    function renderNode(node, depth, container, path) {
       Object.keys(node.folders).sort().forEach(function (fname) {
-        var det = el('details', 'folder-node'); det.open = depth < 2;
-        var sum = el('summary', '', '▸ ' + fname);
+        var fpath = path + fname + '/';
+        var det = el('details', 'folder-node'); det.open = fpath in openFolders ? openFolders[fpath] : depth < 1;
+        det.addEventListener('toggle', function () { openFolders[fpath] = det.open; });
+        var sum = el('summary', '', ''); sum.setAttribute('data-path', fpath);
+        sum.style.paddingLeft = (6 + depth * 13) + 'px';
+        sum.appendChild(el('span', 'folder-name', fname));
+        sum.appendChild(el('span', 'folder-count', String(countFiles(node.folders[fname]))));
         det.appendChild(sum);
         var kids = el('div', 'folder-children', '');
-        renderNode(node.folders[fname], depth + 1, kids);
+        renderNode(node.folders[fname], depth + 1, kids, fpath);
         det.appendChild(kids);
         container.appendChild(det);
       });
       node.files.forEach(function (name) { container.appendChild(fileButton(name, depth)); });
     }
-    renderNode(tree, 0, fileList);
+    renderNode(tree, 0, fileList, '');
   }
 
   function lineOffset(text, lineNo) {
@@ -480,7 +486,7 @@
     tabs.forEach(function (name) {
       if (!files[name]) return;
       var tab = el('div', 'tab' + (name === active ? ' active' : ''));
-      tab.setAttribute('role', 'tab');
+      tab.setAttribute('role', 'tab'); tab.setAttribute('data-name', name);
       tab.appendChild(el('span', 'tab-title', displayName(name)));
       var x = el('button', 'tab-close', '×');
       x.title = lang === 'ro' ? 'Închide tabul' : 'Close tab';
@@ -507,17 +513,52 @@
     saveStore();
     scheduleVaultWrite();
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(updatePreview, 160);
+    // Debounce adaptiv: notele mari se re-randează mai rar, ca să nu blocheze tastarea.
+    previewTimer = setTimeout(updatePreview, Math.min(700, 120 + (editor.value.length >> 7)));
   }
 
+  function dataviewRunner(src) { return OrgDataview.run(src, files, isoOfDate(new Date())); }
   function embedResolver(target) {
     var r = resolveLink(String(target).split('::')[0]);
     return r ? files[r] : null;
+  }
+  var MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp' };
+  function blobToDataUrl(b) {
+    return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { res(null); }; r.readAsDataURL(b); });
+  }
+  async function browserReadBlob(rel) {
+    var parts = rel.split('/'), dir = vaultHandle;
+    for (var i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
+    return (await dir.getFileHandle(parts[parts.length - 1])).getFile();
+  }
+  // Conținutul unui atașament de imagine ca data: URL (din memorie, folder desktop sau folder browser).
+  async function assetDataUrl(rel) {
+    if (/^data:/.test(rel)) return rel;
+    if (files[rel] && String(files[rel]).indexOf('data:') === 0) return files[rel];
+    try {
+      if (vaultMode === 'electron' && bridge() && bridge().readBinary) {
+        var b64 = await bridge().readBinary(rel);
+        return b64 ? 'data:' + (MIME[(rel.split('.').pop() || '').toLowerCase()] || 'application/octet-stream') + ';base64,' + b64 : null;
+      }
+      if (vaultMode === 'browser' && vaultHandle) return await blobToDataUrl(await browserReadBlob(rel));
+    } catch (e) { /* lipsește de pe disc */ }
+    return null;
+  }
+  // Înlocuiește src-urile relative cu data: URL, ca exportul HTML/PDF să fie autonom.
+  async function inlineImages(html) {
+    var map = {}, re = /<img [^>]*data-asset="([^"]+)"/g, m;
+    while ((m = re.exec(html)) !== null) map[m[1]] = null;
+    for (var key in map) map[key] = await assetDataUrl(key.replace(/&amp;/g, '&'));
+    return html.replace(/<img [^>]*>/g, function (tag) {
+      var mm = /data-asset="([^"]+)"/.exec(tag), d = mm && map[mm[1]];
+      return d ? tag.replace(/ src="[^"]*"/, ' src="' + d + '"') : tag;
+    });
   }
   function resolvePreviewImages() {
     preview.querySelectorAll('img[data-asset]').forEach(function (img) {
       var rel = img.getAttribute('data-asset');
       if (files[rel] && String(files[rel]).indexOf('data:') === 0) { img.src = files[rel]; return; }
+      if (vaultMode === 'browser' && vaultHandle && rel && !/^(https?:|data:|file:)/i.test(rel)) { assetDataUrl(rel).then(function (d) { if (d) img.src = d; }); return; }
       if (vaultMode === 'electron' && vaultRoot && rel && !/^(https?:|data:|file:)/i.test(rel)) {
         img.src = encodeURI('file:///' + vaultRoot.replace(/\\/g, '/') + '/' + rel);
       }
@@ -525,12 +566,13 @@
   }
   function updatePreview() {
     var text = editor.value;
-    preview.innerHTML = Org.render(text, { embed: embedResolver });
+    preview.innerHTML = Org.render(text, { embed: embedResolver, dataview: dataviewRunner });
     resolvePreviewImages();
     renderOutline(text);
     renderLinkPanels(text);
     renderTags();
     renderStats(text);
+    scheduleRightCal();
   }
 
   function renderStats(text) {
@@ -663,49 +705,135 @@
   }
 
   function templateFor(base) {
-    var today = new Date().toISOString().slice(0, 10);
-    return '#+TITLE: ' + base + '\n#+DATE: <' + today + '>\n\n* TODO ' + t('templateFirst') + '\n- [ ] ' + t('templateTask') + '\n';
+    // Notiță goală = doar titlul; fără dată, TODO sau sarcini adăugate automat.
+    return '#+TITLE: ' + base + '\n';
   }
 
   /* ---------------- căutare ---------------- */
+  // Index per notă (linii + forma "fold"), reconstruit doar când textul notei s-a schimbat.
+  var searchIndex = {}, searchTimer = null;
+  function indexOfNote(name) {
+    var tx = files[name], e = searchIndex[name];
+    if (!e || e.text !== tx) {
+      var lines = String(tx).split('\n');
+      e = searchIndex[name] = { text: tx, lines: lines, folded: lines.map(fold), name: fold(name) };
+    }
+    return e;
+  }
+  // Filtre: tag:x  todo:  todo:next  path:folder  "frază exactă"  cuvinte (toate trebuie să apară)
+  function parseSearch(q) {
+    var f = { terms: [], tags: [], todo: null, path: [] }, re = /(\w+):("[^"]*"|\S*)|"([^"]+)"|(\S+)/g, m;
+    while ((m = re.exec(q)) !== null) {
+      if (m[1]) {
+        var k = m[1].toLowerCase(), v = fold(m[2].replace(/^"|"$/g, ''));
+        if (k === 'tag') { if (v) f.tags.push(v); }
+        else if (k === 'todo') f.todo = v || '*';
+        else if (k === 'path' || k === 'file') { if (v) f.path.push(v); }
+        else f.terms.push(fold(m[0]));
+      } else f.terms.push(fold(m[3] || m[4]));
+    }
+    return f;
+  }
   function onSearch() {
-    var q = searchEl.value.trim(), qf = fold(q);
+    var q = searchEl.value.trim();
     searchResultsEl.innerHTML = '';
     if (!q) { searchResultsEl.hidden = true; renderFileList(''); return; }
     searchResultsEl.hidden = false;
-    var hits = 0;
+    var f = parseSearch(q), hits = 0, LIMIT = 80;
     Object.keys(files).forEach(function (name) {
-      files[name].split('\n').forEach(function (line, i) {
-        if (hits >= 60) return;
-        if (fold(name).indexOf(qf) > -1 || fold(line).indexOf(qf) > -1) {
-          hits++;
-          var b = el('button', 'search-hit', '');
-          var strong = el('strong', '', name + ':' + (i + 1));
-          var small = el('small', '', Org.plainText(line).slice(0, 110));
-          b.appendChild(strong); b.appendChild(small);
-          b.addEventListener('click', function () { openFile(name, i); });
-          searchResultsEl.appendChild(b);
+      if (hits >= LIMIT) return;
+      var e = indexOfNote(name);
+      if (f.path.some(function (p) { return e.name.indexOf(p) === -1; })) return;
+      for (var i = 0; i < e.lines.length && hits < LIMIT; i++) {
+        var line = e.lines[i], fl = e.folded[i], head = /^\*+\s/.test(line);
+        if (f.tags.length && !(head && f.tags.every(function (tg) { return fl.indexOf(':' + tg + ':') > -1; }))) continue;
+        if (f.todo) {
+          var km = /^\*+\s+([A-Z]+)\b/.exec(line);
+          if (!km || Org.TODO_KEYWORDS.indexOf(km[1]) === -1) continue;
+          if (f.todo !== '*' && km[1].toLowerCase() !== f.todo) continue;
         }
-      });
+        if (f.terms.some(function (tm) { return fl.indexOf(tm) === -1 && e.name.indexOf(tm) === -1; })) continue;
+        if (!f.terms.length && !f.tags.length && !f.todo && !f.path.length) continue;
+        hits++;
+        (function (ln) {
+          var b = el('button', 'search-hit', '');
+          b.appendChild(el('strong', '', name + ':' + (ln + 1)));
+          b.appendChild(el('small', '', Org.plainText(e.lines[ln]).slice(0, 110)));
+          b.addEventListener('click', function () { openFile(name, ln); });
+          searchResultsEl.appendChild(b);
+        })(i);
+      }
     });
     if (!hits) searchResultsEl.appendChild(el('div', 'empty', t('searchNo') + ' „' + q + '”'));
+    else if (hits >= LIMIT) searchResultsEl.appendChild(el('div', 'empty', lang === 'ro' ? 'Primele ' + LIMIT + ' rezultate — restrânge căutarea (tag: todo: path:)' : 'First ' + LIMIT + ' results — narrow the search (tag: todo: path:)'));
   }
 
   /* ---------------- randare interactivă: TODO, proprietăți, tabele, Live Preview ---------------- */
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function stampNow() {
+    var n = new Date();
+    return isoOfDate(n) + ' ' + Org.dowOf([n.getFullYear(), n.getMonth() + 1, n.getDate()]) + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes());
+  }
+  function planningIndex(lines, h) { return (lines[h + 1] != null && /^\s*(SCHEDULED|DEADLINE|CLOSED):/.test(lines[h + 1])) ? h + 1 : -1; }
+  // Mută SCHEDULED/DEADLINE repetitive (+1w, ++1m, .+1d); true dacă a existat vreo repetare.
+  function shiftRepeaters(lines, h) {
+    var j = planningIndex(lines, h), changed = false, today = isoOfDate(new Date());
+    if (j < 0) return false;
+    lines[j] = lines[j].replace(/(SCHEDULED|DEADLINE):\s*<([^>]+)>/g, function (all, k, ts) {
+      var n = Org.shiftTimestamp(ts, today);
+      if (n !== ts) changed = true;
+      return k + ': <' + n + '>';
+    });
+    return changed;
+  }
+  function setClosed(lines, h, stamp) {
+    var j = planningIndex(lines, h);
+    if (j < 0) lines.splice(h + 1, 0, 'CLOSED: [' + stamp + ']');
+    else if (/CLOSED:/.test(lines[j])) lines[j] = lines[j].replace(/CLOSED:\s*\[[^\]]*\]/, 'CLOSED: [' + stamp + ']');
+    else lines[j] = lines[j].replace(/\s*$/, '') + ' CLOSED: [' + stamp + ']';
+  }
+  function removeClosed(lines, h) {
+    var j = planningIndex(lines, h);
+    if (j < 0) return;
+    lines[j] = lines[j].replace(/\s*CLOSED:\s*\[[^\]]*\]/, '').replace(/\s+$/, '');
+    if (!lines[j].trim()) lines.splice(j, 1);
+  }
+  function addLogbook(lines, h, to, from, stamp) {
+    var idx = h + 1;
+    if (planningIndex(lines, h) > -1) idx++;
+    if (lines[idx] != null && /^\s*:PROPERTIES:\s*$/.test(lines[idx])) {
+      while (idx < lines.length && !/^\s*:END:\s*$/.test(lines[idx])) idx++;
+      idx++;
+    }
+    var entry = '- State "' + to + '"       from "' + (from || '') + '"       [' + stamp + ']';
+    if (lines[idx] != null && /^\s*:LOGBOOK:\s*$/.test(lines[idx])) lines.splice(idx + 1, 0, entry);
+    else lines.splice(idx, 0, ':LOGBOOK:', entry, ':END:');
+  }
+  var KW_RE = /^(\*+\s+)(?:(TODO|DOING|NEXT|WAITING|WAIT|MAYBE|DONE|CANCELLED|CANCELED)\b\s*)?/;
+  function isDoneKw(k) { return !!k && Org.DONE_KEYWORDS.indexOf(k) > -1; }
+  // Pune starea next (sau o scoate, dacă e null) pe titlul de la lineNo; CLOSED + LOGBOOK + repetări ca în Emacs.
+  function setTodoInLines(lines, lineNo, next) {
+    var line = lines[lineNo], m = KW_RE.exec(line || '');
+    if (!m) return false;
+    var from = m[2] || '', stamp = stampNow();
+    var repeating = next === 'DONE' && shiftRepeaters(lines, lineNo);
+    var kw = repeating ? 'TODO' : next; // sarcina repetitivă rămâne TODO, cu data mutată
+    lines[lineNo] = m[1] + (kw ? kw + ' ' : '') + line.slice(m[0].length);
+    if (isDoneKw(next) && !isDoneKw(from)) {
+      if (!repeating) setClosed(lines, lineNo, stamp);
+      addLogbook(lines, lineNo, next, from, stamp);
+    } else if (isDoneKw(from) && !isDoneKw(next)) removeClosed(lines, lineNo);
+    return true;
+  }
   function cycleTodoAtLine(lineNo) {
-    var lines = editor.value.split('\n');
-    var line = lines[lineNo];
-    if (!line) return;
-    var m = /^(\*+\s+)(TODO|DOING|NEXT|WAITING|WAIT|MAYBE|DONE|CANCELLED|CANCELED)\b\s*/.exec(line);
-    if (!m) return;
+    var lines = editor.value.split('\n'), m = KW_RE.exec(lines[lineNo] || '');
+    if (!m || !m[2]) return;
     var order = ['TODO', 'DOING', 'NEXT', 'WAITING', 'DONE'];
     var idx = order.indexOf(m[2]);
-    var next = idx === -1 ? 'TODO' : (idx >= order.length - 1 ? null : order[idx + 1]);
-    lines[lineNo] = m[1] + (next ? next + ' ' : '') + line.slice(m[0].length);
+    setTodoInLines(lines, lineNo, idx === -1 ? 'TODO' : (idx >= order.length - 1 ? null : order[idx + 1]));
     editor.value = lines.join('\n');
     onContentChanged();
   }
-
   async function editPropertyCell(td) {
     var tr = td.closest('tr');
     if (!tr) return;
@@ -782,6 +910,29 @@
     var tb = preview.querySelector('.table-toolbar');
     if (tb) tb.remove();
   }
+  // Stilul tabelului stă în sursă, într-o linie #+ATTR_TABLE: deasupra lui (păstrată de git, vizibilă în editor).
+  function tableAttrIndex(lines, start) {
+    for (var k = start - 1; k >= Math.max(0, start - 3); k--) {
+      if (/^#\+ATTR_TABLE:/i.test(lines[k])) return k;
+      if (!/^#\+/.test(lines[k])) break;
+    }
+    return -1;
+  }
+  function tableStyleFlags(lines, start) {
+    var ai = tableAttrIndex(lines, start);
+    return ai < 0 ? [] : lines[ai].replace(/^#\+ATTR_TABLE:\s*/i, '').split(/\s+/).filter(Boolean);
+  }
+  function toggleTableStyle(flag) {
+    if (!tableCtx) return;
+    var lines = editor.value.split('\n'), start = tableCtx.start, ai = tableAttrIndex(lines, start), toks = tableStyleFlags(lines, start);
+    var i = toks.indexOf(flag);
+    if (i > -1) toks.splice(i, 1); else toks.push(flag);
+    if (toks.length) { var line = '#+ATTR_TABLE: ' + toks.join(' '); if (ai > -1) lines[ai] = line; else lines.splice(start, 0, line); }
+    else if (ai > -1) lines.splice(ai, 1);
+    editor.value = lines.join('\n');
+    closeTableToolbar();
+    onContentChanged();
+  }
   function showTableToolbar(wrap, cell) {
     closeTableToolbar(); closeLiveEditor();
     var s = parseInt(wrap.getAttribute('data-start-line'), 10);
@@ -794,10 +945,14 @@
     var srcRows = tableSourceRows(lines, block.start, block.end);
     tableCtx = { start: block.start, end: block.end, row: srcRows[ord], rowOrd: ord, col: cell.cellIndex };
     var bar = el('div', 'table-toolbar', '');
-    [['addRow', t('tableAddRow')], ['addCol', t('tableAddCol')], ['delRow', t('tableDelRow')], ['delCol', t('tableDelCol')], ['align', t('tableAlign')]]
+    var ro4 = lang === 'ro', flags = tableStyleFlags(lines, block.start);
+    [['addRow', t('tableAddRow')], ['addCol', t('tableAddCol')], ['delRow', t('tableDelRow')], ['delCol', t('tableDelCol')], ['align', t('tableAlign')],
+     ['sortAsc', '⇅ A→Z'], ['sortDesc', '⇅ Z→A'],
+     ['style:striped', ro4 ? 'Dungi' : 'Striped'], ['style:compact', 'Compact'], ['style:borderless', ro4 ? 'Fără borduri' : 'Borderless'], ['style:accent', ro4 ? 'Antet colorat' : 'Accent header']]
       .forEach(function (def) {
-        var b = el('button', 'btn small', def[1]); b.type = 'button';
-        b.addEventListener('click', function (ev) { ev.stopPropagation(); tableAction(def[0]); });
+        var isStyle = def[0].indexOf('style:') === 0;
+        var b = el('button', 'btn small' + (isStyle && flags.indexOf(def[0].slice(6)) > -1 ? ' primary' : ''), def[1]); b.type = 'button';
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); if (isStyle) toggleTableStyle(def[0].slice(6)); else tableAction(def[0]); });
         bar.appendChild(b);
       });
     wrap.before(bar);
@@ -844,6 +999,17 @@
           ? '|' + cells2.join('|') + '|' : '| ' + cells2.join(' | ') + ' |';
       }
       targetCol = Math.min(col, colCount - 2);
+    } else if (action === 'sortAsc' || action === 'sortDesc') {
+      var sepAt = -1;
+      for (var s0 = start; s0 < end; s0++) if (isTableSeparator(splitTableCells(lines[s0]))) { sepAt = s0; break; }
+      var dataRows = rowsOrd.filter(function (r) { return sepAt === -1 || r > sepAt; });
+      var keyed = dataRows.map(function (r) { return { line: lines[r], key: (splitTableCells(lines[r])[col] || '').trim() }; });
+      var isNum = function (s) { return /^[-+]?\d+([.,]\d+)?%?$/.test(s); };
+      keyed.sort(function (a, b) {
+        var c = isNum(a.key) && isNum(b.key) ? parseFloat(a.key.replace(',', '.')) - parseFloat(b.key.replace(',', '.')) : fold(a.key).localeCompare(fold(b.key), undefined, { numeric: true });
+        return action === 'sortDesc' ? -c : c;
+      });
+      dataRows.forEach(function (r, i) { lines[r] = keyed[i].line; });
     } else if (action === 'align') {
       var sepIdx = -1;
       for (var k = start; k < end; k++) if (isTableSeparator(splitTableCells(lines[k]))) { sepIdx = k; break; }
@@ -881,7 +1047,7 @@
     var lineNo = parseInt(cb.getAttribute('data-line'), 10);
     var lines = editor.value.split('\n');
     if (!lines[lineNo]) return;
-    lines[lineNo] = lines[lineNo].replace(/\[(?: |x|X)\]/, cb.checked ? '[X]' : '[ ]');
+    lines[lineNo] = lines[lineNo].replace(/\[(?: |x|X|-)\]/, cb.checked ? '[X]' : '[ ]');
     editor.value = lines.join('\n');
     onContentChanged();
   });
@@ -929,7 +1095,9 @@
     if (kind === 'settings') { modalTitle.textContent = t('settingsTitle'); renderSettings(); }
     if (kind === 'newnote') { modalTitle.textContent = t('newNote').replace('＋ ', ''); renderNewNote(); }
     if (kind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
+    $('modal').setAttribute('data-kind', kind);
     if (kind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
+    if (kind === 'kanban') { modalTitle.textContent = 'Kanban'; renderKanban(); }
   }
 
   function showSidebarView(which) {
@@ -1046,44 +1214,211 @@
     setView('editor');
     editor.focus();
   }
-  function renderCalendar() {
-    modalBody.innerHTML = '';
+  // Tot ce are dată în [fromIso, toIso]: notițe zilnice, notițe cu #+DATE:, SCHEDULED/DEADLINE (cu repetări).
+  function collectDayItems(fromIso, toIso) {
+    var out = {};
+    function add(iso, it) { (out[iso] = out[iso] || []).push(it); }
+    Object.keys(files).forEach(function (name) {
+      var dm = /(\d{4}-\d{2}-\d{2})\.org$/i.exec(name), tx = files[name];
+      if (dm && dm[1] >= fromIso && dm[1] <= toIso) add(dm[1], { kind: 'daily', name: name, line: 0, title: displayName(name) });
+      var dd = !dm && /^#\+DATE:\s*[<\[](\d{4}-\d{2}-\d{2})/mi.exec(tx);
+      if (dd && dd[1] >= fromIso && dd[1] <= toIso) add(dd[1], { kind: 'dated', name: name, line: 0, title: displayName(name) });
+      Org.parseAgendaItems(tx).forEach(function (it) {
+        if (it.keyword && Org.DONE_KEYWORDS.indexOf(it.keyword) > -1) return;
+        ['scheduled', 'deadline'].forEach(function (k) {
+          if (!it[k]) return;
+          Org.expandRepeats(it[k], fromIso, toIso).forEach(function (iso) {
+            add(iso, { kind: k, name: name, line: it.line, title: it.title, keyword: it.keyword, priority: it.priority });
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function dayItemButton(it) {
+    var b = el('button', 'agenda-item day-' + it.kind, '');
+    var icon = { daily: '📅', dated: '📄', scheduled: '▶', deadline: '⏰' }[it.kind] || '';
+    b.appendChild(el('span', 'day-icon', icon));
+    if (it.keyword) b.appendChild(el('span', 'org-todo org-todo-' + it.keyword.toLowerCase(), it.keyword));
+    b.appendChild(el('span', '', it.title || t('untitled')));
+    b.appendChild(el('small', '', it.name));
+    b.title = (it.title || '') + ' — ' + it.name;
+    b.addEventListener('click', function () { if (modalKind) closeModal(); openFile(it.name, it.line); });
+    return b;
+  }
+  function calOpts() {
+    var o = { weekStart: 1, weekNums: false };
+    try { var s = JSON.parse(localStorage.getItem('orgvault.cal') || '{}'); if (s.weekStart === 0) o.weekStart = 0; o.weekNums = !!s.weekNums; } catch (e) { /* noop */ }
+    return o;
+  }
+  function isoWeek(d) {
+    var x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = x.getUTCDay() || 7;
+    x.setUTCDate(x.getUTCDate() + 4 - n);
+    return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  }
+  var rightCalTimer = 0;
+  function scheduleRightCal() { clearTimeout(rightCalTimer); rightCalTimer = setTimeout(function () { renderCalendar($('rightCal'), true); }, 500); }
+  function renderCalendar(target, compact) {
+    var host = target && target.nodeType === 1 ? target : modalBody;
+    host.innerHTML = '';
+    var opts = calOpts();
     var now = new Date();
-    var view = { y: now.getFullYear(), m: now.getMonth() };
-    var box = el('div', '', '');
-    modalBody.appendChild(box);
+    var view = { y: now.getFullYear(), m: now.getMonth() }, selected = isoOfDate(now);
+    var box = el('div', compact ? 'cal-compact-box' : '', '');
+    host.appendChild(box);
     function draw() {
       box.innerHTML = '';
+      var locale = lang === 'ro' ? 'ro-RO' : 'en-GB';
       var head = el('div', 'cal-head', '');
       var prev = el('button', 'btn small', '‹'); prev.type = 'button';
-      var title = el('strong', '', new Date(view.y, view.m, 1).toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-GB', { month: 'long', year: 'numeric' }));
+      var title = el('strong', 'cal-title', '');
+      title.appendChild(document.createTextNode(new Date(view.y, view.m, 1).toLocaleDateString(locale, { month: 'long' }) + ' '));
+      title.appendChild(el('span', 'cal-year', String(view.y)));
       var next = el('button', 'btn small', '›'); next.type = 'button';
+      var todayBtn = el('button', 'btn small cal-today-btn', lang === 'ro' ? 'AZI' : 'TODAY'); todayBtn.type = 'button';
       prev.addEventListener('click', function () { view.m--; if (view.m < 0) { view.m = 11; view.y--; } draw(); });
       next.addEventListener('click', function () { view.m++; if (view.m > 11) { view.m = 0; view.y++; } draw(); });
-      head.appendChild(prev); head.appendChild(title); head.appendChild(next);
+      todayBtn.addEventListener('click', function () { view.y = now.getFullYear(); view.m = now.getMonth(); selected = isoOfDate(now); draw(); });
+      var nav = el('span', 'cal-nav', ''); nav.appendChild(prev); nav.appendChild(todayBtn); nav.appendChild(next);
+      head.appendChild(title); head.appendChild(nav);
       box.appendChild(head);
-      var grid = el('div', 'cal-grid', '');
-      (lang === 'ro' ? ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
-        .forEach(function (d) { grid.appendChild(el('div', 'cal-dow', d)); });
-      var first = new Date(view.y, view.m, 1);
-      var offset = (first.getDay() + 6) % 7;
       var days = new Date(view.y, view.m + 1, 0).getDate();
-      for (var i = 0; i < offset; i++) grid.appendChild(el('div', 'cal-empty', ''));
-      for (var d = 1; d <= days; d++) {
+      var items = collectDayItems(isoOfDate(new Date(view.y, view.m, 1)), isoOfDate(new Date(view.y, view.m, days)));
+      var grid = el('div', 'cal-grid' + (opts.weekNums ? ' wk' : ''), '');
+      var dn = lang === 'ro' ? ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+      if (opts.weekStart === 0) dn.unshift(dn.pop());
+      if (opts.weekNums) grid.appendChild(el('div', 'cal-dow', ''));
+      dn.forEach(function (d) { grid.appendChild(el('div', 'cal-dow', d)); });
+      var offset = (new Date(view.y, view.m, 1).getDay() - opts.weekStart + 7) % 7;
+      var cells = Math.ceil((offset + days) / 7) * 7;
+      var outItems = collectDayItems(isoOfDate(new Date(view.y, view.m, 1 - offset)), isoOfDate(new Date(view.y, view.m, cells - offset)));
+      for (var d = 1 - offset; d < cells - offset + 1; d++) {
         (function (dayNum) {
-          var dt = new Date(view.y, view.m, dayNum);
-          var iso = isoOfDate(dt);
-          var has = !!files['Daily/' + iso + '.org'] || !!files[iso + '.org'];
-          var isToday = iso === isoOfDate(new Date());
-          var b = el('button', 'cal-day' + (isToday ? ' today' : '') + (has ? ' has-note' : ''), String(dayNum));
+          var dt = new Date(view.y, view.m, dayNum), outside = dayNum < 1 || dayNum > days;
+          if (opts.weekNums && (dayNum - 1 + offset) % 7 === 0) grid.appendChild(el('div', 'cal-wk', String(isoWeek(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + (opts.weekStart === 1 ? 3 : 4))))));
+          var iso = isoOfDate(dt), list = (outside ? outItems : items)[iso] || [];
+          var b = el('button', 'cal-day' + (outside ? ' out' : '') + (iso === isoOfDate(now) ? ' today' : '') + (iso === selected ? ' selected' : ''), '');
           b.type = 'button';
-          b.addEventListener('click', function () { closeModal(); openDailyNote(dt); });
+          b.appendChild(el('span', '', String(dt.getDate())));
+          if (list.length) {
+            var dots = el('span', 'cal-dots', '');
+            var kinds = {};
+            list.forEach(function (x) { kinds[x.kind] = 1; });
+            Object.keys(kinds).forEach(function (k) { dots.appendChild(el('i', 'dot-' + k, '')); });
+            b.appendChild(dots);
+          }
+          b.addEventListener('click', function () { selected = iso; if (outside) { view.y = dt.getFullYear(); view.m = dt.getMonth(); } draw(); });
           grid.appendChild(b);
         })(d);
       }
       box.appendChild(grid);
+      var panel = el('div', 'cal-panel', '');
+      var sd = new Date(selected + 'T00:00:00');
+      var ph = el('div', 'cal-panel-head', '');
+      ph.appendChild(el('strong', '', sd.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
+      var hasDaily = !!files['Daily/' + selected + '.org'];
+      var dailyBtn = el('button', 'btn small primary', hasDaily ? (lang === 'ro' ? 'Deschide jurnalul zilei' : 'Open daily note') : (lang === 'ro' ? '＋ Jurnal pentru această zi' : '＋ Daily note for this day'));
+      dailyBtn.type = 'button';
+      dailyBtn.addEventListener('click', function () { if (!compact) closeModal(); openDailyNote(sd); });
+      ph.appendChild(dailyBtn);
+      panel.appendChild(ph);
+      var dayList = collectDayItems(selected, selected)[selected] || [];
+      if (!dayList.length) panel.appendChild(el('p', 'empty', lang === 'ro' ? 'Nimic planificat și nicio notiță pentru această zi.' : 'Nothing planned and no notes for this day.'));
+      dayList.forEach(function (it) { panel.appendChild(dayItemButton(it)); });
+      var legend = el('div', 'cal-legend', '');
+      legend.innerHTML = '<span><i class="dot-daily"></i>' + (lang === 'ro' ? 'jurnal' : 'daily') + '</span><span><i class="dot-dated"></i>' + (lang === 'ro' ? 'notiță cu dată' : 'dated note') +
+        '</span><span><i class="dot-scheduled"></i>SCHEDULED</span><span><i class="dot-deadline"></i>DEADLINE</span>';
+      if (!compact) panel.appendChild(legend);
+      box.appendChild(panel);
     }
     draw();
+  }
+
+  var kanbanScope = 'note';
+  try { kanbanScope = localStorage.getItem('orgvault.kanban') || 'note'; } catch (e) { /* noop */ }
+  // Kanban = titluri cu stare TODO/DOING/…; mutarea unui card schimbă starea în fișier (rămâne text Org, intră în git).
+  function kanbanCards() {
+    var names = kanbanScope === 'note' ? [active] : Object.keys(files).sort(), cards = [];
+    names.forEach(function (name) {
+      var lines = String(name === active ? editor.value : files[name] || '').split('\n');
+      lines.forEach(function (line, i) {
+        var m = /^(\*+)\s+(TODO|DOING|NEXT|WAITING|WAIT|MAYBE|DONE|CANCELLED|CANCELED)\s+(.*)$/.exec(line);
+        if (!m) return;
+        var rest = m[3], tags = [], pri = '';
+        var tm = /\s+(:[\w@#%:]+:)\s*$/.exec(rest);
+        if (tm) { tags = tm[1].split(':').filter(Boolean); rest = rest.slice(0, tm.index); }
+        var pm = /^\[#([A-Z])\]\s*/.exec(rest); if (pm) { pri = pm[1]; rest = rest.slice(pm[0].length); }
+        var plan = /(DEADLINE|SCHEDULED):\s*<(\d{4}-\d{2}-\d{2})/.exec(lines[i + 1] || '');
+        cards.push({ name: name, line: i, kw: m[2], title: Org.plainText(rest.replace(/\[\d*\/\d*\]|\[\d*%\]/g, '')).trim(), tags: tags, pri: pri, plan: plan ? { k: plan[1], d: plan[2] } : null });
+      });
+    });
+    return cards;
+  }
+  function moveKanbanCard(c, kw) {
+    if (c.kw === kw) return;
+    var isAct = c.name === active, lines = String(isAct ? editor.value : files[c.name]).split('\n');
+    if (!setTodoInLines(lines, c.line, kw)) return;
+    var txt = lines.join('\n');
+    if (isAct) { editor.value = txt; onContentChanged(); }
+    else { files[c.name] = txt; writeVaultFile(c.name, txt); saveStore(); }
+    renderKanban();
+  }
+  function renderKanban() {
+    modalBody.innerHTML = '';
+    var ro = lang === 'ro', cards = kanbanCards(), today = isoOfDate(new Date());
+    var bar = el('div', 'kb-bar', ''), seg = el('div', 'seg', '');
+    [['note', ro ? 'Notița curentă' : 'Current note'], ['vault', ro ? 'Tot vault-ul' : 'Whole vault']].forEach(function (d) {
+      var b = el('button', d[0] === kanbanScope ? 'active' : '', d[1]); b.type = 'button';
+      b.addEventListener('click', function () { kanbanScope = d[0]; try { localStorage.setItem('orgvault.kanban', d[0]); } catch (e) { /* noop */ } renderKanban(); });
+      seg.appendChild(b);
+    });
+    bar.appendChild(seg);
+    bar.appendChild(el('span', 'kb-hint', ro ? 'Trage cardurile între coloane · click deschide sarcina' : 'Drag cards between columns · click opens the task'));
+    modalBody.appendChild(bar);
+    var cols = ['TODO', 'DOING', 'DONE'];
+    ['NEXT', 'WAITING', 'WAIT', 'MAYBE', 'CANCELLED', 'CANCELED'].forEach(function (k) { if (cards.some(function (c) { return c.kw === k; })) cols.splice(isDoneKw(k) ? cols.length : cols.length - 1, 0, k); });
+    var board = el('div', 'kb-board', ''), dragged = null;
+    cols.forEach(function (kw) {
+      var mine = cards.filter(function (c) { return c.kw === kw; });
+      var col = el('section', 'kb-col kb-' + kw.toLowerCase(), '');
+      var head = el('header', '', '');
+      head.appendChild(el('span', 'org-todo org-todo-' + kw.toLowerCase(), kw));
+      head.appendChild(el('span', 'kb-count', String(mine.length)));
+      var add = el('button', 'kb-add', '＋'); add.type = 'button'; add.title = ro ? 'Sarcină nouă în notița curentă' : 'New task in the current note';
+      add.addEventListener('click', async function () {
+        var title = await promptText(kw, ro ? 'Titlul sarcinii (se adaugă în notița curentă)' : 'Task title (added to the current note)', '');
+        if (!title) return;
+        editor.value = editor.value.replace(/\n*$/, '\n') + '* ' + kw + ' ' + String(title).trim() + '\n';
+        onContentChanged(); renderKanban();
+      });
+      head.appendChild(add);
+      col.appendChild(head);
+      var list = el('div', 'kb-list', '');
+      mine.forEach(function (c) {
+        var card = el('article', 'kb-card' + (c.pri ? ' pri-' + c.pri.toLowerCase() : ''), '');
+        card.draggable = true; card.tabIndex = 0;
+        if (c.pri) card.appendChild(el('span', 'kb-pri', c.pri));
+        card.appendChild(el('div', 'kb-title', c.title || t('untitled')));
+        var meta = el('div', 'kb-meta', '');
+        if (c.plan) meta.appendChild(el('span', 'kb-date' + (c.plan.d < today && !isDoneKw(c.kw) ? ' overdue' : ''), (c.plan.k === 'DEADLINE' ? '⏰ ' : '▶ ') + c.plan.d));
+        c.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
+        if (kanbanScope === 'vault') meta.appendChild(el('small', 'kb-file', displayName(c.name)));
+        if (meta.childNodes.length) card.appendChild(meta);
+        card.addEventListener('click', function () { closeModal(); openFile(c.name, c.line); });
+        card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') card.click(); });
+        card.addEventListener('dragstart', function (ev) { dragged = c; card.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.title); });
+        card.addEventListener('dragend', function () { card.classList.remove('dragging'); });
+        list.appendChild(card);
+      });
+      if (!mine.length) list.appendChild(el('div', 'kb-empty', ro ? 'Trage aici' : 'Drop here'));
+      col.appendChild(list);
+      col.addEventListener('dragover', function (ev) { if (dragged) { ev.preventDefault(); col.classList.add('over'); } });
+      col.addEventListener('dragleave', function (ev) { if (!col.contains(ev.relatedTarget)) col.classList.remove('over'); });
+      col.addEventListener('drop', function (ev) { ev.preventDefault(); col.classList.remove('over'); if (dragged) { var c = dragged; dragged = null; moveKanbanCard(c, kw); } });
+      board.appendChild(col);
+    });
+    modalBody.appendChild(board);
+    if (!cards.length) modalBody.appendChild(el('p', 'empty', ro ? 'Nicio sarcină. Scrie „* TODO …” într-o notiță sau folosește ＋.' : 'No tasks. Write "* TODO …" in a note or use ＋.'));
   }
 
   function renderAbout() {
@@ -1135,11 +1470,48 @@
   $('modalClose').addEventListener('click', closeModal);
   overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeModal(); });
 
+  function renderAgendaDays() {
+    var today = new Date(), todayIso = isoOfDate(today), end = new Date(today.getTime() + 13 * 86400000);
+    var wrap = el('div', '', ''), items = collectDayItems(todayIso, isoOfDate(end));
+    var overdue = [];
+    Object.keys(files).forEach(function (name) {
+      Org.parseAgendaItems(files[name]).forEach(function (it) {
+        if (it.keyword && Org.DONE_KEYWORDS.indexOf(it.keyword) > -1) return;
+        ['deadline', 'scheduled'].forEach(function (k) {
+          var p = it[k] && Org.parseTimestamp(it[k]);
+          if (p && !p.repeater && Org.isoOf(p.y, p.m, p.d) < todayIso) overdue.push({ kind: k, name: name, line: it.line, title: it.title, keyword: it.keyword, priority: it.priority });
+        });
+      });
+    });
+    if (overdue.length) {
+      var og = el('div', 'agenda-group', ''); og.appendChild(el('h3', '', '⏰ ' + t('overdue')));
+      overdue.forEach(function (it) { og.appendChild(dayItemButton(it)); }); wrap.appendChild(og);
+    }
+    for (var i = 0; i < 14; i++) {
+      var iso = isoOfDate(new Date(today.getTime() + i * 86400000)), list = items[iso];
+      if (!list) continue;
+      var g = el('div', 'agenda-group', '');
+      g.appendChild(el('h3', '', new Date(iso + 'T00:00:00').toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (i === 0 ? ' — ' + (lang === 'ro' ? 'azi' : 'today') : '')));
+      list.forEach(function (it) { g.appendChild(dayItemButton(it)); });
+      wrap.appendChild(g);
+    }
+    if (!wrap.childNodes.length) wrap.appendChild(el('p', 'empty', lang === 'ro' ? 'Nimic planificat în următoarele 14 zile.' : 'Nothing planned for the next 14 days.'));
+    return wrap;
+  }
+  var agendaMode = 'days';
   function renderAgenda() {
     modalBody.innerHTML = '';
+    var tabs = el('div', 'agenda-tabs', '');
+    [['days', lang === 'ro' ? 'Următoarele 14 zile' : 'Next 14 days'], ['files', lang === 'ro' ? 'Pe fișiere' : 'By file']].forEach(function (kv) {
+      var b = el('button', 'btn small' + (agendaMode === kv[0] ? ' primary' : ''), kv[1]); b.type = 'button';
+      b.addEventListener('click', function () { agendaMode = kv[0]; renderAgenda(); });
+      tabs.appendChild(b);
+    });
+    modalBody.appendChild(tabs);
+    if (agendaMode === 'days') { modalBody.appendChild(renderAgendaDays()); return; }
     var byFile = {};
     Object.keys(files).sort().forEach(function (name) {
-      var items = Org.parseAgendaItems(files[name]);
+      var items = Org.parseAgendaItems(files[name]).slice();
       if (items.length) byFile[name] = items;
     });
     if (!Object.keys(byFile).length) { modalBody.appendChild(el('p', 'empty', t('noAgenda'))); return; }
@@ -1273,11 +1645,16 @@
     '.org-table th{background:#f0f0f0;text-align:left;padding:8px 12px}.org-table td{padding:7px 12px;border-top:1px solid #eee}',
     '.org-drawer{border:1px dashed #ccc;border-radius:9px;padding:8px 12px;color:#777;margin:10px 0}.org-drawer summary{cursor:pointer;font-family:Consolas,monospace;font-size:12px}',
     '.org-hr{border:0;border-top:1px solid #ddd;margin:24px 0}.org-image{max-width:100%}',
+    '.tok-str{color:#2e7d32}.tok-com{color:#888;font-style:italic}.tok-num{color:#9a6a12}.tok-kw{color:#8a3ea0;font-weight:600}',
+    '.org-callout{border-left:4px solid #2b6cb0;background:#eef5fd;border-radius:0 9px 9px 0;margin:14px 0;padding:4px 16px 8px}.org-callout-title{font-weight:800;font-size:12px;text-transform:uppercase;color:#2b6cb0}',
+    '.org-center{text-align:center}.org-verse{padding-left:18px;border-left:2px solid #ccc;font-style:italic}.org-caption{font-size:12.5px;color:#777;font-style:italic;margin:12px 0 4px}',
+    '.org-dt{font-weight:700}.org-cookie{font:600 11px Consolas,monospace;background:#eee;border-radius:999px;padding:1px 8px;margin-left:8px}.org-progress{display:inline-block;width:64px;height:5px;background:#ddd;border-radius:3px;margin-left:10px;overflow:hidden}.org-progress>span{display:block;height:100%;background:#98c379}',
+    '.org-math{font-family:Cambria,Georgia,serif;font-style:italic}.org-math-block{display:block;text-align:center;margin:14px 0}.org-footnotes{margin-top:34px;font-size:.9em;color:#777}',
     '@media print{body{margin:0}.org-preview.export{padding:0}}'
   ].join('\n');
 
-  function buildExportHTML() {
-    var bodyHtml = Org.render(editor.value)
+  async function buildExportHTML() {
+    var bodyHtml = (await inlineImages(Org.render(editor.value, { embed: embedResolver, dataview: dataviewRunner })))
       .replace(/<input type="checkbox" class="org-checkbox"([^>]*)>/g, '<input type="checkbox" disabled$1>')
       .replace(/href="#" class="org-link internal" data-target="([^"]+)"/g, function (m, tg) {
         return 'href="' + tg.replace(/\.org$/i, '.html') + '" class="org-link internal"';
@@ -1294,10 +1671,238 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 600);
   }
-  function exportHTML() {
+  async function exportHTML() {
     var name = baseName(active) + '.html';
-    downloadText(name, buildExportHTML(), 'text/html;charset=utf-8');
+    downloadText(name, await buildExportHTML(), 'text/html;charset=utf-8');
     saveStatus.textContent = 'HTML ✓ ' + name;
+  }
+  /* ---- Export Word (.docx): DOM-ul randat → WordprocessingML, împachetat cu zip.js ---- */
+  function xmlEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  var docImgs = [];
+  function dataUrlBytes(u) { var b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  // Word nu citește webp/svg: JPEG și PNG rămân neschimbate, restul trece prin canvas ca PNG.
+  function imageToDocx(url) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth || 300, h = im.naturalHeight || 200, keep = /^data:image\/(jpeg|png)/.exec(url), bytes, ext;
+        if (keep) { bytes = dataUrlBytes(url); ext = keep[1]; }
+        else { var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); bytes = dataUrlBytes(c.toDataURL('image/png')); ext = 'png'; }
+        res({ bytes: bytes, ext: ext, w: w, h: h });
+      };
+      im.onerror = function () { res(null); };
+      im.src = url;
+    });
+  }
+  async function prepareDocImages() {
+    docImgs = [];
+    var list = Array.prototype.slice.call(preview.querySelectorAll('img[data-asset]'));
+    for (var i = 0; i < list.length; i++) {
+      list[i].removeAttribute('data-docx');
+      var url = await assetDataUrl(list[i].getAttribute('data-asset'));
+      var info = url ? await imageToDocx(url) : null;
+      if (info) { docImgs.push(info); list[i].setAttribute('data-docx', String(docImgs.length)); }
+    }
+  }
+  function docDrawing(info, id, wantPx) {
+    var w = wantPx > 0 ? wantPx : info.w, h = info.h * (w / info.w);
+    if (w > 620) { h = h * 620 / w; w = 620; }
+    var cx = Math.round(w * 9525), cy = Math.round(h * 9525);
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Imagine ' + id + '"/>' +
+      '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + id + '" name="image' + id + '.' + info.ext + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="rIdImg' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+  function docRun(text, st) {
+    if (!text) return '';
+    var pr = '';
+    if (st.code) pr += '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>';
+    if (st.b) pr += '<w:b/>';
+    if (st.i) pr += '<w:i/>';
+    if (st.strike) pr += '<w:strike/>';
+    if (st.color) pr += '<w:color w:val="' + st.color + '"/>';
+    if (st.sz) pr += '<w:sz w:val="' + st.sz + '"/>';
+    if (st.u) pr += '<w:u w:val="single"/>';
+    if (st.code) pr += '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>';
+    if (st.va) pr += '<w:vertAlign w:val="' + st.va + '"/>';
+    return '<w:r>' + (pr ? '<w:rPr>' + pr + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xmlEsc(text) + '</w:t></w:r>';
+  }
+  function docInline(node, st) {
+    var out = '';
+    Array.prototype.forEach.call(node.childNodes, function (c) {
+      if (c.nodeType === 3) { out += docRun(c.nodeValue.replace(/\s+/g, ' '), st); return; }
+      if (c.nodeType !== 1) return;
+      var tag = c.tagName.toLowerCase(), cls = c.className || '', s2 = Object.assign({}, st);
+      if (tag === 'br') { out += '<w:r><w:br/></w:r>'; return; }
+      if (tag === 'input') { out += docRun(c.checked ? '☑ ' : '☐ ', st); return; }
+      if (tag === 'img' && c.getAttribute('data-docx')) { var di = parseInt(c.getAttribute('data-docx'), 10); out += docDrawing(docImgs[di - 1], di, parseFloat(c.style.width) || 0); return; }
+      if (tag === 'img') { out += docRun('[' + (c.getAttribute('alt') || 'imagine') + ']', Object.assign({}, st, { i: true, color: '7F7F7F' })); return; }
+      if (tag === 'strong') s2.b = true;
+      else if (tag === 'em') s2.i = true;
+      else if (tag === 'del') s2.strike = true;
+      else if (tag === 'sup') s2.va = 'superscript';
+      else if (tag === 'sub') s2.va = 'subscript';
+      else if (tag === 'code') s2.code = true;
+      else if (tag === 'a') { s2.color = '0563C1'; s2.u = true; }
+      else if (/org-underline/.test(cls)) s2.u = true;
+      else if (/org-math/.test(cls)) s2.i = true;
+      else if (/org-timestamp/.test(cls)) { s2.code = true; s2.color = '5B3DF0'; }
+      else if (/org-todo/.test(cls)) { s2.b = true; s2.color = /done|cancel/.test(cls) ? '3D7A2E' : 'B03A43'; out += docInline(c, s2) + docRun(' ', st); return; }
+      else if (/org-tag/.test(cls)) { s2.color = '7F7F7F'; s2.sz = 18; out += docRun(' :', s2) + docInline(c, s2) + docRun(':', s2); return; }
+      else if (/org-progress/.test(cls)) return;
+      out += docInline(c, s2);
+    });
+    return out;
+  }
+  function docPara(inner, o) {
+    o = o || {};
+    var pr = '';
+    if (o.style) pr += '<w:pStyle w:val="' + o.style + '"/>';
+    if (o.keepNext) pr += '<w:keepNext/>';
+    if (o.bdrBottom) pr += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="BFBFBF"/></w:pBdr>';
+    else if (o.bdrLeft) pr += '<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="' + o.bdrLeft + '"/></w:pBdr>';
+    if (o.shd) pr += '<w:shd w:val="clear" w:color="auto" w:fill="' + o.shd + '"/>';
+    if (o.before != null || o.after != null) pr += '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after || 0) + '"' + (o.line ? ' w:line="' + o.line + '" w:lineRule="auto"' : '') + '/>';
+    if (o.ind) pr += '<w:ind w:left="' + o.ind + '"' + (o.hang ? ' w:hanging="' + o.hang + '"' : '') + '/>';
+    if (o.jc) pr += '<w:jc w:val="' + o.jc + '"/>';
+    return '<w:p>' + (pr ? '<w:pPr>' + pr + '</w:pPr>' : '') + inner + '</w:p>';
+  }
+  function docTable(rows, headerFirst) {
+    var n = 0;
+    rows.forEach(function (r) { n = Math.max(n, r.length); });
+    if (!n) return '';
+    var w = Math.floor(9500 / n), xml = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>';
+    ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].forEach(function (b) { xml += '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>'; });
+    xml += '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>';
+    for (var g = 0; g < n; g++) xml += '<w:gridCol w:w="' + w + '"/>';
+    xml += '</w:tblGrid>';
+    rows.forEach(function (r, ri) {
+      xml += '<w:tr>';
+      for (var ci = 0; ci < n; ci++) {
+        var cell = r[ci] || { xml: '', align: 'left' }, head = headerFirst && ri === 0;
+        xml += '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (head ? '<w:shd w:val="clear" w:color="auto" w:fill="F0F0F0"/>' : '') + '</w:tcPr>' +
+          docPara(cell.xml, { before: 40, after: 40, jc: cell.align === 'center' ? 'center' : cell.align === 'right' ? 'right' : null }) + '</w:tc>';
+      }
+      xml += '</w:tr>';
+    });
+    return xml + '</w:tbl>' + docPara('', { after: 80 });
+  }
+  function docBlocks(parent, ctx) {
+    var out = '';
+    Array.prototype.forEach.call(parent.children, function (n) { out += docBlock(n, ctx); });
+    return out;
+  }
+  function docMono(l) {
+    return '<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">' + xmlEsc(l || ' ') + '</w:t></w:r>';
+  }
+  function docBlock(n, ctx) {
+    ctx = ctx || {};
+    var tag = n.tagName.toLowerCase(), cls = n.className || '', base = { ind: ctx.ind, bdrLeft: ctx.bdrLeft, shd: ctx.shd };
+    var st = ctx.i ? { i: true } : {};
+    if (/org-title/.test(cls)) return docPara(docInline(n, {}), { style: 'Title' });
+    if (/^h[1-6]$/.test(tag)) return docPara(docInline(n, {}), { style: 'Heading' + tag.charAt(1) });
+    if (tag === 'p') return docPara(docInline(n, st), Object.assign({ after: 120, line: 276 }, base));
+    if (tag === 'hr') return docPara('', { bdrBottom: true, after: 120 });
+    if (tag === 'figure') {
+      var fcap = n.querySelector('figcaption'), fimg = n.querySelector('img');
+      return docPara(fimg ? docInline({ childNodes: [fimg] }, {}) : '', { jc: 'center', before: 60, after: 40 }) + (fcap ? docPara(docInline(fcap, { i: true, color: '7F7F7F', sz: 18 }), { jc: 'center', after: 120 }) : '');
+    }
+    if (/org-caption/.test(cls)) return docPara(docInline(n, { i: true, color: '7F7F7F', sz: 18 }), { jc: 'center', after: 60 });
+    if (/org-meta-line|org-keyword|org-planning|org-results-label/.test(cls)) return docPara(docInline(n, { color: '7F7F7F', sz: 18 }), { after: 60 });
+    if (/org-math-block/.test(cls)) return docPara(docInline(n, { i: true }), { jc: 'center', before: 60, after: 120 });
+    if (tag === 'ul' || tag === 'ol') {
+      var k = 0, outL = '';
+      Array.prototype.forEach.call(n.children, function (li) {
+        k++;
+        var depth = parseInt((/--depth:\s*(\d+)/.exec(li.getAttribute('style') || '') || [0, 0])[1], 10) || 0;
+        var task = li.querySelector('input.org-checkbox');
+        var prefix = task ? '' : (tag === 'ol' ? k + '. ' : '• ');
+        outL += docPara(docRun(prefix, {}) + docInline(li, st), Object.assign({ after: 40, line: 264 }, base, { ind: (ctx.ind || 0) + 360 + depth * 360, hang: 260 }));
+      });
+      return outL + docPara('', { after: 40 });
+    }
+    if (/org-table-wrap/.test(cls)) {
+      var tb = n.querySelector('table'), rows = [], hasHead = !!(tb && tb.querySelector('thead'));
+      if (tb) Array.prototype.forEach.call(tb.querySelectorAll('tr'), function (tr) {
+        rows.push(Array.prototype.map.call(tr.children, function (c) {
+          var isH = c.tagName.toLowerCase() === 'th';
+          return { xml: docInline(c, isH ? { b: true } : {}), align: c.style.textAlign || 'left' };
+        }));
+      });
+      return docTable(rows, hasHead);
+    }
+    if (/org-properties/.test(cls)) {
+      var prow = Array.prototype.map.call(n.querySelectorAll('tr'), function (tr) {
+        return [{ xml: docRun(tr.children[0].textContent, { b: true, color: '9A6A12' }) }, { xml: docInline(tr.children[1], {}) }];
+      });
+      return docTable(prow, false);
+    }
+    if (/org-src-block/.test(cls) || /org-example/.test(cls)) {
+      var head = n.querySelector('.org-src-header'), code = n.querySelector('code'), res = '';
+      if (head) res += docPara(docRun(head.textContent.toUpperCase(), { color: '9A6A12', sz: 16, b: true }), { shd: 'EDEDED', before: 80, after: 0 });
+      String(code ? code.textContent : n.textContent).split('\n').forEach(function (l) {
+        res += docPara(docMono(l), { shd: 'F7F7F7', before: 0, after: 0 });
+      });
+      return res + docPara('', { after: 80 });
+    }
+    if (tag === 'blockquote') return docBlocks(n, { ind: (ctx.ind || 0) + 360, bdrLeft: 'C678DD', i: true });
+    if (/org-callout/.test(cls)) {
+      var t0 = n.querySelector('.org-callout-title'), body = '';
+      if (t0) body += docPara(docRun(t0.textContent, { b: true, color: '2B6CB0', sz: 18 }), { bdrLeft: '61AFEF', shd: 'EEF5FD', ind: 200, after: 0 });
+      Array.prototype.forEach.call(n.children, function (c) { if (c !== t0) body += docBlock(c, { ind: 200, bdrLeft: '61AFEF', shd: 'EEF5FD' }); });
+      return body;
+    }
+    if (/org-center/.test(cls)) return Array.prototype.map.call(n.children, function (c) { return /^p$/i.test(c.tagName) ? docPara(docInline(c, {}), { jc: 'center', after: 120 }) : docBlock(c, ctx); }).join('');
+    if (/org-verse/.test(cls)) return docPara(docInline(n, { i: true }), { ind: 360, after: 120 });
+    if (/org-footnotes/.test(cls)) return docBlocks(n, ctx);
+    if (tag === 'details' || /org-drawer/.test(cls)) return '';
+    if (n.children.length && /^(div|section|article)$/.test(tag)) return docBlocks(n, ctx);
+    var txt = docInline(n, st);
+    return txt ? docPara(txt, base) : '';
+  }
+  var DOCX_STYLES = (function () {
+    var sizes = [36, 30, 26, 24, 22, 22], colors = ['1F3864', '2F5496', '2F5496', '404040', '404040', '595959'];
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="ro-RO"/></w:rPr></w:rPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+      '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="BFBFBF"/></w:pBdr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3864"/><w:sz w:val="52"/></w:rPr></w:style>';
+    for (var i = 0; i < 6; i++) {
+      x += '<w:style w:type="paragraph" w:styleId="Heading' + (i + 1) + '"><w:name w:val="heading ' + (i + 1) + '"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="' + (i === 0 ? 360 : 240) + '" w:after="80"/><w:outlineLvl w:val="' + i + '"/></w:pPr><w:rPr><w:b/><w:color w:val="' + colors[i] + '"/><w:sz w:val="' + sizes[i] + '"/></w:rPr></w:style>';
+    }
+    return x + '</w:styles>';
+  })();
+  async function exportWord() {
+    var name = baseName(active) + '.docx';
+    await prepareDocImages();
+    var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + W + '><w:body>' + docBlocks(preview, {}) +
+      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var imgRels = docImgs.map(function (im, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image' + (i + 1) + '.' + im.ext + '"/>'; }).join('');
+    var mediaParts = docImgs.map(function (im, i) { return { name: 'word/media/image' + (i + 1) + '.' + im.ext, data: im.bytes }; });
+    var bytes = OrgZip.zip([
+      { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>' },
+      { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+      { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + imgRels + '</Relationships>' },
+      { name: 'word/document.xml', data: doc },
+      { name: 'word/styles.xml', data: DOCX_STYLES }
+    ].concat(mediaParts));
+    try {
+      if (bridge() && bridge().saveBinary) {
+        var r = await bridge().saveBinary(bytes, name, [{ name: 'Word (.docx)', extensions: ['docx'] }]);
+        if (!r) return;
+        saveStatus.textContent = 'Word ✓ ' + r.path;
+      } else {
+        downloadBytes(name, bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        saveStatus.textContent = 'Word ✓ ' + name;
+      }
+    } catch (e) { saveStatus.textContent = '✕ ' + String(e && e.message || e).slice(0, 80); }
+  }
+  function downloadBytes(filename, bytes, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: type }));
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 600);
   }
   function vaultRelativeOf(absPath) {
     if (!vaultRoot || !absPath) return null;
@@ -1347,7 +1952,7 @@
     var name = baseName(active);
     if (window.orgvaultElectron && window.orgvaultElectron.exportPDF) {
       try {
-        var ok = await window.orgvaultElectron.exportPDF(buildExportHTML(), name);
+        var ok = await window.orgvaultElectron.exportPDF(await buildExportHTML(), name);
         if (ok) saveStatus.textContent = 'PDF ✓ ' + name + '.pdf';
       } catch (e) { saveStatus.textContent = 'PDF ✕ ' + String(e && e.message || e).slice(0, 60); }
       return;
@@ -1373,6 +1978,7 @@
   $('ribbonScm').addEventListener('click', function () { showSidebarView('scm'); refreshGitStatus(); });
   $('ribbonCapture').addEventListener('click', function () { openModal('capture'); });
   $('ribbonDaily').addEventListener('click', function () { openModal('calendar'); });
+  $('ribbonKanban').addEventListener('click', function () { openModal('kanban'); });
   $('viewExplorerBtn').addEventListener('click', function () { showSidebarView('explorer'); });
   $('viewScmBtn').addEventListener('click', function () { showSidebarView('scm'); refreshGitStatus(); });
   $('menuSaveAsBtn').addEventListener('click', function () { closeNoteMenu(); saveAsCurrentNote(); });
@@ -1389,6 +1995,7 @@
     setView(currentView === 'split' ? 'preview' : 'split');
   });
   $('menuExportHtmlBtn').addEventListener('click', function () { closeNoteMenu(); exportHTML(); });
+  $('menuExportWordBtn').addEventListener('click', function () { closeNoteMenu(); exportWord(); });
   $('menuExportPdfBtn').addEventListener('click', function () { closeNoteMenu(); exportPDF(); });
   $('menuDownloadBtn').addEventListener('click', function () { closeNoteMenu(); $('downloadBtn').click(); });
   $('noteMenuBtn').addEventListener('click', function (ev) {
@@ -1402,20 +2009,24 @@
   function closeNoteMenu() { var m = $('noteMenu'); if (m) m.hidden = true; }
   $('navBack').addEventListener('click', function () { navGo(-1); });
   $('navForward').addEventListener('click', function () { navGo(1); });
-  $('menuRenameBtn').addEventListener('click', async function () {
-    closeNoteMenu();
-    var raw = await promptText(t('rename'), t('renamePrompt'), baseName(active));
-    if (!raw) return;
+  $('menuRenameBtn').addEventListener('click', function () { closeNoteMenu(); askRename(active); });
+  async function askRename(oldName) {
+    var raw = await promptText(t('rename'), t('renamePrompt'), baseName(oldName));
+    if (raw) await renameNote(oldName, raw);
+  }
+  async function renameNote(oldActive, raw, quiet) {
     var name = normalizeName(raw);
-    if (!name || name === active) return;
+    if (!name || name === oldActive || !files[oldActive]) return false;
     if (files[name]) {
-      await confirmText(t('exists'), name, t('ok'));
-      return;
+      if (!quiet) await confirmText(t('exists'), name, t('ok'));
+      return false;
     }
     clearTimeout(vaultWriteTimer);
-    var oldActive = active;
-    var oldBase = baseName(active), newBase = baseName(name);
-    var oldDisp = displayName(active), newDisp = displayName(name);
+    if (active) files[active] = editor.value;
+    var before = {};
+    Object.keys(files).forEach(function (fn) { before[fn] = files[fn]; });
+    var oldBase = baseName(oldActive), newBase = baseName(name);
+    var oldDisp = displayName(oldActive), newDisp = displayName(name);
     var renamedOnDisk = await renameVaultFile(oldActive, name);
     files[name] = files[oldActive]; delete files[oldActive];
     tabs = tabs.map(function (x) { return x === oldActive ? name : x; });
@@ -1431,27 +2042,210 @@
       if (txt !== files[fn]) { /* conținut actualizat mai jos la scriere */ }
     });
     if (renamedOnDisk) {
-      // rescrie linkurile actualizate și în celelalte fișiere de pe disc
-      await Promise.all(Object.keys(files).map(function (fn) { return writeVaultFile(fn, files[fn]); }));
+      // rescrie pe disc doar fișierele în care s-au schimbat linkurile
+      await Promise.all(Object.keys(files).filter(function (fn) { return fn !== name && before[fn] !== files[fn]; })
+        .map(function (fn) { return writeVaultFile(fn, files[fn]); }));
     }
-    openFile(name);
-  });
-  $('menuDeleteBtn').addEventListener('click', async function () {
-    closeNoteMenu();
-    var ok = await confirmText(
-      displayName(active),
-      t('deleteConfirm') + ' „' + active + '”?\n' + (lang === 'ro' ? 'Acțiunea nu poate fi anulată.' : 'This cannot be undone.'),
+    if (active === oldActive) openFile(name);
+    else { navGuard = true; openFile(active); navGuard = false; }
+    return true;
+  }
+  $('menuDeleteBtn').addEventListener('click', function () { closeNoteMenu(); deleteNote(active); });
+  async function deleteNote(victim, quiet) {
+    if (!files[victim]) return false;
+    var ok = quiet || await confirmText(
+      displayName(victim),
+      t('deleteConfirm') + ' „' + victim + '”?\n' + (vaultMode === 'electron' ? (lang === 'ro' ? 'Va fi mutată în coș (Setări → Coș).' : 'It will be moved to the trash (Settings → Trash).') : (lang === 'ro' ? 'Acțiunea nu poate fi anulată.' : 'This cannot be undone.')),
       t('delete'));
-    if (!ok) return;
+    if (!ok) return false;
     clearTimeout(vaultWriteTimer);
-    var victim = active;
+    if (active && active !== victim) files[active] = editor.value;
     tabs = tabs.filter(function (x) { return x !== victim; });
     delete files[victim];
     await deleteVaultFile(victim);
     var rest = Object.keys(files);
     if (!rest.length) { files['Welcome.org'] = SEED['Welcome.org']; rest = ['Welcome.org']; await writeVaultFile('Welcome.org', files['Welcome.org']); }
-    openFile(rest[0]);
+    if (victim === active) openFile(tabs[0] || rest[0]);
+    else { renderFileList(searchEl.value || ''); renderTabs(); saveStore(); }
+    return true;
+  }
+  async function createNoteAt(rel) {
+    if (!rel) return;
+    if (!files[rel]) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
+    openFile(rel); setView('editor'); editor.focus();
+  }
+  function filesIn(prefix) { return Object.keys(files).filter(function (n) { return n.indexOf(prefix) === 0; }); }
+  async function moveNote(name, folder) { // folder: '' = rădăcină, altfel 'A/B/'
+    var target = folder + name.split('/').pop().replace(/\.org$/i, '');
+    if (folder + name.split('/').pop() === name) return;
+    if (!(await renameNote(name, target, true))) await confirmText(t('exists'), normalizeName(target) || target, t('ok'));
+  }
+
+  /* ---- meniu contextual (click-dreapta) pentru notițe, foldere, taburi ---- */
+  var ctxMenu = el('div', 'ctx-menu', ''); ctxMenu.hidden = true; ctxMenu.setAttribute('role', 'menu');
+  document.body.appendChild(ctxMenu);
+  function hideCtx() { ctxMenu.hidden = true; }
+  function showCtx(ev, items) {
+    ev.preventDefault(); ev.stopPropagation();
+    ctxMenu.innerHTML = '';
+    items.forEach(function (it) {
+      if (it === '-') { ctxMenu.appendChild(el('div', 'ctx-sep', '')); return; }
+      var b = el('button', 'ctx-item' + (it.danger ? ' danger' : ''), ''); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.appendChild(el('span', 'ctx-ico', it.icon || ''));
+      b.appendChild(el('span', '', it.label));
+      if (it.key) b.appendChild(el('kbd', '', it.key));
+      b.addEventListener('click', function () { hideCtx(); it.fn(); });
+      ctxMenu.appendChild(b);
+    });
+    ctxMenu.hidden = false;
+    var r = ctxMenu.getBoundingClientRect();
+    ctxMenu.style.left = Math.min(ev.clientX, innerWidth - r.width - 6) + 'px';
+    ctxMenu.style.top = Math.min(ev.clientY, innerHeight - r.height - 6) + 'px';
+    var first = ctxMenu.querySelector('button'); if (first) first.focus();
+  }
+  document.addEventListener('mousedown', function (ev) { if (!ctxMenu.hidden && !ctxMenu.contains(ev.target)) hideCtx(); });
+  window.addEventListener('blur', hideCtx);
+  ctxMenu.addEventListener('keydown', function (ev) {
+    var bs = Array.prototype.slice.call(ctxMenu.querySelectorAll('button')), i = bs.indexOf(document.activeElement);
+    if (ev.key === 'Escape') { hideCtx(); editor.focus(); }
+    else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); bs[(i + (ev.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
   });
+  function noteCtxItems(name) {
+    var ro = lang === 'ro', folder = name.indexOf('/') > -1 ? name.slice(0, name.lastIndexOf('/') + 1) : '';
+    return [
+      { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
+      { icon: '⧉', label: ro ? 'Duplică' : 'Duplicate', fn: async function () {
+        var base = baseName(name), k = 2, rel;
+        do { rel = normalizeName(base + ' ' + k++); } while (files[rel]);
+        files[rel] = name === active ? editor.value : files[name];
+        await writeVaultFile(rel, files[rel]); openFile(rel);
+      } },
+      { icon: '＋', label: ro ? 'Notiță nouă alături' : 'New note next to it', fn: function () { askNewNote(folder); } },
+      { icon: '⎘', label: ro ? 'Copiază linkul [[…]]' : 'Copy [[link]]', fn: function () {
+        try { navigator.clipboard.writeText('[[' + name.replace(/\.org$/i, '') + ']]'); } catch (e) { /* noop */ }
+      } },
+      '-',
+      { icon: '✎', label: ro ? 'Redenumește / mută…' : 'Rename / move…', key: 'F2', fn: function () { askRename(name); } },
+      { icon: '🗑', label: ro ? 'Șterge' : 'Delete', danger: true, fn: function () { deleteNote(name); } }
+    ];
+  }
+  async function askNewNote(folder) {
+    var raw = await promptText(t('newNote').replace('＋ ', ''), (lang === 'ro' ? 'Nume (folder: ' : 'Name (folder: ') + (folder || '/') + ')', '');
+    if (raw) createNoteAt(normalizeName(folder + raw));
+  }
+  async function askNewFolder(parent) {
+    var ro = lang === 'ro';
+    var raw = await promptText(ro ? 'Folder nou' : 'New folder', ro ? 'Numele folderului (se creează cu o primă notiță)' : 'Folder name (created with a first note)', '');
+    if (!raw) return;
+    var dir = String(raw).replace(/[\\/]+$/, '').trim();
+    if (dir) createNoteAt(normalizeName(parent + dir + '/' + (ro ? 'Index' : 'Index')));
+  }
+  function folderCtxItems(path) {
+    var ro = lang === 'ro';
+    return [
+      { icon: '＋', label: ro ? 'Notiță nouă aici' : 'New note here', fn: function () { askNewNote(path); } },
+      { icon: '▸', label: ro ? 'Subfolder nou' : 'New subfolder', fn: function () { askNewFolder(path); } },
+      '-',
+      { icon: '✎', label: ro ? 'Redenumește folderul…' : 'Rename folder…', fn: async function () {
+        var raw = await promptText(ro ? 'Redenumește folderul' : 'Rename folder', ro ? 'Cale nouă (ex. Proiecte/2027)' : 'New path (e.g. Projects/2027)', path.replace(/\/$/, ''));
+        var np = raw && String(raw).trim().replace(/\\/g, '/').replace(/\/+$/, '');
+        if (!np || np + '/' === path) return;
+        var fail = 0, list = filesIn(path);
+        for (var i = 0; i < list.length; i++) if (!(await renameNote(list[i], np + '/' + list[i].slice(path.length).replace(/\.org$/i, ''), true))) fail++;
+        delete openFolders[path]; openFolders[np + '/'] = true; renderFileList(searchEl.value || '');
+        if (fail) await confirmText(t('exists'), (ro ? 'Nu s-au mutat ' : 'Not moved: ') + fail, t('ok'));
+      } },
+      { icon: '🗑', label: ro ? 'Șterge folderul' : 'Delete folder', danger: true, fn: async function () {
+        var list = filesIn(path);
+        var ok = await confirmText(path, (ro ? 'Ștergi folderul cu ' : 'Delete the folder with ') + list.length + (ro ? ' notițe?' : ' notes?') +
+          (vaultMode === 'electron' ? (ro ? '\nVor fi mutate în coș.' : '\nThey will be moved to the trash.') : ''), t('delete'));
+        if (!ok) return;
+        for (var i = 0; i < list.length; i++) await deleteNote(list[i], true);
+      } }
+    ];
+  }
+  fileList.addEventListener('contextmenu', function (ev) {
+    var f = ev.target.closest('.file-item'), s = ev.target.closest('summary[data-path]');
+    var ro = lang === 'ro';
+    if (f && f.title) showCtx(ev, noteCtxItems(f.title));
+    else if (s) showCtx(ev, folderCtxItems(s.getAttribute('data-path')));
+    else showCtx(ev, [
+      { icon: '＋', label: ro ? 'Notiță nouă' : 'New note', fn: function () { askNewNote(''); } },
+      { icon: '▸', label: ro ? 'Folder nou' : 'New folder', fn: function () { askNewFolder(''); } }
+    ]);
+  });
+  $('tabs').addEventListener('contextmenu', function (ev) {
+    var tb = ev.target.closest('.tab'); if (!tb) return;
+    var name = tb.getAttribute('data-name'), ro = lang === 'ro';
+    showCtx(ev, [
+      { icon: '×', label: ro ? 'Închide' : 'Close', fn: function () { closeTab(name); } },
+      { icon: '⊟', label: ro ? 'Închide celelalte' : 'Close others', fn: function () { tabs = [name]; if (active !== name) openFile(name); else { renderTabs(); saveStore(); } } },
+      '-'
+    ].concat(noteCtxItems(name).slice(5)));
+  });
+  // Tragere cu mouse-ul: notiță -> folder (mută), notiță -> editor (inserează link)
+  fileList.addEventListener('dragstart', function (ev) {
+    var f = ev.target.closest && ev.target.closest('.file-item'); if (!f) return;
+    ev.dataTransfer.setData('text/orgvault-note', f.title);
+    ev.dataTransfer.setData('text/plain', '[[' + f.title.replace(/\.org$/i, '') + ']]');
+    ev.dataTransfer.effectAllowed = 'copyMove';
+  });
+  function dropFolderOf(ev) {
+    var s = ev.target.closest && ev.target.closest('summary[data-path]');
+    if (s) return s.getAttribute('data-path');
+    var kids = ev.target.closest && ev.target.closest('.folder-children');
+    if (kids && kids.previousElementSibling) return kids.previousElementSibling.getAttribute('data-path');
+    return '';
+  }
+  fileList.addEventListener('dragover', function (ev) {
+    if (Array.prototype.indexOf.call(ev.dataTransfer.types, 'text/orgvault-note') === -1) return;
+    ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
+    var p = dropFolderOf(ev);
+    fileList.querySelectorAll('.drop-target').forEach(function (x) { x.classList.remove('drop-target'); });
+    var s = p && fileList.querySelector('summary[data-path="' + p.replace(/"/g, '\\"') + '"]');
+    (s || fileList).classList.add('drop-target');
+  });
+  fileList.addEventListener('dragleave', function (ev) { if (!fileList.contains(ev.relatedTarget)) fileList.querySelectorAll('.drop-target').forEach(function (x) { x.classList.remove('drop-target'); }); fileList.classList.remove('drop-target'); });
+  fileList.addEventListener('drop', function (ev) {
+    var name = ev.dataTransfer.getData('text/orgvault-note');
+    fileList.querySelectorAll('.drop-target').forEach(function (x) { x.classList.remove('drop-target'); }); fileList.classList.remove('drop-target');
+    if (!name) return;
+    ev.preventDefault();
+    moveNote(name, dropFolderOf(ev));
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'F2' || !active || (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName) && ev.target !== editor)) return;
+    ev.preventDefault(); askRename(active);
+  });
+
+  /* ---- panouri laterale redimensionabile cu mouse-ul ---- */
+  (function () {
+    var root = document.documentElement, shell = $('shell'), W = {};
+    try { W = JSON.parse(localStorage.getItem('orgvault.widths') || '{}'); } catch (e) { /* noop */ }
+    if (W.left) root.style.setProperty('--left-w', W.left + 'px');
+    if (W.right) root.style.setProperty('--right-w', W.right + 'px');
+    ['left', 'right'].forEach(function (side) {
+      var h = el('div', 'resizer resizer-' + side, ''); h.title = lang === 'ro' ? 'Trage pentru lățime · dublu-click: implicit' : 'Drag to resize · double-click: default';
+      shell.appendChild(h);
+      h.addEventListener('dblclick', function () { root.style.removeProperty('--' + side + '-w'); delete W[side]; try { localStorage.setItem('orgvault.widths', JSON.stringify(W)); } catch (e) { /* noop */ } });
+      h.addEventListener('mousedown', function (ev) {
+        ev.preventDefault();
+        var r = shell.getBoundingClientRect();
+        document.body.classList.add('resizing');
+        function mv(e) {
+          var w = side === 'left' ? e.clientX - r.left - 48 : r.right - e.clientX;
+          w = Math.round(Math.max(200, Math.min(side === 'left' ? 520 : 720, w)));
+          root.style.setProperty('--' + side + '-w', w + 'px'); W[side] = w;
+        }
+        function up() {
+          document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up);
+          document.body.classList.remove('resizing');
+          try { localStorage.setItem('orgvault.widths', JSON.stringify(W)); } catch (e) { /* noop */ }
+        }
+        document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+      });
+    });
+  })();
   $('downloadBtn').addEventListener('click', function () {
     var blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
     var a = document.createElement('a');
@@ -1702,6 +2496,51 @@
   });
 
   editor.addEventListener('input', function () { onContentChanged(); updateSlashMenu(); });
+
+  // Bara de formatare: inserează sintaxă Org cu execCommand ca Ctrl+Z să meargă.
+  function fmtReplace(from, to, text, selFrom, selTo) {
+    editor.focus();
+    editor.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, text)) { editor.setRangeText(text, from, to, 'end'); onContentChanged(); }
+    editor.setSelectionRange(selFrom, selTo);
+  }
+  function fmtWrap(mark) {
+    var s = editor.selectionStart, e = editor.selectionEnd, v = editor.value, sel = v.slice(s, e);
+    if (sel && v.slice(s - 1, s) === mark && v.slice(e, e + 1) === mark) { fmtReplace(s - 1, e + 1, sel, s - 1, e - 1); return; } // al doilea click scoate marcajul
+    fmtReplace(s, e, mark + sel + mark, s + 1, s + 1 + sel.length);
+  }
+  function fmtLines(fn) {
+    var v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+    var a = v.lastIndexOf('\n', s - 1) + 1, b = v.indexOf('\n', e); if (b < 0) b = v.length;
+    var out = v.slice(a, b).split('\n').map(fn).join('\n');
+    fmtReplace(a, b, out, a, a + out.length);
+  }
+  function fmtPrefix(re, prefix) {
+    var all = true;
+    editor.value.slice(editor.value.lastIndexOf('\n', editor.selectionStart - 1) + 1, editor.selectionEnd).split('\n').forEach(function (l) { if (!re.test(l)) all = false; });
+    fmtLines(function (l, i) { return all ? l.replace(re, '') : prefix.replace('#', i + 1) + l.replace(re, ''); });
+  }
+  var FMT = {
+    h2: function () { fmtLines(function (l) { return /^\*\* /.test(l) ? l.slice(3) : '** ' + l.replace(/^\*+ /, ''); }); },
+    h3: function () { fmtLines(function (l) { return /^\*\*\* /.test(l) ? l.slice(4) : '*** ' + l.replace(/^\*+ /, ''); }); },
+    bold: function () { fmtWrap('*'); }, italic: function () { fmtWrap('/'); }, underline: function () { fmtWrap('_'); },
+    strike: function () { fmtWrap('+'); }, code: function () { fmtWrap('~'); },
+    ul: function () { fmtPrefix(/^- (?!\[)/, '- '); }, ol: function () { fmtPrefix(/^\d+\. /, '#. '); },
+    check: function () { fmtPrefix(/^- \[[ X-]\] /, '- [ ] '); },
+    quote: function () { var s = editor.selectionStart, e = editor.selectionEnd, sel = editor.value.slice(s, e); fmtReplace(s, e, '#+BEGIN_QUOTE\n' + sel + '\n#+END_QUOTE\n', s + 14, s + 14 + sel.length); },
+    link: function () { var s = editor.selectionStart, e = editor.selectionEnd, sel = editor.value.slice(s, e); fmtReplace(s, e, '[[' + sel + ']]', s + 2, s + 2 + sel.length); updateSlashMenu(); },
+    table: function () { var s = editor.selectionStart; fmtReplace(s, editor.selectionEnd, '|  |  |\n|---+---|\n|  |  |\n', s + 2, s + 2); },
+    src: function () { var s = editor.selectionStart, e = editor.selectionEnd, sel = editor.value.slice(s, e); fmtReplace(s, e, '#+BEGIN_SRC \n' + sel + '\n#+END_SRC\n', s + 12, s + 12); }
+  };
+  $('fmtbar').addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // nu pierde selecția
+  $('fmtbar').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fmt]'); if (b && FMT[b.getAttribute('data-fmt')]) FMT[b.getAttribute('data-fmt')]();
+  });
+  editor.addEventListener('keydown', function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
+    var k = ev.key.toLowerCase();
+    if (k === 'b') { ev.preventDefault(); FMT.bold(); } else if (k === 'i') { ev.preventDefault(); FMT.italic(); }
+  });
   editor.addEventListener('keydown', function (ev) {
     if (slashOpen) {
       if (ev.key === 'ArrowDown') { ev.preventDefault(); moveSlashSelection(1); return; }
@@ -1729,6 +2568,7 @@
   var slashMenu = document.createElement('div');
   slashMenu.id = 'slashMenu'; slashMenu.hidden = true; slashMenu.setAttribute('role', 'listbox');
   document.body.appendChild(slashMenu);
+  var slashTitle = '';
   var slashOpen = false, slashFiltered = [], slashSelected = 0, slashRange = { start: 0, end: 0 }, slashLastQuery = null, slashMirror = null;
 
   function slashItems() {
@@ -1741,6 +2581,8 @@
     var exampleText = '#+BEGIN_EXAMPLE\n\n#+END_EXAMPLE\n';
     var calloutText = '#+BEGIN_QUOTE\n✎ ' + (ro ? 'Notă' : 'Note') + ': \n#+END_QUOTE\n';
     var propsText = ':PROPERTIES:\n:\n:END:\n';
+    var dvTasks = '#+BEGIN_DATAVIEW\nTABLE HEADLINES todo, deadline, file\nWHERE todo = "TODO"\nSORT deadline ASC\n#+END_DATAVIEW\n';
+    var dvList = '#+BEGIN_DATAVIEW\nLIST\nFROM ""\nSORT title ASC\n#+END_DATAVIEW\n';
     return [
       it('H1', 'Titlu 1', 'Heading 1', '* Titlu', 'titlu heading h1 capitol', '* ', 2),
       it('H2', 'Titlu 2', 'Heading 2', '** Titlu', 'titlu heading h2 capitol subtitlu', '** ', 3),
@@ -1756,7 +2598,10 @@
       it('“', 'Citat', 'Quote block', '#+BEGIN_QUOTE …', 'citat quote bloc text', quoteText, quoteText.indexOf('\n') + 1),
       it('✎', 'Exemplu', 'Example block', '#+BEGIN_EXAMPLE …', 'exemplu example verbatim bloc', exampleText, exampleText.indexOf('\n') + 1),
       it('✎', 'Notiță / Callout', 'Callout note', '#+BEGIN_QUOTE ✎ Notă:', 'callout nota note atentie important', calloutText, calloutText.lastIndexOf(': ') + 2),
-      it('↗', 'Link intern', 'Internal link', '[[Notă]]', 'link legatura referinta nota interna', '[[]]', 2),
+      (function () { var x = it('↗', 'Link către notiță…', 'Link to note…', '[[ → alege notița', 'link legatura referinta nota notita interna wiki', '[[]]', 2); x.reopen = true; return x; })(),
+      it('▤', 'Dataview: sarcini', 'Dataview: tasks', 'TASK / TABLE …', 'dataview query interogare tabel sarcini todo', dvTasks, dvTasks.indexOf('\n') + 1),
+      it('▤', 'Dataview: listă notițe', 'Dataview: note list', 'LIST FROM …', 'dataview query interogare lista notite', dvList, dvList.indexOf('\n') + 1),
+      it('▦', 'Tabel stilizat', 'Styled table', '#+ATTR_TABLE: striped', 'tabel table stilizat dungi striped compact', '#+ATTR_TABLE: striped\n|  |  |\n|---+---|\n|  |  |\n', 22),
       it('—', 'Linie orizontală', 'Horizontal rule', '-----', 'linie divider separator orizontala', '-----\n'),
       it('◷', 'Data de azi', 'Today date', '<' + today + '>', 'data date azi today calendar timestamp', '<' + today + '>', null),
       it('▶', 'Programat (SCHEDULED)', 'Scheduled', 'SCHEDULED: <' + today + '>', 'programat scheduled planificare azi', 'SCHEDULED: <' + today + '>\n', ('SCHEDULED: <' + today + '>').length),
@@ -1801,7 +2646,7 @@
 
   function renderSlashMenu(query) {
     slashMenu.innerHTML = '';
-    var title = el('div', 'slash-title', lang === 'ro' ? 'Comenzi — tastează / filtrează' : 'Commands — type / to filter');
+    var title = el('div', 'slash-title', slashTitle || (lang === 'ro' ? 'Comenzi — tastează / filtrează' : 'Commands — type / to filter'));
     slashMenu.appendChild(title);
     if (!slashFiltered.length) {
       slashMenu.appendChild(el('div', 'slash-item', lang === 'ro' ? 'Nicio comandă potrivită.' : 'No matching command.'));
@@ -1827,6 +2672,27 @@
     var upto = editor.value.slice(0, caret);
     var lineStart = upto.lastIndexOf('\n') + 1;
     var line = upto.slice(lineStart);
+    // [[ → listă de notițe (ca în Obsidian); la alegere devine [[nota]]
+    var wm = /\[\[([^\]\n]*)$/.exec(line);
+    if (wm && wm[1].indexOf('::') === -1) {
+      var wq = fold(wm[1]), ro3 = lang === 'ro';
+      slashRange = { start: lineStart + wm.index, end: caret + (editor.value.slice(caret, caret + 2) === ']]' ? 2 : 0) };
+      var names = Object.keys(files).filter(function (n) { return !wq || fold(n).indexOf(wq) > -1; }).sort(function (a, b) {
+        var sa = fold(displayName(a)).indexOf(wq) === 0 ? 0 : 1, sb = fold(displayName(b)).indexOf(wq) === 0 ? 0 : 1;
+        return sa - sb || a.localeCompare(b);
+      }).slice(0, 8);
+      slashFiltered = names.map(function (n) {
+        var link = n.replace(/\.org$/i, '');
+        return { icon: '↗', label: displayName(n), hint: n, text: '[[' + link + ']]', caret: link.length + 4 };
+      });
+      if (!slashFiltered.length && wm[1]) slashFiltered = [{ icon: '＋', label: (ro3 ? 'Link nou: ' : 'New link: ') + wm[1], hint: ro3 ? 'nota va fi creată la click' : 'note is created on click', text: '[[' + wm[1] + ']]', caret: wm[1].length + 4 }];
+      if (slashLastQuery !== 'wiki:' + wm[1]) { slashSelected = 0; slashLastQuery = 'wiki:' + wm[1]; }
+      if (!slashFiltered.length) { closeSlashMenu(); return; }
+      slashTitle = ro3 ? 'Link către notiță — alege' : 'Link to note — pick';
+      slashOpen = true; renderSlashMenu(wm[1]); slashMenu.hidden = false; positionSlashMenu();
+      return;
+    }
+    slashTitle = '';
     var m = /(^|\s)\/([^\s\/]*)$/.exec(line);
     if (!m) { closeSlashMenu(); return; }
     slashRange = { start: lineStart + (line.length - m[0].length) + m[1].length, end: caret };
@@ -1855,13 +2721,14 @@
 
   function insertSlashItem(item) {
     if (!item) { closeSlashMenu(); return; }
-    var start = slashRange.start, end = editor.selectionEnd;
+    var start = slashRange.start, end = Math.max(editor.selectionEnd, slashRange.end);
     editor.focus();
     editor.setRangeText(item.text, start, end, 'end');
     var pos = Math.min(editor.value.length, start + item.caret);
     editor.setSelectionRange(pos, pos);
     closeSlashMenu();
     onContentChanged();
+    if (item.reopen) updateSlashMenu();
   }
   document.querySelectorAll('[data-view]').forEach(function (btn) {
     btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
@@ -1893,7 +2760,7 @@
     if (currentView === 'preview') { setView('editor'); setTimeout(function () { editor.focus(); }, 30); }
     else setView('preview');
   }
-  searchEl.addEventListener('input', onSearch);
+  searchEl.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(onSearch, 110); });
   document.addEventListener('keydown', function (ev) {
     var tag = (ev.target && ev.target.tagName) || '';
     var key = String(ev.key || '').toLowerCase();
@@ -2076,6 +2943,42 @@
       var b = $(id); if (b) b.disabled = !(o && o[id]);
     });
   }
+  function renderConflicts(st) {
+    var box = $('gitConflicts'), ro = lang === 'ro';
+    if (!box) return;
+    box.innerHTML = '';
+    if (!st || !st.conflicts || !st.conflicts.length) {
+      if (st && st.merging) box.appendChild(el('div', 'git-status', ro ? 'Conflictele sunt rezolvate. Apasă Commit & Push ca să finalizezi.' : 'Conflicts resolved. Press Commit & Push to finish.'));
+      return;
+    }
+    box.appendChild(el('div', 'git-status err', ro ? 'Conflicte la sincronizare. Alege versiunea pentru fiecare fișier:' : 'Sync conflicts. Choose a version for each file:'));
+    st.conflicts.forEach(function (f) {
+      var row = el('div', 'conflict-row', '');
+      row.appendChild(el('span', 'conflict-name', f));
+      [['local', ro ? 'Local' : 'Mine'], ['remote', 'Remote'], ['both', ro ? 'Ambele' : 'Both']].forEach(function (c) {
+        var b = el('button', 'btn small', c[1]); b.type = 'button';
+        b.addEventListener('click', async function () {
+          try { await bridge().gitResolve(f, c[0]); await reloadCurrentFolder(); }
+          catch (e) { $('gitStatus').className = 'git-status err'; $('gitStatus').textContent = String(e && e.message || e).slice(0, 240); }
+          refreshGitStatus();
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    });
+  }
+  // Commit local periodic (opțional, din Setări): fără rețea, deci fără conflicte.
+  var autoCommitTimer = null;
+  function applyAutoCommit() {
+    clearInterval(autoCommitTimer); autoCommitTimer = null;
+    var on = false;
+    try { on = localStorage.getItem('orgvault.autocommit') === '1'; } catch (e) { /* noop */ }
+    if (!on || !bridge() || !bridge().gitCommit) return;
+    autoCommitTimer = setInterval(async function () {
+      if (vaultMode !== 'electron' || !vaultRoot) return;
+      try { await bridge().gitCommit('OrgVault auto ' + new Date().toISOString().slice(0, 16).replace('T', ' ')); refreshGitStatus(); } catch (e) { /* următoarea încercare */ }
+    }, 5 * 60 * 1000);
+  }
   async function refreshGitStatus() {
     var statusEl = $('gitStatus'), changesEl = $('gitChanges'), bar = $('gitStatusBar');
     if (!statusEl) return;
@@ -2112,6 +3015,7 @@
       statusEl.textContent = parts.join(' · ') + (st.remote ? '\n' + st.remote : '');
       bar.textContent = '⑂ ' + st.branch + ' · ' + st.changes.length + ' ●';
       setScmBadge(st.changes.length);
+      renderConflicts(st);
       st.changes.slice(0, 40).forEach(function (ch) {
         var b = el('button', '', ch.code + '  ' + ch.path);
         b.addEventListener('click', function () { if (files[ch.path]) openFile(ch.path); });
@@ -2146,7 +3050,12 @@
       if (kind === 'sync' || kind === 'pull' || kind === 'init') reloadCurrentFolder();
     } catch (e) {
       statusEl.className = 'git-status err';
-      statusEl.textContent = String(e && e.message || e).slice(0, 300);
+      var em = String(e && e.message || e);
+      var ci = em.indexOf('OV_CONFLICT:');
+      if (ci > -1) {
+        statusEl.textContent = (lang === 'ro' ? 'Conflict în: ' : 'Conflict in: ') + em.slice(ci + 12).split('|').join(', ');
+        reloadCurrentFolder();
+      } else statusEl.textContent = em.slice(0, 300);
     }
     if (syncBtn) syncBtn.textContent = t('gitSyncBtn');
     refreshGitStatus();
@@ -2155,6 +3064,7 @@
     if (bridge()) openElectronVault(true);
     else openBrowserVault();
   });
+  applyAutoCommit();
   $('refreshFolderBtn').addEventListener('click', function () { reloadCurrentFolder(); });
   $('gitSyncBtn').addEventListener('click', function () { gitAction('sync'); });
   $('gitPullBtn').addEventListener('click', function () { gitAction('pull'); });
@@ -2391,6 +3301,73 @@
     rowStart.appendChild(lsStart); rowStart.appendChild(chkStart);
     modalBody.appendChild(rowStart);
 
+    var ro2 = lang === 'ro';
+    var rowAuto = el('div', 'settings-row', '');
+    var la = el('div', 'grow', '');
+    la.appendChild(el('strong', '', ro2 ? 'Commit local automat la 5 minute' : 'Automatic local commit every 5 minutes'));
+    la.appendChild(el('div', 'desc', ro2 ? 'Doar în aplicația .exe, pe folder vault cu git. Nu face push; sincronizarea rămâne manuală.' : 'Desktop app only, on a git vault folder. Never pushes; syncing stays manual.'));
+    var chkAuto = el('input', '', ''); chkAuto.type = 'checkbox'; chkAuto.disabled = !bridge();
+    try { chkAuto.checked = localStorage.getItem('orgvault.autocommit') === '1'; } catch (e) { /* noop */ }
+    chkAuto.addEventListener('change', function () { try { localStorage.setItem('orgvault.autocommit', chkAuto.checked ? '1' : '0'); } catch (e) { /* noop */ } applyAutoCommit(); });
+    rowAuto.appendChild(la); rowAuto.appendChild(chkAuto);
+    modalBody.appendChild(rowAuto);
+
+    [['weekStart', ro2 ? 'Săptămâna începe duminica' : 'Week starts on Sunday', ro2 ? 'Implicit luni.' : 'Monday by default.'],
+     ['weekNums', ro2 ? 'Numărul săptămânii în calendar' : 'Show week numbers in calendar', ro2 ? 'Coloană ISO în stânga lunii.' : 'ISO column left of the month.']].forEach(function (def) {
+      var row = el('div', 'settings-row', ''), lab = el('div', 'grow', '');
+      lab.appendChild(el('strong', '', def[1])); lab.appendChild(el('div', 'desc', def[2]));
+      var chk = el('input', '', ''); chk.type = 'checkbox';
+      var o = calOpts(); chk.checked = def[0] === 'weekStart' ? o.weekStart === 0 : o.weekNums;
+      chk.addEventListener('change', function () {
+        var cur = calOpts(), next = { weekStart: cur.weekStart, weekNums: cur.weekNums };
+        if (def[0] === 'weekStart') next.weekStart = chk.checked ? 0 : 1; else next.weekNums = chk.checked;
+        try { localStorage.setItem('orgvault.cal', JSON.stringify(next)); } catch (e) { /* noop */ }
+        scheduleRightCal();
+      });
+      row.appendChild(lab); row.appendChild(chk); modalBody.appendChild(row);
+    });
+
+    var rowBackup = el('div', 'settings-row', '');
+    var lb = el('div', 'grow', '');
+    lb.appendChild(el('strong', '', ro2 ? 'Backup vault (.zip)' : 'Vault backup (.zip)'));
+    lb.appendChild(el('div', 'desc', ro2 ? 'Toate notițele și atașamentele, fără .git și coș.' : 'All notes and attachments, without .git and trash.'));
+    var bBackup = el('button', 'btn small', ro2 ? 'Creează backup' : 'Create backup'); bBackup.type = 'button';
+    bBackup.addEventListener('click', async function () {
+      try {
+        if (bridge() && vaultMode === 'electron' && bridge().backupVault) {
+          var r = await bridge().backupVault();
+          if (r) lb.lastChild.textContent = '✓ ' + r.count + ' ' + (ro2 ? 'fișiere' : 'files') + ' → ' + r.path;
+        } else {
+          var entries = Object.keys(files).map(function (n) { return { name: n, data: files[n] }; });
+          downloadBytes('OrgVault-backup-' + isoOfDate(new Date()) + '.zip', OrgZip.zip(entries), 'application/zip');
+          lb.lastChild.textContent = '✓ ' + entries.length + ' ' + (ro2 ? 'fișiere' : 'files');
+        }
+      } catch (e) { lb.lastChild.textContent = '✕ ' + String(e && e.message || e).slice(0, 120); }
+    });
+    rowBackup.appendChild(lb); rowBackup.appendChild(bBackup);
+    modalBody.appendChild(rowBackup);
+
+    if (bridge() && vaultMode === 'electron' && bridge().trashList) {
+      var hTrash = el('h3', '', ro2 ? 'Coș (notițe șterse)' : 'Trash (deleted notes)');
+      hTrash.style.margin = '18px 0 6px';
+      modalBody.appendChild(hTrash);
+      var trashBox = el('div', '', '');
+      modalBody.appendChild(trashBox);
+      bridge().trashList().then(function (list) {
+        if (!list.length) trashBox.appendChild(el('p', 'empty', ro2 ? 'Coșul este gol.' : 'Trash is empty.'));
+        list.slice(0, 30).forEach(function (it) {
+          var row = el('div', 'sticky-row', '');
+          var g = el('div', 'grow', ''); g.appendChild(el('span', '', it.rel)); g.appendChild(el('small', '', it.stamp.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*$/, '$1-$2-$3 $4:$5')));
+          var bR = el('button', 'btn small', ro2 ? 'Restaurează' : 'Restore'); bR.type = 'button';
+          bR.addEventListener('click', async function () {
+            try { var rel = await bridge().trashRestore(it.id); await reloadCurrentFolder(); closeModal(); if (files[rel]) openFile(rel); }
+            catch (e) { g.lastChild.textContent = '✕ ' + String(e && e.message || e).slice(0, 80); }
+          });
+          row.appendChild(g); row.appendChild(bR); trashBox.appendChild(row);
+        });
+      }).catch(function () { /* fără coș */ });
+    }
+
     var hSticky = el('h3', '', t('stickyNew'));
     hSticky.style.margin = '18px 0 6px';
     modalBody.appendChild(hSticky);
@@ -2443,6 +3420,7 @@
     $('modalClose').textContent = t('close');
     $('footerRight').textContent = t('footer');
     $('menuExportHtmlBtn').textContent = t('exportHtml');
+    $('menuExportWordBtn').textContent = t('exportWord');
     $('menuExportPdfBtn').textContent = t('exportPdf');
     $('menuSplitBtn').textContent = t('splitView');
     $('menuDownloadBtn').textContent = t('downloadOrg');
