@@ -11,9 +11,9 @@
     "start": "electron .",
     "test": "node test/org.test.js && node test/md.test.js && node test/replace.test.js",
     "test:e2e": "node test/e2e.test.js",
-    "build:win": "electron-builder --win portable --x64",
-    "build:installer": "electron-builder --win nsis --x64",
-    "build:all": "electron-builder --win portable nsis --x64"
+    "build:win": "electron-builder --win portable --x64 --publish never",
+    "build:installer": "electron-builder --win nsis --x64 --publish never",
+    "build:all": "electron-builder --win portable nsis --x64 --publish never"
   },
   "build": {
     "appId": "app.orgvault.desktop",
