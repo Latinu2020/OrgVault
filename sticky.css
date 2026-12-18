@@ -1,6 +1,6 @@
 /* OrgVault Sticky — fereastră plutitoare autonomă (Electron) */
 html, body { height: 100%; }
-body { margin: 0; background: #2b2b26; overflow: hidden; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); overflow: hidden; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
 #stickyApp { height: 100vh; display: flex; flex-direction: column; }
 #stickyApp .sticky-head { cursor: grab; }
 #stickyApp .sticky-body { flex: 1; min-height: 0; }
@@ -14,14 +14,14 @@ body[data-color="pink"]   { --sb:#ffd9e6; --sh:#f7b5cd; --st:#4a1426; --sl:#e99a
 body[data-color="orange"] { --sb:#ffe3c2; --sh:#f7cc9a; --st:#4a2a08; --sl:#e5b47e; }
 body[data-color="purple"] { --sb:#e9dcff; --sh:#d3bdf7; --st:#2c184d; --sl:#b9a0e0; }
 body[data-color="mint"]   { --sb:#d2f4ee; --sh:#aee4db; --st:#0e3b36; --sl:#8fcbc1; }
-body[data-color="dark"]   { --sb:#2b2b26; --sh:#232320; --st:#f2ead2; --sl:#4a4838; }
+body[data-color="dark"]   { --sb:var(--bg); --sh:var(--panel); --st:var(--text); --sl:var(--border); }
 body[data-color] #stickyApp, body[data-color] .sticky-body textarea, body[data-color] .sticky-preview { background: var(--sb); color: var(--st); }
 body[data-color] .sticky-head { background: var(--sh); }
 body[data-color] .sticky-foot { background: var(--sh); border-color: var(--sl); }
 body[data-color] .sticky-title, body[data-color] .sticky-head button, body[data-color] .sticky-file, body[data-color] .sticky-hint { color: var(--st); }
 body[data-color] .sticky-foot .btn { background: rgba(0,0,0,.08); border-color: var(--sl); color: var(--st); }
 body[data-color] .sticky-preview, body[data-color] .sticky-preview .org-heading-title, body[data-color] .sticky-preview p, body[data-color] .sticky-preview li { color: var(--st); }
-.sticky-hint { font-size: 10.5px; color: #b9b08a; opacity: .8; white-space: normal; line-height: 1.35; }
+.sticky-hint { font-size: 10.5px; color: var(--muted); opacity: .8; white-space: normal; line-height: 1.35; }
 .sticky-foot { flex-wrap: wrap; flex-direction: column; align-items: stretch; gap: 6px; }
 body[data-color]:not([data-color="dark"]) .sticky-hint { color: var(--st); opacity: .62; }
 .sticky-meta { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
@@ -29,13 +29,13 @@ body[data-color]:not([data-color="dark"]) .sticky-hint { color: var(--st); opaci
 .sticky-actions .btn { padding: 3px 7px; font-size: 11px; line-height: 1.4; }
 .sticky-progress, .sticky-deadline { font-size: 11px; font-weight: 700; white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.09); color: var(--st); }
 .sticky-deadline.overdue { color: #a8325e; }
-#stickyStatus { color: #b9b08a; font-size: 11px; }
+#stickyStatus { color: var(--muted); font-size: 11px; }
 
 /* ---- randare în culoarea sticky-ului (nu în tema aplicației) ---- */
 body[data-color="yellow"] { --sa:#8a6d00; } body[data-color="blue"] { --sa:#1d5f99; }
 body[data-color="green"] { --sa:#2f6f22; }  body[data-color="pink"] { --sa:#a8325e; }
 body[data-color="orange"] { --sa:#a65a10; } body[data-color="purple"] { --sa:#6a3fb0; }
-body[data-color="mint"] { --sa:#1d7a6e; }   body[data-color="dark"] { --sa:#e0c96a; }
+body[data-color="mint"] { --sa:#1d7a6e; }   body[data-color="dark"] { --sa:var(--accent); }
 body[data-color]:not([data-color="dark"]) .sticky-preview { color: var(--st); }
 body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-title,.org-headline,.org-heading-title,.org-meta-line,.org-keyword,td,th,li,p,blockquote,figcaption,summary) { color: var(--st) !important; text-shadow: none; }
 body[data-color]:not([data-color="dark"]) .sticky-preview .org-title { border-color: var(--sl); }
@@ -54,3 +54,9 @@ body[data-color]:not([data-color="dark"]) .sticky-preview .tok-com { color: rgba
 body[data-color]:not([data-color="dark"]) .sticky-preview :is(.tok-str,.tok-num,.tok-kw) { color: var(--sa); }
 body[data-color]:not([data-color="dark"]) { color-scheme: light; }
 body[data-color]:not([data-color="dark"]) ::-webkit-scrollbar-thumb { background: var(--sl); }
+/* v3.7 — dimensiunea textului din Setări › Aspect */
+#stickyApp .sticky-body textarea { font-size: var(--editor-fs, 13px); }
+#stickyApp .sticky-preview { font-size: var(--content-fs, 14px); }
+.sticky-head button, .sticky-actions .btn { display: inline-grid; place-items: center; }
+.sticky-head button svg, .sticky-actions .btn svg { width: 15px; height: 15px; display: block; }
+body[data-color] .sticky-preview .org-preview { background: transparent !important; }

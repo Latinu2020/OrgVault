@@ -32,6 +32,29 @@
   var colorBtn = document.getElementById('stickyColor');
   var lockBtn = document.getElementById('stickyLock');
   var opacityBtn = document.getElementById('stickyOpacity');
+  /* Pictograme SVG pentru butoanele ferestrei (în loc de emoji / caractere Unicode) */
+  var ICO = {
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    color: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+    op1: '<circle cx="12" cy="12" r="8.5" fill="currentColor"/>',
+    op2: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
+    op3: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" opacity=".5"/>',
+    edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
+    view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    pin: '<path d="M9 4h6l-.8 5.2L17 12H7l2.8-2.8z"/><path d="M12 12v8"/>',
+    min: '<path d="M5 12h14"/>', max: '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    task: '<rect x="3.5" y="5.5" width="13" height="13" rx="3"/><path d="m7 12 2.3 2.3L13.5 10M19 3.5v5M16.5 6h5"/>',
+    link: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    promote: '<path d="M12 18V6M6 11l6-6 6 6M5 21h14"/>', inbox: '<path d="M4 12h12M12 7l5 5-5 5M20 5v14"/>'
+  };
+  function ico(btn, key) {
+    if (btn) btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[key] + '</svg>';
+  }
+  ico(document.getElementById('stickyColor'), 'color'); ico(pinBtn, 'pin'); ico(document.getElementById('stickyClose'), 'close');
+  ico(document.getElementById('stickyTaskBtn'), 'task'); ico(document.getElementById('stickyLinkBtn'), 'link'); ico(document.getElementById('stickyPromoteBtn'), 'promote'); ico(document.getElementById('stickyInboxBtn'), 'inbox');
+  ico(lockBtn, 'unlock'); ico(modeBtn, 'view'); ico(opacityBtn, 'op1'); ico(collapseBtn, 'min');
+
   var taskBtn = document.getElementById('stickyTaskBtn');
   var linkBtn = document.getElementById('stickyLinkBtn');
   var promoteBtn = document.getElementById('stickyPromoteBtn');
@@ -49,7 +72,7 @@
     var renderMode = s && s.mode === 'render';
     editor.hidden = renderMode;
     previewWrap.hidden = !renderMode;
-    modeBtn.textContent = renderMode ? '✎' : '◉';
+    ico(modeBtn, renderMode ? 'edit' : 'view');
     if (renderMode) refreshPreview();
   }
   function applyColor() {
@@ -61,7 +84,7 @@
   function applyOpacity() {
     var op = typeof s.opacity === 'number' ? s.opacity : 1;
     if (bridge.setOpacity) bridge.setOpacity(s.id, op);
-    opacityBtn.textContent = op >= 0.99 ? '◐' : (op >= 0.8 ? '◑' : '◕');
+    ico(opacityBtn, op >= 0.99 ? 'op1' : (op >= 0.8 ? 'op2' : 'op3'));
     opacityBtn.title = L('Opacitate: ', 'Opacity: ') + Math.round(op * 100) + '%';
   }
   function applyScale() {
@@ -76,7 +99,7 @@
     titleInp.readOnly = locked;
     taskBtn.disabled = locked;
     lockBtn.classList.toggle('on', locked);
-    lockBtn.textContent = locked ? '🔒' : '🔓';
+    ico(lockBtn, locked ? 'lock' : 'unlock');
     lockBtn.title = locked ? L('Deblochează notița', 'Unlock note') : L('Blochează notița (doar citire)', 'Lock note (read-only)');
   }
   function toggleLock() {
@@ -176,7 +199,7 @@
     s.collapsed = !s.collapsed;
     bodyBox.hidden = s.collapsed;
     foot.hidden = s.collapsed;
-    collapseBtn.textContent = s.collapsed ? '▢' : '—';
+    ico(collapseBtn, s.collapsed ? 'max' : 'min');
     bridge.setCollapsed(s.id, s.collapsed, s.h || 400);
     persist(false);
   }
@@ -383,7 +406,7 @@
     applyScale();
     applyLock();
     if (s.collapsed) {
-      bodyBox.hidden = true; foot.hidden = true; collapseBtn.textContent = '▢';
+      bodyBox.hidden = true; foot.hidden = true; ico(collapseBtn, 'max');
     }
     applyFileLabel(false);
     applyMode();

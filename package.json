@@ -1,6 +1,6 @@
 {
   "name": "orgvault",
-  "version": "3.5.0",
+  "version": "3.7.0",
   "productName": "OrgVault",
   "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
   "author": "Latinu2020",
@@ -28,6 +28,7 @@
       "md.js",
       "searchreplace.js",
       "app.js",
+      "appearance.js",
       "sticky.html",
       "sticky.css",
       "sticky.js",

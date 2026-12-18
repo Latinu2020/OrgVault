@@ -293,3 +293,35 @@ inner headlines.
 - *Local version history*: up to 25 snapshots per note, captured while editing and before replace, delete, rename or restore. Preview and restore an earlier version from the note menu (=⋯ → Version history=) or the command palette. Deletes and replaces offer *Undo* right in the toast.
 - *Sticky notes improvements*: flash-free startup, multi-monitor bounds clamping, collapse/expand keeps the expanded height, RO/EN UI, 8 colours, opacity, font zoom (=Ctrl +/−/0=), action footer, task progress, deadline badge/notification, read-only lock (=Ctrl+L=), context menu, promote to vault (=Stickies/=), send to =Inbox.org=, link existing file and two-way sync with vault files. The tray menu lists open stickies and the global shortcut is configurable in Settings.
 - *Engineering*: find/replace and the Markdown converter live in dedicated modules (=searchreplace.js=, =md.js=) with their own Node tests; Electron E2E tests (Playwright) plus GitHub Actions CI and tag-triggered Windows release builds.
+
+* OrgVault 3.6.0 — UI polish și panouri
+** RO
+- *Tokens de design*: variabile CSS pentru raze, umbre, suprafețe hover/active, accent translucid și inel de focus, folosite în toată interfața; teme rafinate cu contrast verificat (Tokyo Day: accent, text secundar și insigne TODO adaptate la fundal deschis).
+- *Bara laterală*: tema se alege dintr-un popover cu mostre de culoare; căutare cu pictogramă și buton de ștergere; explorer cu contor de notițe, buton de pliere/desfacere a folderelor, pictograme pe fișiere și acțiuni (redenumire, ștergere) la hover.
+- *Panou drept*: tab-uri (Calendar, Structură, Legături, Etichete) cu contoare, secțiuni pliabile (starea se reține), stări goale cu pictogramă și evidențierea secțiunii active în Structură în timpul derulării.
+- *Tab-uri, breadcrumb, toolbar*: tab activ legat vizual de conținut, buton de închidere vizibil la hover, tab-uri accesibile de la tastatură (Enter/Space, săgeți), breadcrumb cu folderul notei, comutator Editor/Split/Render cu pictograme.
+- *Scrollbar-uri, modale, notificări, focus*: scrollbar-uri subțiri adaptate temei, fundal estompat la modale, notificări cu pictogramă de stare, inel de focus consecvent (și pe câmpuri de text).
+- *Corecturi*: la schimbarea limbii RO/EN dispăreau pictogramele butoanelor Editor/Split/Render; bara de stare și partea de jos a ribbon-ului ieșeau din fereastră (rândul grilei crește cu conținutul).
+** EN
+- *Design tokens*: CSS variables for radii, shadows, hover/active surfaces, translucent accent and the focus ring, used across the UI; refined themes with checked contrast (Tokyo Day: accent, secondary text and TODO badges adapted to the light background).
+- *Sidebar*: theme picker moved into a popover with colour swatches; search with icon and clear button; explorer with note count, collapse/expand-all folders button, file icons and hover actions (rename, delete).
+- *Right panel*: tabs (Calendar, Outline, Links, Tags) with counters, collapsible sections (state is remembered), empty states with icons and the active outline section highlighted while scrolling.
+- *Tabs, breadcrumb, toolbar*: active tab visually joined to the content, close button revealed on hover, keyboard-accessible tabs (Enter/Space, arrows), breadcrumb showing the note's folder, icon-based Editor/Split/Render switch.
+- *Scrollbars, modals, toasts, focus*: thin theme-aware scrollbars, blurred modal backdrop, toasts with a status icon, a consistent focus ring (including text fields).
+- *Fixes*: switching RO/EN used to remove the Editor/Split/Render button icons; the status bar and the bottom of the ribbon could fall outside the window (the grid row grew with its content).
+
+* OrgVault 3.7.0 — Customizare și workspace
+** RO
+- *Aspect personalizabil* (Setări › Aspect): culoare accent din 7 presetări (se ajustează automat pe fiecare temă pentru contrast ≥ 4.5:1), densitate Compact/Standard/Aerisit, dimensiunea textului (12–20 px) pentru editor, randare și sticky; totul se aplică live și se reține. Buton „Resetează” pentru aspect și layout.
+- *Layout reținut*: lățimile panourilor, panourile pliate, tab-ul activ și secțiunile pliate din panoul drept se păstrează între sesiuni.
+- *Temă nouă „Midnight”*: negru-albăstrui profund, cu accent albastru; disponibilă în popover, în Setări și în „Temă următoare”.
+- *Sticky sincronizat cu tema*: culoarea „dark” a notițelor adezive urmează tema, accentul și dimensiunea textului; schimbările se propagă live între ferestre.
+- *Interfață mai curată*: pictograme SVG uniforme în loc de emoji și caractere Unicode (controale fereastră, bara de formatare, paleta de comenzi, meniuri contextuale, meniul „/”, fereastra sticky); etichete fără simboluri în meniul notei.
+- *Iconiță nouă*: cadran de seif cu asteriscul de titlu Org, regenerată pentru .ico (16–256 px), .png și .svg.
+** EN
+- *Customisable appearance* (Settings › Appearance): accent colour from 7 presets (auto-adjusted per theme for ≥ 4.5:1 contrast), Compact/Standard/Spacious density, text size (12–20 px) for the editor, rendered notes and stickies; applied live and remembered. A Reset button covers appearance and layout.
+- *Remembered layout*: panel widths, collapsed panels, the active right-panel tab and collapsed sections persist across sessions.
+- *New "Midnight" theme*: deep blue-black with a blue accent; available in the popover, Settings and "Next theme".
+- *Stickies follow the theme*: the "dark" sticky colour follows the theme, accent and text size; changes propagate live between windows.
+- *Cleaner interface*: uniform SVG icons instead of emoji and Unicode symbols (window controls, formatting bar, command palette, context menus, "/" menu, sticky window); symbol-free labels in the note menu.
+- *New icon*: a vault dial with the Org heading asterisk, regenerated as .ico (16–256 px), .png and .svg.
