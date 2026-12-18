@@ -325,3 +325,9 @@ inner headlines.
 - *Stickies follow the theme*: the "dark" sticky colour follows the theme, accent and text size; changes propagate live between windows.
 - *Cleaner interface*: uniform SVG icons instead of emoji and Unicode symbols (window controls, formatting bar, command palette, context menus, "/" menu, sticky window); symbol-free labels in the note menu.
 - *New icon*: a vault dial with the Org heading asterisk, regenerated as .ico (16–256 px), .png and .svg.
+
+* OrgVault 3.7.1 — Corecție de build
+** RO
+- *Release*: build-ul Windows nu mai încearcă publicarea automată din electron-builder (=--publish never=); release-ul îl creează workflow-ul. Fără alte schimbări față de 3.7.0.
+** EN
+- *Release*: the Windows build no longer lets electron-builder auto-publish (=--publish never=); the workflow creates the release. No other changes from 3.7.0.
