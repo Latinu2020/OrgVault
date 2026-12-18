@@ -70,7 +70,13 @@
         </button>
         <div class="ribbon-bottom">
           <button class="ribbon-btn ribbon-lang" id="ribbonLang" title="RO / EN">RO</button>
-          <button class="ribbon-btn" id="ribbonAbout" title="Despre / About OrgVault">
+          <button class="ribbon-btn" id="ribbonHelp" title="Comenzi rapide (F1) / Keyboard shortcuts" aria-label="Keyboard shortcuts">
+            <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>
+          </button>
+          <button class="ribbon-btn" id="ribbonSettings" title="Setări / Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+          </button>
+          <button class="ribbon-btn" id="ribbonAbout" title="Despre / About OrgVault" aria-label="About OrgVault">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
           </button>
         </div>
@@ -121,10 +127,10 @@
 
         <div class="side-heading" id="filesHeading">FIȘIERE</div>
         <div class="file-actions">
-          <label class="btn small" id="importOrgLabel" for="importFiles">Importă .org</label>
-          <input id="importFiles" type="file" accept=".org,.txt,text/plain" multiple hidden>
+          <label class="btn small" id="importOrgLabel" for="importFiles">Importă .org / .md</label>
+          <input id="importFiles" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" multiple hidden>
           <label class="btn small" id="openFolderLabel" for="importFolder">Deschide folder</label>
-          <input id="importFolder" type="file" accept=".org,.txt,text/plain" webkitdirectory multiple hidden>
+          <input id="importFolder" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" webkitdirectory multiple hidden>
           <button id="downloadBtn" class="btn small" title="Descarcă nota curentă ca .org">Descarcă nota</button>
         </div>
         <p class="hint" id="hintText">Totul se salvează local, în browser. Fișierele `.org` pot fi descărcate sau importate oricând.</p>
@@ -172,7 +178,7 @@
             <span class="vault-name" id="crumbFolder">vault</span>
             <span class="sep">/</span>
             <strong id="activeFileName">—</strong>
-            <span id="saveStatus" class="save-status">salvat</span>
+            <span id="saveStatus" class="save-status" aria-live="polite">salvat</span>
           </div>
           <div class="top-actions">
             <button id="viewSwitchBtn" class="view-switch" title="Editează / Edit (Ctrl+E)">
@@ -187,6 +193,7 @@
                 <button id="menuEditBtn" type="button">✎ Editează</button>
                 <button id="menuSplitBtn" type="button">◐ Împărțit</button>
                 <button id="menuLiveBtn" type="button">◉ Live Preview</button>
+                <button id="menuHistoryBtn" type="button">🕘 Istoric versiuni</button>
                 <button id="menuRenameBtn" type="button">Redenumește</button>
                 <button id="menuDeleteBtn" type="button" class="danger-item">Șterge</button>
                 <div class="menu-div"></div>
@@ -231,6 +238,7 @@
           <span class="footer-left">
             <button id="gitStatusBar" class="gitbar" title="Git / GitHub">⑂ —</button>
             <span id="stats">—</span>
+            <span id="cursorPos" class="status-pos" aria-live="off"></span>
           </span>
           <span class="footer-right" id="footerRight">OrgVault · fișiere .org · randare org-modern</span>
         </footer>
@@ -261,10 +269,10 @@
 
   <!-- Modaluri: agendă / graf / paletă / despre -->
   <div id="modalOverlay" hidden>
-    <div id="modal" role="dialog" aria-modal="true">
+    <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <header>
         <h2 id="modalTitle">—</h2>
-        <button id="modalClose" class="btn small">Închide ✕</button>
+        <button id="modalClose" class="btn small" aria-label="Close">Închide ✕</button>
       </header>
       <div id="modalBody"></div>
     </div>
@@ -272,7 +280,7 @@
 
   <!-- Dialog propriu (prompt/confirm) — funcționează și în Electron -->
   <div id="promptOverlay" hidden>
-    <div id="promptBox" role="dialog" aria-modal="true">
+    <div id="promptBox" role="dialog" aria-modal="true" aria-labelledby="promptTitle" aria-describedby="promptMessage">
       <h2 id="promptTitle">—</h2>
       <p id="promptMessage" hidden></p>
       <label id="promptInputWrap">
@@ -286,9 +294,14 @@
     </div>
   </div>
 
+  <!-- Notificări (toast) -->
+  <div id="toasts" role="region" aria-live="polite" aria-label="Notifications"></div>
+
   <script src="org.js"></script>
   <script src="zip.js"></script>
   <script src="dataview.js"></script>
+  <script src="md.js"></script>
+  <script src="searchreplace.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

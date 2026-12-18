@@ -1,0 +1,194 @@
+/* Teste E2E pentru aplicația Electron (Playwright + profil izolat).
+   Rulează: npm run test:e2e */
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { _electron: electron } = require('playwright-core');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+async function waitUntil(fn, message, timeout = 10000) {
+  const started = Date.now();
+  let lastErr = null;
+  while (Date.now() - started < timeout) {
+    try {
+      const val = await fn();
+      if (val) return val;
+    } catch (e) { lastErr = e; }
+    await sleep(120);
+  }
+  throw new Error('Timeout: ' + message + (lastErr ? ' (' + lastErr.message + ')' : ''));
+}
+
+(async function main() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orgvault-e2e-'));
+  const vaultDir = path.join(tmpDir, 'vault');
+  const userData = path.join(tmpDir, 'userdata');
+  fs.mkdirSync(vaultDir, { recursive: true });
+  const alphaPath = path.join(vaultDir, 'Alpha.org');
+  fs.writeFileSync(alphaPath, '* Alpha\nHello world\n- [ ] unu\nHello again\n', 'utf8');
+
+  let electronApp = null;
+  let passed = 0;
+  const check = (msg) => { passed++; console.log('ok - ' + msg); };
+
+  try {
+    electronApp = await electron.launch({
+      args: [ROOT, '--no-sandbox', '--disable-gpu'],
+      env: Object.assign({}, process.env, {
+        ORGVAULT_USER_DATA: userData,
+        ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
+      }),
+      timeout: 60000
+    });
+
+    const mainPage = await electronApp.firstWindow({ timeout: 30000 });
+    const consoleErrors = [];
+    mainPage.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+    mainPage.on('pageerror', err => consoleErrors.push(String(err)));
+
+    await mainPage.waitForSelector('#fileList', { state: 'attached', timeout: 20000 });
+    await mainPage.evaluate((root) => {
+      localStorage.setItem('orgvault.lang', 'en');
+      localStorage.setItem('orgvault.vaultRoot', root);
+    }, vaultDir);
+    await mainPage.reload();
+    await mainPage.waitForSelector('#fileList', { state: 'attached', timeout: 20000 });
+    await waitUntil(async () => (await mainPage.locator('#fileList .file-item').count()) > 0, 'seed files load');
+    if (!(await mainPage.locator('#fileList').isVisible())) await mainPage.click('#ribbonFiles');
+    await mainPage.waitForSelector('#fileList .file-item', { timeout: 10000 });
+
+    const findFile = (name) => mainPage.locator('#fileList .file-item', { hasText: name }).first();
+    await waitUntil(() => findFile('Alpha').count(), 'Alpha appears in the file tree');
+    await findFile('Alpha').click();
+    await waitUntil(async () => (await mainPage.locator('#preview').textContent()).includes('Hello world'), 'Alpha.org is rendered');
+    check('Electron starts, opens the vault and renders a note');
+
+    // ---- Caută și înlocuiește în notă + Anulează ----
+    await mainPage.keyboard.press('Control+e');
+    await mainPage.waitForSelector('#editor:visible');
+    await mainPage.fill('#editor', '* Alpha\nHello world\n- [ ] unu\nHello again\n');
+    await mainPage.keyboard.press('Control+h');
+    await mainPage.waitForSelector('#replaceFind');
+    await mainPage.fill('#replaceFind', 'Hello');
+    await mainPage.fill('#replaceWith', 'Salut');
+    await waitUntil(async () => (await mainPage.locator('#replaceCount').textContent()).includes('2'), 'replace preview shows 2 matches');
+    await mainPage.click('#replaceApplyBtn');
+    await waitUntil(async () => (await mainPage.inputValue('#editor')).includes('Salut world'), 'note is replaced');
+    await waitUntil(() => mainPage.locator('.toast-action').count(), 'undo toast is shown');
+    await mainPage.locator('.toast-action').last().click();
+    await waitUntil(async () => (await mainPage.inputValue('#editor')).includes('Hello world'), 'replace undo restores the note');
+    await waitUntil(() => fs.readFileSync(alphaPath, 'utf8').includes('Hello world'), 'replace undo writes the restored file');
+    check('Find & replace works in the note and Undo restores the previous version');
+
+    // ---- Ștergere + Anulează ----
+    await mainPage.fill('#editor', '* Alpha\nHello world\n- [ ] unu\nHello again\nExtra line before delete\n');
+    await waitUntil(() => fs.readFileSync(alphaPath, 'utf8').includes('Extra line before delete'), 'edit is written before delete');
+    await mainPage.click('#noteMenuBtn');
+    await mainPage.click('#menuDeleteBtn');
+    await mainPage.waitForSelector('#promptOk:visible');
+    await mainPage.click('#promptOk');
+    await waitUntil(() => !fs.existsSync(alphaPath), 'file is deleted from disk');
+    await waitUntil(async () => (await mainPage.locator('.toast').filter({ hasText: 'Deleted' }).count()) > 0, 'delete toast is shown');
+    await mainPage.locator('.toast').filter({ hasText: 'Deleted' }).locator('.toast-action').click();
+    await waitUntil(() => fs.existsSync(alphaPath), 'deleted file is restored on disk');
+    await waitUntil(async () => (await mainPage.locator('#fileList .file-item').filter({ hasText: 'Alpha' }).count()) > 0, 'restored file is back in the tree');
+    check('Delete can be undone from the toast and restores the file');
+
+    // ---- Istoric versiuni: modal, previzualizare, restaurare ----
+    await findFile('Alpha').click();
+    await mainPage.click('#noteMenuBtn');
+    await mainPage.click('#menuHistoryBtn');
+    await mainPage.waitForSelector('.history-item');
+    const historyCount = await mainPage.locator('.history-item').count();
+    assert(historyCount >= 2, 'expected at least 2 history snapshots, got ' + historyCount);
+    await mainPage.locator('.history-item').first().locator('button', { hasText: 'Preview' }).click();
+    await mainPage.waitForSelector('.history-preview:visible');
+    await mainPage.locator('.history-item').last().locator('button', { hasText: 'Restore' }).click();
+    await mainPage.waitForSelector('#modalOverlay', { state: 'hidden' });
+    await waitUntil(() => !fs.readFileSync(alphaPath, 'utf8').includes('Extra line before delete'), 'older version is restored on disk');
+    assert(fs.readFileSync(alphaPath, 'utf8').includes('Hello world'));
+    check('Version history lists snapshots, previews them and restores a version');
+
+    // ---- Sticky notes: fereastră, opțiuni, promovare, sync, collapse ----
+    const stickyWinPromise = electronApp.waitForEvent('window', { timeout: 15000 });
+    await mainPage.click('#ribbonSticky');
+    const stickyPage = await stickyWinPromise;
+    const stickyErrors = [];
+    stickyPage.on('console', msg => { if (msg.type() === 'error') stickyErrors.push(msg.text()); });
+    stickyPage.on('pageerror', err => stickyErrors.push(String(err)));
+    await stickyPage.waitForSelector('#stickyEditor');
+    await waitUntil(async () => (await stickyPage.getAttribute('html', 'lang')) === 'en', 'sticky window uses the app language');
+    assert.strictEqual(await stickyPage.inputValue('#stickyTitle'), 'Sticky note');
+    assert((await stickyPage.inputValue('#stickyEditor')).includes('Quick note'));
+    check('Sticky window opens, is localized and starts with default content');
+
+    const initialColor = await stickyPage.evaluate(() => document.body.getAttribute('data-color'));
+    assert.strictEqual(initialColor, 'yellow');
+    await stickyPage.click('#stickyColor');
+    assert.strictEqual(await stickyPage.evaluate(() => document.body.getAttribute('data-color')), 'blue');
+    await stickyPage.click('#stickyLock');
+    assert.strictEqual(await stickyPage.evaluate(() => document.getElementById('stickyEditor').readOnly), true);
+    assert.strictEqual(await stickyPage.evaluate(() => document.getElementById('stickyTitle').readOnly), true);
+    await stickyPage.click('#stickyLock');
+    assert.strictEqual(await stickyPage.evaluate(() => document.getElementById('stickyEditor').readOnly), false);
+    check('Sticky colour cycle and read-only lock work');
+
+    await stickyPage.fill('#stickyEditor', '* E2E Sticky\n- [ ] one\n- [x] two\n');
+    await stickyPage.fill('#stickyTitle', 'E2E Sticky');
+    await waitUntil(async () => (await stickyPage.locator('#stickyProgress').textContent()).includes('1/2'), 'sticky progress is 1/2');
+    await sleep(600);
+    await stickyPage.click('#stickyPromoteBtn');
+    const promoted = path.join(vaultDir, 'Stickies', 'E2E Sticky.org');
+    await waitUntil(() => fs.existsSync(promoted), 'sticky promoted to vault file');
+    assert(fs.readFileSync(promoted, 'utf8').includes('E2E Sticky'));
+    await waitUntil(() => findFile('E2E Sticky').count(), 'promoted sticky appears in the main vault tree');
+    check('Sticky progress and promote-to-vault work');
+
+    fs.writeFileSync(promoted, '* Sync din exterior\n- [x] done\n', 'utf8');
+    await waitUntil(async () => (await stickyPage.inputValue('#stickyEditor')).includes('Sync din exterior'), 'sticky receives external vault change');
+    await waitUntil(async () => (await stickyPage.locator('#stickyProgress').textContent()).includes('1/1'), 'sticky progress updates after external change');
+    check('Changes in the vault reach the linked sticky window (two-way sync)');
+
+    const getStickyBounds = () => electronApp.evaluate(({ BrowserWindow }) => {
+      const wins = BrowserWindow.getAllWindows().filter(w => !w.isDestroyed()).map(w => ({ title: w.getTitle(), bounds: w.getBounds() }));
+      wins.sort((a, b) => a.bounds.width - b.bounds.width);
+      return wins[0].bounds;
+    });
+    const before = await getStickyBounds();
+    assert(before.height >= 160, 'expanded sticky should start tall, got ' + before.height);
+    await stickyPage.click('#stickyCollapse');
+    await sleep(800);
+    const collapsed = await getStickyBounds();
+    assert(collapsed.height <= 60, 'collapsed sticky should be a title bar, got ' + collapsed.height);
+    await stickyPage.click('#stickyCollapse');
+    await sleep(800);
+    const expanded = await getStickyBounds();
+    assert(expanded.height >= 160, 'expanded sticky should return to its tall height, got ' + expanded.height);
+    check('Sticky collapse/expand keeps the expanded height (boundsChanged regression fixed)');
+
+    const stickyClosePromise = stickyPage.waitForEvent('close', { timeout: 10000 });
+    await stickyPage.click('#stickyClose');
+    await stickyClosePromise;
+    check('Sticky window closes cleanly');
+
+    assert.deepStrictEqual(consoleErrors, [], 'main window console errors: ' + consoleErrors.join(' | '));
+    assert.deepStrictEqual(stickyErrors, [], 'sticky window console errors: ' + stickyErrors.join(' | '));
+    check('No renderer console errors');
+
+    console.log('\nToate cele ' + passed + ' verificări E2E au trecut.');
+  } finally {
+    if (electronApp) {
+      try { await electronApp.evaluate(({ app }) => { app.quit(); }); } catch (e) { /* process may exit */ }
+      try { await electronApp.close(); } catch (e) { /* already closed */ }
+    }
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) { /* locked files on Windows */ }
+  }
+})().catch(err => {
+  console.error('✕ E2E failed:', err && err.stack || err);
+  process.exit(1);
+});

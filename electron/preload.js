@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   saveAsFile: (content, suggestedName) => ipcRenderer.invoke('file:save-as', { content, suggestedName }),
   setStartupStickies: (enabled) => ipcRenderer.invoke('app:set-startup', enabled),
   getStartupStickies: () => ipcRenderer.invoke('app:get-startup'),
+  setStickyShortcut: (accel) => ipcRenderer.invoke('app:set-sticky-shortcut', accel),
   onAppCommand: (cb) => ipcRenderer.on('app:command', (event, payload) => cb(payload)),
   renameVaultFile: (from, to) => ipcRenderer.invoke('vault:rename', { from, to }),
   deleteVaultFile: (relPath) => ipcRenderer.invoke('vault:delete', { relPath }),
@@ -49,5 +50,11 @@ contextBridge.exposeInMainWorld('orgvaultSticky', {
   writeFile: (path, content) => ipcRenderer.invoke('sticky:write-file', { path, content }),
   closeWindow: (id) => ipcRenderer.send('sticky:close-window', { id }),
   setAlwaysOnTop: (id, on) => ipcRenderer.send('sticky:set-always-top', { id, on }),
-  setCollapsed: (id, collapsed, height) => ipcRenderer.send('sticky:set-collapsed', { id, collapsed, height })
+  setCollapsed: (id, collapsed, height) => ipcRenderer.send('sticky:set-collapsed', { id, collapsed, height }),
+  setOpacity: (id, opacity) => ipcRenderer.send('sticky:set-opacity', { id, opacity }),
+  chooseExisting: () => ipcRenderer.invoke('sticky:choose-existing'),
+  promote: (data) => ipcRenderer.invoke('sticky:promote', data),
+  appendInbox: (data) => ipcRenderer.invoke('sticky:append-inbox', data),
+  onMenuCommand: (cb) => ipcRenderer.on('sticky:menu', (event, payload) => cb(payload)),
+  onExternalUpdate: (cb) => ipcRenderer.on('sticky:external-update', (event, payload) => cb(payload))
 });

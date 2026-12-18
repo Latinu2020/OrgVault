@@ -1,10 +1,15 @@
 /* OrgVault — proces principal Electron (aplicația .exe): fereastră principală,
    vault pe folder real, Git/GitHub sync, sticky notes plutitoare, export PDF. */
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut, screen, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 const OrgZip = require('../zip.js');
+
+// Permite testelor E2E un profil izolat (localStorage separat).
+if (process.env.ORGVAULT_USER_DATA) {
+  try { app.setPath('userData', process.env.ORGVAULT_USER_DATA); } catch (e) { /* ignore */ }
+}
 
 let mainWindow = null;
 let tray = null;
@@ -15,6 +20,10 @@ let vaultWatcher = null;
 let vaultWatchTimer = null;
 const stickyWindows = new Map();
 const stickyPayloads = new Map();
+const notifiedDeadlines = new Set();
+let stickyShortcut = 'Ctrl+Alt+S';
+
+const STICKY_BG = { yellow: '#fff3a8', blue: '#cfe8ff', green: '#d6f5cf', pink: '#ffd9e6', orange: '#ffe3c2', purple: '#e9dcff', mint: '#d2f4ee', dark: '#2b2b26' };
 
 const ICON = path.join(__dirname, 'icon.png');
 
@@ -53,18 +62,40 @@ function showMain() {
   mainWindow.focus();
 }
 
+function refreshTrayMenu() {
+  if (!tray) return;
+  const template = [
+    { label: 'Deschide OrgVault / Open OrgVault', click: () => showMain() },
+    { label: 'Sticky nou / New sticky', click: () => { showMain(); sendToMain('app:command', { action: 'new-sticky' }); } },
+    { label: 'Captură rapidă / Quick capture', click: () => { showMain(); sendToMain('app:command', { action: 'capture' }); } }
+  ];
+  const openStickies = [];
+  stickyWindows.forEach((win, id) => {
+    if (win && !win.isDestroyed()) {
+      const p = stickyPayloads.get(id) || {};
+      openStickies.push({ label: p.title || 'Sticky', click: () => { if (!win.isDestroyed()) { win.show(); win.focus(); } } });
+    }
+  });
+  if (openStickies.length) {
+    template.push(
+      { type: 'separator' },
+      { label: 'Stickies (' + openStickies.length + ')', enabled: false },
+      ...openStickies,
+      { label: 'Ascunde toate stickies / Hide all stickies', click: () => stickyWindows.forEach(w => { if (w && !w.isDestroyed()) w.hide(); }) }
+    );
+  }
+  template.push(
+    { type: 'separator' },
+    { label: 'Ieșire completă / Quit OrgVault', click: () => { isQuitting = true; app.quit(); } }
+  );
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
 function createTray() {
   if (tray) return;
   tray = new Tray(ICON);
   tray.setToolTip('OrgVault');
-  const menu = Menu.buildFromTemplate([
-    { label: 'Deschide OrgVault / Open OrgVault', click: () => showMain() },
-    { label: 'Sticky nou / New sticky', click: () => { showMain(); sendToMain('app:command', { action: 'new-sticky' }); } },
-    { label: 'Captură rapidă / Quick capture', click: () => { showMain(); sendToMain('app:command', { action: 'capture' }); } },
-    { type: 'separator' },
-    { label: 'Ieșire completă / Quit OrgVault', click: () => { isQuitting = true; app.quit(); } }
-  ]);
-  tray.setContextMenu(menu);
+  refreshTrayMenu();
   tray.on('double-click', () => showMain());
 }
 
@@ -117,6 +148,23 @@ async function scanVault(root) {
   return { root, files };
 }
 
+function syncLinkedStickies(data) {
+  if (!data || !data.files) return;
+  const root = path.resolve((data && data.root) || vaultRoot || '');
+  stickyWindows.forEach((win, id) => {
+    if (!win || win.isDestroyed()) return;
+    const p = stickyPayloads.get(id);
+    if (!p || !p.filePath) return;
+    const fp = path.resolve(p.filePath);
+    if (fp !== root && !fp.startsWith(root + path.sep)) return;
+    const rel = path.relative(root, fp).split(path.sep).join('/');
+    const file = data.files.find(f => f && f.path === rel);
+    if (!file || typeof file.content !== 'string' || file.content === p.body) return;
+    p.body = file.content;
+    win.webContents.send('sticky:external-update', { body: file.content });
+  });
+}
+
 async function setVaultRoot(root) {
   vaultRoot = path.resolve(root);
   if (vaultWatcher) { try { vaultWatcher.close(); } catch (e) { /* ignore */ } vaultWatcher = null; }
@@ -126,6 +174,7 @@ async function setVaultRoot(root) {
       vaultWatchTimer = setTimeout(async () => {
         try {
           const data = await scanVault(vaultRoot);
+          syncLinkedStickies(data);
           sendToMain('vault:changed', data);
         } catch (e) { /* folder șters temporar */ }
       }, 450);
@@ -436,17 +485,62 @@ ipcMain.handle('git:open-remote', async () => {
 });
 
 /* ---------------- sticky notes (ferestre plutitoare) ---------------- */
+function clampStickyBounds(data) {
+  const w = Math.max(240, Number(data.w) || 340);
+  const expandedH = Math.max(160, Number(data.h) || 400);
+  const h = data.collapsed ? 52 : expandedH;
+  const hasPos = typeof data.x === 'number' && typeof data.y === 'number';
+  let area = screen.getPrimaryDisplay().workArea;
+  if (hasPos) {
+    const visible = screen.getAllDisplays().some(d => {
+      const a = d.workArea;
+      return data.x + 40 >= a.x && data.x + 20 <= a.x + a.width && data.y >= a.y - 10 && data.y <= a.y + a.height - 20;
+    });
+    if (visible) area = screen.getDisplayMatching({ x: data.x, y: data.y, width: w, height: h }).workArea;
+  }
+  let x = hasPos ? data.x : area.x + Math.round((area.width - w) / 2);
+  let y = hasPos ? data.y : area.y + Math.round((area.height - h) / 2);
+  x = Math.max(area.x, Math.min(area.x + Math.max(0, area.width - w), x));
+  y = Math.max(area.y, Math.min(area.y + Math.max(0, area.height - h), y));
+  return { x, y, w, expandedH, h };
+}
+
+function checkStickyDeadline(data) {
+  try {
+    if (!Notification.isSupported()) return;
+    const text = String(data.body || '');
+    const m = /(?:DEADLINE|SCHEDULED):\s*<(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (!m) return;
+    const when = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
+    const now = Date.now();
+    if (when < now - 86400000 || when > now + 86400000) return;
+    const key = data.id + '|' + m[1] + '-' + m[2] + '-' + m[3];
+    if (notifiedDeadlines.has(key)) return;
+    notifiedDeadlines.add(key);
+    const ro = (data.lang || 'ro') !== 'en';
+    new Notification({
+      title: (ro ? 'Termen apropiat: ' : 'Deadline soon: ') + (data.title || 'Sticky'),
+      body: text.slice(0, 180),
+      icon: ICON
+    }).show();
+  } catch (e) { /* notificările pot fi dezactivate */ }
+}
+
 function createStickyWindow(data) {
   const existing = stickyWindows.get(data.id);
-  if (existing && !existing.isDestroyed()) { existing.focus(); return existing; }
-  stickyPayloads.set(data.id, JSON.parse(JSON.stringify(data)));
+  if (existing && !existing.isDestroyed()) { existing.show(); existing.focus(); return existing; }
+  const b = clampStickyBounds(data);
+  const cur0 = JSON.parse(JSON.stringify(data));
+  cur0.x = b.x; cur0.y = b.y; cur0.w = b.w; cur0.h = b.expandedH; cur0.collapsed = !!data.collapsed;
+  stickyPayloads.set(data.id, cur0);
   const win = new BrowserWindow({
-    width: data.w || 340,
-    height: data.collapsed ? 52 : (data.h || 400),
-    x: typeof data.x === 'number' ? data.x : undefined,
-    y: typeof data.y === 'number' ? data.y : undefined,
+    width: b.w,
+    height: b.h,
+    x: b.x,
+    y: b.y,
+    show: false,
     frame: false,
-    backgroundColor: '#2b2b26',
+    backgroundColor: STICKY_BG[cur0.color] || '#fff3a8',
     alwaysOnTop: data.alwaysOnTop !== false,
     skipTaskbar: false,
     title: data.title || 'OrgVault Sticky',
@@ -459,22 +553,68 @@ function createStickyWindow(data) {
     }
   });
   stickyWindows.set(data.id, win);
-  win.loadFile(path.join(__dirname, '..', 'sticky.html'), { query: { id: data.id } });
+  if (typeof data.opacity === 'number') {
+    try { win.setOpacity(Math.max(0.35, Math.min(1, data.opacity))); } catch (e) { /* ignore */ }
+  }
+  win.once('ready-to-show', () => { if (!win.isDestroyed()) win.show(); });
+  win.loadFile(path.join(__dirname, '..', 'sticky.html'), { query: { id: data.id, lang: data.lang || 'ro' } });
 
   let moveTimer = null, resizeTimer = null;
   const boundsChanged = () => {
-    const b = win.getBounds();
+    if (win.isDestroyed()) return;
+    let b2 = win.getBounds();
+    const area = screen.getDisplayMatching(b2).workArea;
+    const SNAP = 16;
+    let nx = b2.x, ny = b2.y;
+    if (Math.abs(b2.x - area.x) <= SNAP) nx = area.x;
+    else if (Math.abs(b2.x + b2.width - (area.x + area.width)) <= SNAP) nx = area.x + area.width - b2.width;
+    if (Math.abs(b2.y - area.y) <= SNAP) ny = area.y;
+    else if (Math.abs(b2.y + b2.height - (area.y + area.height)) <= SNAP) ny = area.y + area.height - b2.height;
+    if (nx !== b2.x || ny !== b2.y) {
+      win.setBounds({ x: nx, y: ny, width: b2.width, height: b2.height });
+      b2 = win.getBounds();
+    }
     const cur = stickyPayloads.get(data.id) || {};
-    Object.assign(cur, { x: b.x, y: b.y, w: b.width, h: b.height });
+    cur.x = b2.x; cur.y = b2.y; cur.w = b2.width;
+    if (!cur.collapsed) cur.h = b2.height;
     stickyPayloads.set(data.id, cur);
     sendToMain('sticky:changed-main', Object.assign({ type: 'changed' }, cur));
   };
-  win.on('move', () => { clearTimeout(moveTimer); moveTimer = setTimeout(boundsChanged, 400); });
-  win.on('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(boundsChanged, 400); });
+  win.on('move', () => { clearTimeout(moveTimer); moveTimer = setTimeout(boundsChanged, 350); });
+  win.on('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(boundsChanged, 350); });
   win.on('closed', () => {
     stickyWindows.delete(data.id);
+    stickyPayloads.delete(data.id);
     sendToMain('sticky:changed-main', { type: 'closed', id: data.id });
+    refreshTrayMenu();
   });
+
+  win.webContents.on('context-menu', (ev, params) => {
+    const payload = stickyPayloads.get(data.id) || cur0;
+    const ro = (payload.lang || data.lang || 'ro') !== 'en';
+    const template = [];
+    if (params.isEditable) {
+      template.push(
+        { role: 'cut', label: ro ? 'Taie' : 'Cut' },
+        { role: 'copy', label: ro ? 'Copiază' : 'Copy' },
+        { role: 'paste', label: ro ? 'Lipește' : 'Paste' },
+        { role: 'selectAll', label: ro ? 'Selectează tot' : 'Select all' },
+        { type: 'separator' }
+      );
+    }
+    template.push(
+      { label: ro ? 'Fixat deasupra' : 'Always on top', type: 'checkbox', checked: payload.alwaysOnTop !== false, click: () => win.webContents.send('sticky:menu', { action: 'toggle-pin' }) },
+      { label: payload.locked ? (ro ? 'Deblochează notița' : 'Unlock note') : (ro ? 'Blochează notița (doar citire)' : 'Lock note (read-only)'), click: () => win.webContents.send('sticky:menu', { action: 'toggle-lock' }) },
+      { label: ro ? 'Următoarea culoare' : 'Next colour', click: () => win.webContents.send('sticky:menu', { action: 'cycle-color' }) },
+      { label: ro ? 'Opacitate' : 'Opacity', click: () => win.webContents.send('sticky:menu', { action: 'cycle-opacity' }) },
+      { label: ro ? 'Restrânge / extinde' : 'Collapse / expand', click: () => win.webContents.send('sticky:menu', { action: 'toggle-collapse' }) },
+      { label: ro ? 'Trimite în Inbox.org' : 'Send to Inbox.org', click: () => win.webContents.send('sticky:menu', { action: 'append-inbox' }) },
+      { type: 'separator' },
+      { label: ro ? 'Închide sticky' : 'Close sticky', click: () => win.webContents.send('sticky:menu', { action: 'close' }) }
+    );
+    Menu.buildFromTemplate(template).popup({ window: win });
+  });
+  refreshTrayMenu();
   return win;
 }
 
@@ -490,19 +630,41 @@ ipcMain.on('sticky:close-window', (event, payload) => {
 ipcMain.handle('sticky:get', (event, id) => stickyPayloads.get(id) || null);
 ipcMain.handle('sticky:save', (event, data) => {
   if (!data || !data.id) return false;
-  stickyPayloads.set(data.id, JSON.parse(JSON.stringify(data)));
-  sendToMain('sticky:changed-main', Object.assign({ type: 'changed' }, data));
+  const prev = stickyPayloads.get(data.id) || {};
+  const merged = JSON.parse(JSON.stringify(data));
+  // Geometria ferestrei este controlată de procesul principal (snap, collapse, monitoare).
+  if (prev.x !== undefined) { merged.x = prev.x; merged.y = prev.y; merged.w = prev.w; }
+  if (prev.h !== undefined) merged.h = prev.h;
+  merged.collapsed = !!data.collapsed;
+  stickyPayloads.set(data.id, merged);
+  sendToMain('sticky:changed-main', Object.assign({ type: 'changed' }, merged));
+  if (merged.collapsed !== !!prev.collapsed || merged.title !== prev.title) refreshTrayMenu();
+  checkStickyDeadline(merged);
   return true;
 });
 ipcMain.on('sticky:set-always-top', (event, payload) => {
   const win = stickyWindows.get(payload && payload.id);
   if (win && !win.isDestroyed()) win.setAlwaysOnTop(!!payload.on);
+  const cur = stickyPayloads.get(payload && payload.id);
+  if (cur) cur.alwaysOnTop = !!payload.on;
 });
 ipcMain.on('sticky:set-collapsed', (event, payload) => {
   const win = stickyWindows.get(payload && payload.id);
   if (!win || win.isDestroyed()) return;
+  const cur = stickyPayloads.get(payload.id) || {};
+  cur.collapsed = !!payload.collapsed;
+  stickyPayloads.set(payload.id, cur);
   const b = win.getBounds();
-  win.setSize(b.width, payload.collapsed ? 52 : (payload.height || 400));
+  const targetH = payload.collapsed ? 52 : Math.max(160, Number(payload.height) || Number(cur.h) || 400);
+  win.setSize(b.width, targetH);
+});
+ipcMain.on('sticky:set-opacity', (event, payload) => {
+  const win = stickyWindows.get(payload && payload.id);
+  if (win && !win.isDestroyed()) {
+    try { win.setOpacity(Math.max(0.35, Math.min(1, Number(payload.opacity) || 1))); } catch (e) { /* ignore */ }
+  }
+  const cur = stickyPayloads.get(payload && payload.id);
+  if (cur) cur.opacity = Number(payload.opacity) || 1;
 });
 ipcMain.handle('sticky:choose-file', async (event, data) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
@@ -524,6 +686,20 @@ ipcMain.handle('sticky:choose-file', async (event, data) => {
   sendToMain('sticky:changed-main', Object.assign({ type: 'changed' }, cur));
   return { path: result.filePath, label: cur.fileLabel };
 });
+ipcMain.handle('sticky:choose-existing', async (event) => {
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(parent, {
+    title: 'Leagă un fișier existent / Link an existing file',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Org / Text', extensions: ['org', 'txt'] }
+    ]
+  });
+  if (result.canceled || !result.filePaths || !result.filePaths.length) return null;
+  const filePath = result.filePaths[0];
+  const content = await fs.promises.readFile(filePath, 'utf8');
+  return { path: filePath, label: path.basename(filePath), content: content };
+});
 ipcMain.handle('sticky:write-file', async (event, payload) => {
   const filePath = payload && payload.path;
   if (!filePath || !/\.(org|txt)$/i.test(filePath)) {
@@ -533,6 +709,51 @@ ipcMain.handle('sticky:write-file', async (event, payload) => {
   await fs.promises.writeFile(filePath, (payload && payload.content) || '', 'utf8');
   return true;
 });
+ipcMain.handle('sticky:promote', async (event, data) => {
+  if (!vaultRoot) return { error: 'no-vault' };
+  try {
+    const dir = path.join(vaultRoot, 'Stickies');
+    await fs.promises.mkdir(dir, { recursive: true });
+    const base = String((data && data.title) || 'Sticky').replace(/[\\/:*?"<>|]/g, '-').replace(/\.org$/i, '').trim() || 'Sticky';
+    let file = path.join(dir, base + '.org'), k = 2;
+    while (fs.existsSync(file)) file = path.join(dir, base + ' ' + (k++) + '.org');
+    await fs.promises.writeFile(file, (data && data.body) || '', 'utf8');
+    return { path: file, label: 'Stickies/' + path.basename(file) };
+  } catch (e) {
+    return { error: String(e && e.message || e).slice(0, 100) };
+  }
+});
+ipcMain.handle('sticky:append-inbox', async (event, data) => {
+  if (!vaultRoot) return { error: 'no-vault' };
+  try {
+    const file = path.join(vaultRoot, 'Inbox.org');
+    let exists = true;
+    try { await fs.promises.access(file); } catch (e) { exists = false; }
+    const title = String((data && data.title) || 'Sticky').trim() || 'Sticky';
+    const now = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const stamp = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) + ' ' + p(now.getHours()) + ':' + p(now.getMinutes());
+    const block = (exists ? '' : '#+TITLE: Inbox\n\n') + '* ' + title + '\n:CREATED: [' + stamp + ']\n' + String((data && data.body) || '').trim() + '\n\n';
+    await fs.promises.appendFile(file, block, 'utf8');
+    return { label: 'Inbox.org' };
+  } catch (e) {
+    return { error: String(e && e.message || e).slice(0, 100) };
+  }
+});
+
+function registerStickyShortcut(accel) {
+  const next = String(accel || '').trim();
+  if (!next) return false;
+  try { globalShortcut.unregister(stickyShortcut); } catch (e) { /* ignore */ }
+  let ok = false;
+  try {
+    ok = globalShortcut.register(next, () => sendToMain('app:command', { action: 'new-sticky' }));
+  } catch (e) { ok = false; }
+  if (ok) stickyShortcut = next;
+  else { try { globalShortcut.register(stickyShortcut, () => sendToMain('app:command', { action: 'new-sticky' })); } catch (e) { /* ignore */ } }
+  return ok;
+}
+ipcMain.handle('app:set-sticky-shortcut', (event, accel) => registerStickyShortcut(accel));
 
 /* ---------------- export PDF ---------------- */
 ipcMain.handle('export:pdf', async (event, payload) => {
@@ -577,9 +798,7 @@ app.whenReady().then(() => {
   } catch (e) { /* scurtătura poate fi ocupată: ignorăm */ }
   try {
     // Sticky nou de oriunde, fără să aduci fereastra principală în față.
-    globalShortcut.register('CommandOrControl+Alt+S', () => {
-      sendToMain('app:command', { action: 'new-sticky' });
-    });
+    registerStickyShortcut('Ctrl+Alt+S');
   } catch (e) { /* ocupată: ignorăm */ }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

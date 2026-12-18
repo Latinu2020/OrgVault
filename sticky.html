@@ -15,7 +15,9 @@
   <div id="stickyApp">
     <div class="sticky-head">
       <input id="stickyTitle" class="sticky-title" type="text" placeholder="Sticky" autocomplete="off">
+      <button id="stickyLock" title="Blochează / Lock">🔓</button>
       <button id="stickyColor" title="Culoare / Color">●</button>
+      <button id="stickyOpacity" title="Opacitate / Opacity">◐</button>
       <button id="stickyMode" title="Editează / Randare — Edit / Render (Ctrl+E)">◉</button>
       <button id="stickyPin" class="on" title="Fixează deasupra / Keep on top">⌖</button>
       <button id="stickyCollapse" title="Restrânge / Collapse">—</button>
@@ -28,9 +30,19 @@
       </div>
     </div>
     <div class="sticky-foot" id="stickyFoot">
-      <span id="stickyFileLabel" class="sticky-file">—</span>
+      <div class="sticky-meta">
+        <span id="stickyFileLabel" class="sticky-file">—</span>
+        <span id="stickyProgress" class="sticky-progress" hidden></span>
+        <span id="stickyDeadline" class="sticky-deadline" hidden></span>
+      </div>
+      <div class="sticky-actions">
+        <button id="stickyTaskBtn" class="btn small" title="Adaugă sarcină / Add task">＋☑</button>
+        <button id="stickyLinkBtn" class="btn small" title="Leagă fișier existent / Link existing file">📂</button>
+        <button id="stickyPromoteBtn" class="btn small" title="Salvează în vault / Save into vault">⬆</button>
+        <button id="stickyInboxBtn" class="btn small" title="Trimite în Inbox.org / Send to Inbox.org">⇥</button>
+        <button id="stickySaveBtn" class="btn small">Salvează în fișier…</button>
+      </div>
       <span id="stickyHint" class="sticky-hint">Ctrl+E editare/randare · Ctrl+S salvează</span>
-      <button id="stickySaveBtn" class="btn small">Salvează în fișier…</button>
     </div>
   </div>
   <script src="org.js"></script>

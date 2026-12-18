@@ -262,3 +262,34 @@ inner headlines.
 - *Panouri redimensionabile*: trage marginea barei stângi/drepte (dublu-click = lățime implicită).
 - *Calendar în bara dreaptă* cu lista zilei pe rânduri; opțiuni: săptămâna începe duminica, numărul săptămânii.
 - *Bară de formatare* deasupra editorului (H2, H3, aldin, cursiv, liste, sarcină, citat, link, tabel, cod); Ctrl+B / Ctrl+I.
+
+* OrgVault 3.4.0 — interfață și funcționalități profesionale
+** RO
+- *Comenzi rapide* (=F1= / =Ctrl+/=): fereastră cu toate scurtăturile grupate (editare, navigare, căutare, export, sarcini).
+- *Paletă de comenzi* (paleta: scrie =›= pentru comenzi): navigare cu tastatură, pictograme, indicii, căutare „fuzzy” pentru notițe și titluri; =Ctrl+Shift+P= deschide direct comenzile.
+- *Meniu =/* în editor*: inserează rapid titluri, liste, tabele, cod, citate, linkuri, Dataview.
+- *Tabele*: =Enter= în tabel trece la rândul următor, iar ștergerea coloanei păstrează separatorul corect.
+- *Liste*: =Enter= continuă liste cu buline, numerotate și casete de bifat.
+- *Calendar*: navigare cu săgețile, ziua selectată evidențiată, etichete accesibile; =Esc= închide.
+- *Graf de linkuri*: culorile urmează tema activă, nodul notei curente e evidențiat.
+- *Notificări toast* pentru acțiuni (salvare, ștergere, export, copiere link, captură, temă) și mesaje de eroare clare.
+- *Accesibilitate*: capcană de focus în dialoguri, readucerea focusului, =aria-*= pe taburi, dialoguri, calendar și paletă, contur de focus vizibil, suport =prefers-reduced-motion=.
+- *Temă*: variabile complete pentru fundalurile editorului/previzualizării și tema implicită; scrollbar și selecție adaptate temei.
+- *Sticky / Live Preview*: starea butoanelor sincronizată, opțiune Live Preview în Setări, indicator poziție cursor în bara de jos.
+** EN
+- Quick commands window (=F1= / =Ctrl+/=) listing every shortcut by group; command palette (=›= for commands, =Ctrl+Shift+P=) with keyboard navigation, icons, hints and fuzzy note/heading search; editor =/* menu.
+- Table and list editing improvements, keyboard-navigable calendar, theme-aware graph colours, toast notifications, accessible dialogs/tabs (=focus trap=, =aria-*=, visible focus, reduced motion) and complete theme variables for editor/preview backgrounds.
+
+* OrgVault 3.5.0 — căutare și înlocuire, import Markdown, istoric local și sticky notes
+** RO
+- *Caută și înlocuiește* (=Ctrl+H= pentru nota curentă, =Ctrl+Shift+H= pentru tot vaultul, și din paleta de comenzi =›=): text simplu sau expresie regulată, potrivire exactă (=Aa=), cuvinte întregi, previzualizare live a potrivirilor cu fișier:linie și bucată de context, numărătoare pe nota curentă / fișiere. În tot vaultul cere confirmare, listează fișierele afectate, scrie modificările pe disc și arată un toast cu rezultatul, cu buton *Anulează* care revine la versiunea anterioară. Click pe o potrivire deschide nota la linia respectivă. =Enter= în câmpul de înlocuire aplică, =Esc= închide.
+- *Import Markdown / Obsidian* (butonul =Importă .org / .md=, import folder sau drag-drop): fișierele =.md= / =.markdown= / =.mkd= sunt convertite automat în Org Mode — YAML front matter (=title=, =author=, =date=, =tags=), titluri =#= / Setext, liste și sarcini =[ ]= / =[x]=, tabele pipe, blocuri de cod delimitate, citate și callout-uri Obsidian (NOTE/TIP/WARNING/IMPORTANT/CAUTION), linkuri =[text](url)=, wiki-linkuri =[[notă#titlu|alias]]=, embed-uri =![[…]]=, imagini, note de subsol, cod inline, aldin/cursiv/tăiat. Fișierele importate se scriu și în folderul vault dacă este deschis.
+- *Istoric local de versiuni*: până la 25 de instantanee pe notă, salvate automat în timpul editării și înainte de înlocuire, ștergere, redenumire sau restaurare. Din meniul notei (=⋯ → Istoric versiuni=) sau din paleta de comenzi poți previzualiza și restaura o versiune anterioară. Ștergerea și înlocuirea au *Anulează* direct în notificare.
+- *Sticky notes îmbunătățite*: fereastra pornește fără clipire, se încadrează corect pe orice monitor (inclusiv multi-monitor), reține înălțimea la restrângere/extindere, interfață RO/EN, 8 culori, opacitate, zoom font (=Ctrl +/−/0=), bară cu acțiuni, progres sarcini, termen apropiat cu notificare, blocare doar-citire (=Ctrl+L=), meniu contextual, promovare în =Stickies/= din vault, trimitere în =Inbox.org=, legare fișier existent și sincronizare bidirecțională cu fișierele din vault. Meniul tray listează stickies-urile deschise, iar scurtătura globală se poate schimba din Setări.
+- *Organizare*: logica de căutare/înlocuire și convertorul Markdown sunt module separate (=searchreplace.js=, =md.js=) cu teste Node proprii; teste E2E Electron (Playwright) și GitHub Actions CI + release pe tag.
+** EN
+- *Find & replace* (=Ctrl+H= current note, =Ctrl+Shift+H= whole vault, also from the command palette =›=): plain text or regular expressions, match case, whole word, live match preview with file:line and context snippet, scope counter. Whole-vault replace asks for confirmation, lists affected files, writes changes to disk and reports the result in a toast — with an *Undo* button that restores the previous version. Clicking a match opens the note at that line. =Enter= in the replace field applies, =Esc= closes.
+- *Markdown / Obsidian import* (the =Import .org / .md= button, folder import or drag-and-drop): =.md= / =.markdown= / =.mkd= files are converted to Org Mode — YAML front matter (=title=, =author=, =date=, =tags=), ATX / Setext headings, lists and tasks =[ ]= / =[x]=, pipe tables, fenced code blocks, quotes and Obsidian callouts (NOTE/TIP/WARNING/IMPORTANT/CAUTION), Markdown links, =[[wiki links]]=, embeds =![[…]]=, images, footnotes, inline code and emphasis. Imported notes are also written into the open vault folder.
+- *Local version history*: up to 25 snapshots per note, captured while editing and before replace, delete, rename or restore. Preview and restore an earlier version from the note menu (=⋯ → Version history=) or the command palette. Deletes and replaces offer *Undo* right in the toast.
+- *Sticky notes improvements*: flash-free startup, multi-monitor bounds clamping, collapse/expand keeps the expanded height, RO/EN UI, 8 colours, opacity, font zoom (=Ctrl +/−/0=), action footer, task progress, deadline badge/notification, read-only lock (=Ctrl+L=), context menu, promote to vault (=Stickies/=), send to =Inbox.org=, link existing file and two-way sync with vault files. The tray menu lists open stickies and the global shortcut is configurable in Settings.
+- *Engineering*: find/replace and the Markdown converter live in dedicated modules (=searchreplace.js=, =md.js=) with their own Node tests; Electron E2E tests (Playwright) plus GitHub Actions CI and tag-triggered Windows release builds.

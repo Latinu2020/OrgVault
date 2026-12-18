@@ -1,10 +1,12 @@
 /* OrgVault — temă închisă tip Obsidian + randare org-modern pentru .org */
 :root{
+  color-scheme:dark;
   --bg:#1e1e1e; --bg2:#262626; --bg3:#2d2d2d; --panel:#232323;
   --text:#dcddde; --muted:#9a9a9a; --faint:#6f6f6f;
   --accent:#a882ff; --accent2:#7c5cff;
   --border:#3a3a3a; --border-soft:#333;
   --code-bg:#171717;
+  --editor-bg:#202020; --preview-bg:#1e1e1e; --input-bg:#1a1a1a;
   --c1:#e06c75; --c2:#61afef; --c3:#98c379; --c4:#e5c07b; --c5:#c678dd; --c6:#56b6c2;
   --radius:10px;
 }
@@ -396,6 +398,7 @@ html[data-theme="tokyo-storm"]{
   --c1:#f7768e; --c2:#7aa2f7; --c3:#9ece6a; --c4:#e0af68; --c5:#bb9af7; --c6:#7dcfff;
 }
 html[data-theme="tokyo-day"]{
+  color-scheme:light;
   --bg:#e1e2e7; --bg2:#d3d5e2; --bg3:#c6cadd; --panel:#cfd3e6;
   --text:#343b58; --muted:#5f6a94; --faint:#9aa3c0;
   --accent:#2e7de9; --accent2:#3760bf;
@@ -660,3 +663,189 @@ body.resizing{cursor:col-resize;user-select:none}
 .kb-date{color:var(--muted)}.kb-date.overdue{color:#ff8a8a;font-weight:700}
 .kb-file{margin-left:auto;color:var(--faint)}
 .kb-empty{color:var(--faint);font-size:12px;text-align:center;padding:16px 0;border:1px dashed var(--border-soft);border-radius:8px}
+
+/* ============================================================
+   v3.4 — finisaje vizuale, componente noi (toast, scurtături,
+   paletă de comenzi, calendar, graf, accesibilitate)
+   ============================================================ */
+
+/* Fundaluri consistente pentru toate temele (inclusiv tema implicită) */
+#editor{background:var(--editor-bg);color:var(--text)}
+.org-preview{background:var(--preview-bg)}
+#search,#commitMsg,#themeSelect,#paletteInput,#promptInput,.capture-text,.capture-row input{background:var(--input-bg)}
+.org-preview p{color:var(--text)}
+.org-title,.org-preview strong{color:var(--text)}
+.org-preview a:hover{color:var(--accent);filter:brightness(1.14)}
+.org-properties th{background:var(--bg2)}
+.org-src-block,.org-example{background:var(--code-bg)}
+.org-src-header{background:var(--bg3)}
+.org-src-block code,.org-example code{color:var(--text)}
+.org-table th{background:var(--bg3);color:var(--text)}
+.org-checkbox{background:var(--input-bg)}
+
+/* Scrollbar și selecție adaptate temei */
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background-color:var(--border);border:2px solid transparent;background-clip:content-box;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+
+/* Focus vizibil, clar, pe toate temele */
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(168,130,255,.45);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent)}
+
+/* Bara de formatare */
+#fmtbar{background:var(--panel);border-bottom:1px solid var(--border-soft);padding:5px 12px}
+#fmtbar button{color:var(--muted);font-size:12.5px;transition:background .12s,color .12s}
+#fmtbar button:hover{background:var(--bg3);color:var(--text)}
+#fmtbar button:active{background:var(--accent2);color:#fff}
+#fmtbar i{background:var(--border)}
+
+/* Statusbar: poziția cursorului */
+.status-pos{font:11px/1.2 Consolas,"Cascadia Mono",monospace;color:var(--faint);white-space:nowrap;letter-spacing:.01em}
+
+/* Tastele afișate în dialoguri */
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;font:600 10.5px/1 Consolas,"Cascadia Mono",monospace;background:var(--bg3);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:3px 5px;color:var(--muted);white-space:nowrap}
+.ctx-item kbd{background:transparent;border-color:transparent;padding:1px 3px}
+.palette-hint kbd{border-bottom-width:2px}
+
+/* Modaluri: lățimi potrivite conținutului + animație discretă */
+#modal[data-kind="palette"]{width:min(660px,94vw)}
+#modal[data-kind="newnote"],#modal[data-kind="capture"]{width:min(620px,94vw)}
+#modal[data-kind="about"],#modal[data-kind="shortcuts"],#modal[data-kind="settings"]{width:min(760px,94vw)}
+#modalBody{scrollbar-gutter:stable}
+#modal[data-kind="settings"] input[type="checkbox"]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;flex:none}
+#modal[data-kind="settings"] input[type="checkbox"]:disabled{opacity:.45;cursor:default}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+#modalOverlay:not([hidden]),#promptOverlay:not([hidden]){animation:ovIn .14s ease-out}
+#modal,#promptBox{animation:modalIn .16s ease-out}
+
+/* Paletă de comenzi / schimbare rapidă */
+.palette-hint{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 2px 10px;color:var(--faint);font-size:11.5px}
+.palette-hint span{display:inline-flex;align-items:center;gap:4px}
+.palette-list{display:flex;flex-direction:column;gap:2px;max-height:52vh;overflow-y:auto;margin:0 -4px;padding:2px 4px}
+.palette-hit{align-items:center;gap:11px;padding:8px 10px;border-radius:9px;border:1px solid transparent;transition:background .1s,border-color .1s}
+.palette-hit:hover,.palette-hit.selected{background:var(--bg3)}
+.palette-hit.selected{border-color:var(--border)}
+.palette-ico{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:var(--bg2);border:1px solid var(--border-soft);color:var(--muted);font-size:13px;line-height:1}
+.palette-hit.selected .palette-ico{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.palette-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.palette-label{display:block;font-size:13.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-sub{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-kind{flex:none;font:700 9.5px/1 Consolas,"Cascadia Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);background:var(--bg2);border:1px solid var(--border-soft);border-radius:5px;padding:4px 6px}
+.palette-empty{padding:22px 10px;text-align:center}
+
+/* Dialogul „Comenzi rapide” */
+.shortcut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.shortcut-group h3{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--border-soft)}
+.shortcut-row:last-child{border-bottom:0}
+.shortcut-label{font-size:13px;line-height:1.35}
+.shortcut-keys{display:inline-flex;align-items:center;gap:4px;flex:none}
+
+/* Despre OrgVault */
+.about-hero{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.about-logo{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,var(--c3),var(--c2));color:#101418;font-size:26px;font-weight:900;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.about-title{margin:0;font-size:20px;letter-spacing:-.01em}
+.about-ver{margin-top:3px;color:var(--muted);font-size:12px}
+.about-body{font-size:13.5px}
+.about-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+
+/* Calendar: focus pe zile, ziua selectată */
+.cal-day:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-day[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* Graf de linkuri: culori din tema activă */
+.graph-svg{height:min(520px,58vh);background:var(--code-bg);border:1px solid var(--border-soft)}
+.graph-edge{stroke:var(--border);stroke-width:1.2;stroke-opacity:.85}
+.graph-node{cursor:pointer}
+.graph-node circle{fill:var(--c3);transition:fill .12s,stroke .12s}
+.graph-node.active circle{fill:var(--accent)}
+.graph-node:hover circle{fill-opacity:1;stroke:var(--text);stroke-width:1.5}
+.graph-node text{fill:var(--text);font-size:12px;paint-order:stroke;stroke:var(--code-bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+
+/* Kanban: contrast corect și pe tema deschisă */
+.kb-col{background:var(--bg2)}
+.kb-col.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--bg2))}
+.kb-card.pri-a{border-left-color:var(--c1)}
+.kb-card.pri-b{border-left-color:var(--c4)}
+.kb-card.pri-c{border-left-color:var(--c2)}
+.kb-date.overdue{color:var(--c1)}
+
+/* Notificări toast */
+#toasts{position:fixed;right:18px;bottom:46px;z-index:300;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:min(380px,86vw);pointer-events:none}
+.toast{pointer-events:auto;cursor:pointer;max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--border);border-left:3px solid var(--c3);border-radius:9px;padding:9px 13px;font-size:12.5px;line-height:1.4;box-shadow:0 12px 34px rgba(0,0,0,.38);animation:toastIn .18s ease-out;transition:opacity .2s ease,transform .2s ease;word-break:break-word}
+.toast.err{border-left-color:var(--c1)}
+.toast.has-action{display:flex;align-items:center;gap:10px;cursor:default}
+.toast.has-action .toast-msg{flex:1;min-width:0}
+.toast-action{flex:none;border:1px solid var(--border);background:var(--bg3);color:var(--text);border-radius:7px;padding:4px 10px;font:600 12px/1.3 inherit;cursor:pointer}
+.toast-action:hover{border-color:var(--accent);color:var(--accent)}
+.toast.out{opacity:0;transform:translateY(6px)}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ============================================================
+   v3.5 — Caută și înlocuiește
+   ============================================================ */
+#modal[data-kind="replace"]{width:min(760px,94vw)}
+.replace-wrap{display:flex;flex-direction:column;gap:12px}
+.replace-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.replace-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.replace-label{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.replace-field input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:13.5px;outline:none}
+.replace-field input:focus{border-color:var(--accent)}
+.replace-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--muted)}
+.replace-scope{display:inline-flex;align-items:center;gap:6px}
+.replace-scope select{padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12.5px;outline:none}
+.replace-scope select:focus{border-color:var(--accent)}
+.replace-check{display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;padding:4px 9px;border:1px solid var(--border-soft);border-radius:8px;background:var(--bg2);color:var(--text)}
+.replace-check:hover{border-color:var(--border)}
+.replace-check input{width:14px;height:14px;accent-color:var(--accent);margin:0;cursor:pointer}
+.replace-status{min-height:20px;font-size:12.5px}
+.replace-count{color:var(--muted);font-weight:600}
+.replace-error{color:var(--c1);font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;margin-top:3px;word-break:break-word}
+.replace-matches{max-height:min(260px,34vh);overflow-y:auto;border:1px solid var(--border-soft);border-radius:10px;background:var(--bg2);padding:5px;display:flex;flex-direction:column;gap:2px}
+.replace-matches[hidden]{display:none}
+.replace-hit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);border-radius:7px;padding:6px 8px;cursor:pointer;font:inherit}
+.replace-hit:hover,.replace-hit:focus-visible{background:var(--bg3)}
+.replace-hit-file{font:600 10.5px/1.3 Consolas,"Cascadia Mono",monospace;color:var(--accent);letter-spacing:.01em}
+.replace-hit-code{display:block;font:12px/1.5 Consolas,"Cascadia Mono",monospace;color:var(--muted);white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.replace-hit-code mark{background:color-mix(in srgb,var(--c4) 26%,transparent);color:var(--text);border-radius:3px;padding:0 2px;font-weight:700}
+.replace-more{padding:6px 8px;font-size:11.5px;color:var(--faint);text-align:center}
+.replace-actions{display:flex;align-items:center;gap:8px;margin-top:2px}
+.replace-hint{font-size:11.5px;color:var(--faint)}
+.replace-spacer{flex:1}
+.replace-footnote{margin:0;font-size:11.5px;line-height:1.5;color:var(--faint)}
+@media (max-width:560px){.replace-fields{grid-template-columns:1fr}}
+
+/* ============================================================
+   v3.5 — istoric local, acțiuni rapide, sticky îmbunătățit
+   ============================================================ */
+#modal[data-kind="history"]{width:min(820px,95vw)}
+.history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.history-info{min-width:0}
+.history-info strong{display:block;font-size:14px;margin-bottom:3px;word-break:break-word}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;padding-right:2px}
+.history-item{border:1px solid var(--border-soft);border-radius:10px;background:var(--bg2);padding:9px 11px}
+.history-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.history-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+.history-meta strong{font-size:12.5px}
+.history-tag{font-size:10.5px;font-weight:600;color:var(--muted);background:var(--bg3);border:1px solid var(--border-soft);border-radius:999px;padding:2px 8px}
+.history-size{font-size:11px;color:var(--faint)}
+.history-acts{display:flex;align-items:center;gap:6px;flex:none}
+.history-preview{margin:9px 0 2px;padding:9px 11px;background:var(--code-bg);border:1px solid var(--border-soft);border-radius:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:11.5px/1.5 Consolas,"Cascadia Mono",monospace;color:var(--text)}
+.history-preview[hidden]{display:none}
+.hot-wrap{display:flex;align-items:center;gap:6px;flex:none}
+.hot-wrap input{width:142px;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font:12px Consolas,"Cascadia Mono",monospace;outline:none}
+.hot-wrap input:focus{border-color:var(--accent)}
+.sticky-bulk{display:flex;gap:6px;margin-bottom:6px}
+.sticky-widget .sticky-preview{overflow:auto;background:#2b2b26;color:#efe9cf;padding:11px 13px;flex:1}
+.sticky-widget .sticky-progress,.sticky-widget .sticky-deadline{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);white-space:nowrap}
+.sticky-widget .sticky-deadline.overdue{color:#ff8a8a}
+.sticky-widget .sticky-foot{flex-wrap:wrap;gap:6px}
+.sticky-widget .sticky-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+@media (max-width:640px){.history-head{flex-direction:column}.hot-wrap{width:100%}.hot-wrap input{flex:1;width:auto}}
+
+/* Mișcare redusă, dacă sistemul o cere */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
