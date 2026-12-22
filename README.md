@@ -69,6 +69,9 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 
 ### Finding and organising
 - Folders as in Obsidian, with drag-and-drop, right-click menus and a note and folder count.
+- Pictures (insert, paste, drop, click to enlarge) and video previews for YouTube, Vimeo and local files.
+- Paste tables straight from Excel or load a CSV file.
+- Import an Obsidian folder with its subfolders and attachments; export dated tasks to `.ics` for Outlook and other calendars.
 - Search with filters: `tag:work`, `todo:next`, `path:Projects`, `"exact phrase"`.
 - Find and replace in a note or the whole vault, with plain text or regular expressions.
 - Backlinks, outline, tags, quick switcher and command palette.

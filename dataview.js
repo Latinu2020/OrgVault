@@ -74,9 +74,9 @@
   function parse(src) {
     var q = { type: null, headlines: false, fields: [], from: [], where: '', sort: [], group: '', limit: 200 };
     var lines = String(src).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-    if (!lines.length) throw new Error('Interogare goală');
+    if (!lines.length) throw new Error('Interogare goală|Empty query');
     var head = /^(TABLE|LIST|TASK)\b\s*(HEADLINES\b)?\s*(.*)$/i.exec(lines[0]);
-    if (!head) throw new Error('Prima linie trebuie să înceapă cu TABLE, LIST sau TASK');
+    if (!head) throw new Error('Prima linie trebuie să înceapă cu TABLE, LIST sau TASK|The first line must start with TABLE, LIST or TASK');
     q.type = head[1].toUpperCase();
     q.headlines = q.type === 'TASK' || !!head[2];
     if (head[3]) q.fields = head[3].split(',').map(function (f) {
@@ -87,7 +87,7 @@
       var g = /^GROUP\s+BY\s+([\w.]+)$/i.exec(l);
       if (g) { q.group = g[1].toLowerCase(); return; }
       var m = /^(FROM|WHERE|SORT|LIMIT)\b\s*(.*)$/i.exec(l);
-      if (!m) throw new Error('Linie necunoscută: ' + l);
+      if (!m) throw new Error('Linie necunoscută|Unknown line: ' + l);
       var k = m[1].toUpperCase(), v = m[2];
       if (k === 'FROM') q.from = v.split(/\s+OR\s+/i).map(function (s) { s = s.trim(); return s.charAt(0) === '#' ? { tag: fold(s.slice(1)) } : { path: fold(s.replace(/^"|"$/g, '')) }; });
       else if (k === 'WHERE') q.where = v;
@@ -112,7 +112,7 @@
   }
   function evalCond(cond, row, today) {
     var m = /^(!?)([\w.]+)\s*(?:(<=|>=|!=|=|<|>|contains)\s*(.+))?$/i.exec(cond.trim());
-    if (!m) throw new Error('Condiție invalidă: ' + cond);
+    if (!m) throw new Error('Condiție invalidă|Invalid condition: ' + cond);
     var val = row[m[2].toLowerCase()];
     if (!m[3]) { var truthy = Array.isArray(val) ? val.length > 0 : !!val; return m[1] ? !truthy : truthy; }
     var op = m[3].toLowerCase(), lit = literal(m[4], today);
@@ -216,7 +216,10 @@
       if (q.type === 'TABLE' && !q.group && rows.length > 5) html = '<input type="search" class="dv-filter" placeholder="' + (en ? 'Filter rows…' : 'Filtrează rândurile…') + '">' + html;
       return html + '<div class="dv-foot">' + total + (en ? (total === 1 ? ' result' : ' results') : (total === 1 ? ' rezultat' : ' rezultate')) + (total > rows.length ? (en ? ' (showing ' : ' (afișate ') + rows.length + ')' : '') + '</div>';
     } catch (e) {
-      return '<div class="dv-error">Dataview: ' + esc(e && e.message || e) + '</div>';
+      // mesajele au forma „română|english: detaliu”
+      var msg = String(e && e.message || e), m = /^([^|:]+)\|([^:]+)(:.*)?$/.exec(msg);
+      if (m) msg = (en ? m[2] : m[1]) + (m[3] || '');
+      return '<div class="dv-error">Dataview: ' + esc(msg) + '</div>';
     }
   }
 

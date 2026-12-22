@@ -356,3 +356,11 @@ inner headlines.
 - Iconițe Lucide / Lucide icons.
 - Graf: tragere, zoom, căutare, vecini, culori pe foldere / Better graph view.
 - Dataview: sarcini bifabile, sortare și filtru în tabele, GROUP BY / Better queries.
+* OrgVault 3.11.0 — Imagini, video, import Obsidian și viteză / Pictures, video, Obsidian import and speed
+- Imagini: inserare, lipire, tragere, mărire la clic / Pictures: insert, paste, drop, click to enlarge.
+- Previzualizare video (YouTube, Vimeo, fișiere) / Video previews.
+- Import de folder Obsidian cu subfoldere și atașamente / Obsidian folder import with folders and attachments.
+- Tabele din Excel și CSV, aliniere / Tables from Excel and CSV, alignment.
+- Export calendar .ics pentru Outlook / Calendar export.
+- Texte într-o singură limbă / One language at a time.
+- Mult mai rapid la vaulturi mari / Much faster with large vaults.

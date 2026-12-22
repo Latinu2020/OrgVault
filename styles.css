@@ -1287,3 +1287,20 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 .dv-check{cursor:pointer}
 .dv-group{margin:12px auto}
 .dv-group-title{font-weight:700;font-size:12.5px;padding-bottom:3px;border-bottom:1px solid var(--border-soft);margin-bottom:4px}
+
+/* ---- imagini și video ---- */
+#preview img.org-image{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.88);cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:calc(100vh - 48px);border-radius:8px}
+.org-video{margin:16px auto;max-width:640px;text-align:center}
+.org-video video,.org-video iframe{width:100%;border:0;border-radius:10px;background:#000;display:block}
+.org-video iframe{aspect-ratio:16/9}
+.org-video-play{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#000;cursor:pointer}
+.org-video-play img{width:100%;height:100%;object-fit:cover;display:block}
+.org-video-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:44px;display:grid;place-items:center;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;font-size:18px}
+.org-video-play:hover .org-video-icon{background:#c4302b}
+.org-video figcaption{margin-top:6px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.plan-ics{margin-bottom:8px;align-self:flex-start}
+
+/* bara de sus: fără butoane duble sau fără efect */
+#alignTablesBtn[hidden]{display:none}

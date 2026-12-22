@@ -64,12 +64,17 @@ function showMain() {
   mainWindow.focus();
 }
 
+// limba aleasă în aplicație, pentru meniul din tray, dialoguri și mesaje
+let uiLang = 'ro';
+const tr = (ro, en) => (uiLang === 'en' ? en : ro);
+ipcMain.on('app:language', (event, value) => { uiLang = value === 'en' ? 'en' : 'ro'; refreshTrayMenu(); });
+
 function refreshTrayMenu() {
   if (!tray) return;
   const template = [
-    { label: 'Deschide OrgVault / Open OrgVault', click: () => showMain() },
-    { label: 'Sticky nou / New sticky', click: () => { showMain(); sendToMain('app:command', { action: 'new-sticky' }); } },
-    { label: 'Captură rapidă / Quick capture', click: () => { showMain(); sendToMain('app:command', { action: 'capture' }); } }
+    { label: tr('Deschide OrgVault', 'Open OrgVault'), click: () => showMain() },
+    { label: tr('Sticky nou', 'New sticky'), click: () => { showMain(); sendToMain('app:command', { action: 'new-sticky' }); } },
+    { label: tr('Captură rapidă', 'Quick capture'), click: () => { showMain(); sendToMain('app:command', { action: 'capture' }); } }
   ];
   const openStickies = [];
   stickyWindows.forEach((win, id) => {
@@ -83,12 +88,12 @@ function refreshTrayMenu() {
       { type: 'separator' },
       { label: 'Stickies (' + openStickies.length + ')', enabled: false },
       ...openStickies,
-      { label: 'Ascunde toate stickies / Hide all stickies', click: () => stickyWindows.forEach(w => { if (w && !w.isDestroyed()) w.hide(); }) }
+      { label: tr('Ascunde toate stickies', 'Hide all stickies'), click: () => stickyWindows.forEach(w => { if (w && !w.isDestroyed()) w.hide(); }) }
     );
   }
   template.push(
     { type: 'separator' },
-    { label: 'Ieșire completă / Quit OrgVault', click: () => { isQuitting = true; app.quit(); } }
+    { label: tr('Ieșire completă', 'Quit OrgVault'), click: () => { isQuitting = true; app.quit(); } }
   );
   tray.setContextMenu(Menu.buildFromTemplate(template));
 }
@@ -138,10 +143,10 @@ ipcMain.on('window:close', (event) => {
 
 /* ---------------- vault pe folder ---------------- */
 function safeVaultPath(rel) {
-  if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
+  if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   const target = path.resolve(vaultRoot, String(rel || ''));
   if (target !== vaultRoot && !target.startsWith(vaultRoot + path.sep)) {
-    throw new Error('Cale în afara vaultului / Path outside the vault');
+    throw new Error(tr('Cale în afara vaultului', 'Path outside the vault'));
   }
   return target;
 }
@@ -204,7 +209,7 @@ async function setVaultRoot(root) {
 ipcMain.handle('vault:select', async (event) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showOpenDialog(parent, {
-    title: 'Alege folderul vault / Choose vault folder',
+    title: tr('Alege folderul vault', 'Choose vault folder'),
     properties: ['openDirectory', 'createDirectory']
   });
   if (result.canceled || !result.filePaths.length) return null;
@@ -215,10 +220,10 @@ ipcMain.handle('vault:select', async (event) => {
 // Vault nou: un subfolder cu numele ales; un folder existent doar se deschide.
 ipcMain.handle('vault:create', async (event, payload) => {
   const name = String((payload && payload.name) || '').trim();
-  if (!name || /[\\/:*?"<>|]/.test(name) || /^\.|[. ]$/.test(name)) throw new Error('Nume de folder nevalid / Invalid folder name');
+  if (!name || /[\\/:*?"<>|]/.test(name) || /^\.|[. ]$/.test(name)) throw new Error(tr('Nume de folder nevalid', 'Invalid folder name'));
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showOpenDialog(parent, {
-    title: 'Unde creez vaultul? / Where should the vault go?',
+    title: tr('Unde creez vaultul?', 'Where should the vault go?'),
     properties: ['openDirectory', 'createDirectory']
   });
   if (result.canceled || !result.filePaths.length) return null;
@@ -296,7 +301,7 @@ async function walkFiles(dir, base, skip, out) {
 ipcMain.handle('vault:read-binary', async (event, payload) => {
   const target = safeVaultPath(payload.relPath);
   const st = await fs.promises.stat(target);
-  if (st.size > 25 * 1024 * 1024) throw new Error('Fișier prea mare / File too large');
+  if (st.size > 25 * 1024 * 1024) throw new Error(tr('Fișier prea mare', 'File too large'));
   return (await fs.promises.readFile(target)).toString('base64');
 });
 ipcMain.handle('vault:trash-list', async () => {
@@ -319,7 +324,7 @@ ipcMain.handle('vault:trash-restore', async (event, payload) => {
 });
 // Backup: tot vaultul (fără .git, .trash, node_modules) într-un .zip ales de utilizator.
 ipcMain.handle('vault:backup', async (event) => {
-  if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
+  if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   const parent = BrowserWindow.fromWebContents(event.sender);
   const day = new Date().toISOString().slice(0, 10);
   const result = await dialog.showSaveDialog(parent, {
@@ -337,7 +342,7 @@ ipcMain.handle('vault:backup', async (event) => {
 ipcMain.handle('file:save-binary', async (event, payload) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showSaveDialog(parent, {
-    title: 'Salvează / Save',
+    title: tr('Salvează', 'Save'),
     defaultPath: payload.suggestedName || 'document',
     filters: payload.filters || []
   });
@@ -354,10 +359,24 @@ ipcMain.handle('vault:write-binary', async (event, payload) => {
   return true;
 });
 
+// Atașamentele se deschid cu aplicația sistemului doar pentru tipuri care nu pot executa cod.
+ipcMain.handle('vault:find-asset', async (event, payload) => {
+  for (const rel of payload.candidates || []) {
+    try { if ((await fs.promises.stat(safeVaultPath(rel))).isFile()) return rel; } catch (e) { /* următorul */ }
+  }
+  return null;
+});
+
+ipcMain.handle('vault:open-attachment', async (event, payload) => {
+  const target = safeVaultPath(payload.relPath);
+  if (!/\.(pdf|docx|xlsx|pptx|odt|ods|odp|csv|png|jpe?g|gif|webp|bmp|mp3|wav|m4a|ogg|mp4|webm|mov)$/i.test(target)) return false;
+  return (await shell.openPath(target)) === '';
+});
+
 ipcMain.handle('file:save-as', async (event, payload) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showSaveDialog(parent, {
-    title: 'Salvează ca / Save as',
+    title: tr('Salvează ca', 'Save as'),
     defaultPath: (payload && payload.suggestedName) || 'nota.org',
     filters: [
       { name: 'Org Mode (.org)', extensions: ['org'] },
@@ -366,7 +385,7 @@ ipcMain.handle('file:save-as', async (event, payload) => {
   });
   if (result.canceled || !result.filePath) return null;
   if (!/\.(org|txt)$/i.test(result.filePath)) {
-    throw new Error('Alege un fișier .org sau .txt / Choose a .org or .txt file');
+    throw new Error(tr('Alege un fișier .org sau .txt', 'Choose a .org or .txt file'));
   }
   await fs.promises.writeFile(result.filePath, (payload && payload.content) || '', 'utf8');
   return { path: result.filePath };
@@ -448,7 +467,7 @@ async function gitStatusData() {
 
 async function gitPullInternal(steps) {
   const st = await gitStatusData();
-  if (!st.remote) { steps.push('fără remote origin — skip pull'); return; }
+  if (!st.remote) { steps.push(tr('fără remote origin — fără pull', 'no origin remote — pull skipped')); return; }
   await runGit(['fetch', 'origin']);
   steps.push('fetch ✓');
   let hasUpstream = true;
@@ -462,13 +481,13 @@ async function gitPullInternal(steps) {
     }
     steps.push('pull ✓');
   } else {
-    steps.push('fără upstream configurat — skip pull');
+    steps.push(tr('fără upstream configurat — fără pull', 'no upstream configured — pull skipped'));
   }
 }
 
 ipcMain.handle('git:status', async () => gitStatusData());
 gitHandle('git:init', async () => {
-  if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
+  if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   try { await runGit(['init']); } catch (e) { throw gitError(e); }
   return gitStatusData();
 });
@@ -480,12 +499,12 @@ gitHandle('git:pull', async () => {
   return { steps: steps.join('\n'), status: await gitStatusData() };
 });
 gitHandle('git:sync', async (event, payload) => {
-  if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
+  if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   const steps = [];
   try {
     const before = await gitStatusData();
-    if (!before.isRepo) throw new Error('Nu este depozit git. Inițializează mai întâi / Not a git repository. Initialize it first.');
-    if (before.branch === 'HEAD') throw new Error('HEAD detașat / Detached HEAD');
+    if (!before.isRepo) throw new Error(tr('Nu este depozit git. Inițializează mai întâi.', 'Not a git repository. Initialize it first.'));
+    if (before.branch === 'HEAD') throw new Error(tr('HEAD detașat', 'Detached HEAD'));
     let merged = false;
     if (mergeInProgress()) {
       const c = await conflictFiles();
@@ -733,7 +752,7 @@ ipcMain.handle('sticky:choose-file', async (event, data) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const suggested = String((data && data.title) || 'sticky').replace(/[\\/:*?"<>|]/g, '-').trim() || 'sticky';
   const result = await dialog.showSaveDialog(parent, {
-    title: 'Salvează sticky în fișier / Save sticky to file',
+    title: tr('Salvează sticky în fișier', 'Save sticky to file'),
     defaultPath: suggested + '.org',
     filters: [
       { name: 'Org Mode (.org)', extensions: ['org'] },
@@ -752,7 +771,7 @@ ipcMain.handle('sticky:choose-file', async (event, data) => {
 ipcMain.handle('sticky:choose-existing', async (event) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showOpenDialog(parent, {
-    title: 'Leagă un fișier existent / Link an existing file',
+    title: tr('Leagă un fișier existent', 'Link an existing file'),
     properties: ['openFile'],
     filters: [
       { name: 'Org / Text', extensions: ['org', 'txt'] }
@@ -766,7 +785,7 @@ ipcMain.handle('sticky:choose-existing', async (event) => {
 ipcMain.handle('sticky:write-file', async (event, payload) => {
   const filePath = payload && payload.path;
   if (!filePath || !/\.(org|txt)$/i.test(filePath)) {
-    throw new Error('Fișier invalid / Invalid file');
+    throw new Error(tr('Fișier invalid', 'Invalid file'));
   }
   await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
   await fs.promises.writeFile(filePath, (payload && payload.content) || '', 'utf8');
@@ -855,6 +874,15 @@ ipcMain.handle('export:pdf', async (event, payload) => {
     fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 });
+
+function allowVideoEmbeds() {
+  const { session } = require('electron');
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/embed/*'] },
+    (details, callback) => callback({ requestHeaders: { ...details.requestHeaders, Referer: 'https://github.com/Latinu2020/OrgVault' } })
+  );
+}
+app.whenReady().then(allowVideoEmbeds);
 
 app.whenReady().then(() => {
   app.setAppUserModelId('app.orgvault.desktop'); // necesar pentru notificări Windows

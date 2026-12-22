@@ -1,10 +1,14 @@
 /* Teste de interfață în browser: prima pornire, butoane unice, texte. */
+const fs = require('node:fs');
+const os = require('node:os');
 const assert = require('assert');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright-core');
 
-const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+// Servită ca http://localhost (interceptat): pe file:// Chromium citește uneori localStorage gol după reîncărcare.
+const URL_APP = 'http://localhost:4599/index.html';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -13,6 +17,11 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   const check = (m) => { passed++; console.log('ok - ' + m); };
   const open = async (init) => {
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 850 } });
+    await ctx.route('http://localhost:4599/**', (route) => {
+      const file = path.join(__dirname, '..', decodeURIComponent(new URL(route.request().url()).pathname));
+      return fs.existsSync(file) ? route.fulfill({ path: file, contentType: TYPES[path.extname(file)] }) : route.fulfill({ status: 404, body: '' });
+    });
+    await ctx.route(/ytimg\.com|youtube-nocookie\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     if (init) await page.addInitScript(init);
@@ -434,6 +443,83 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['p/Z.org'] != null);
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['A.org']), '[[file:p/Z.org]] [[Z::*unu][x]] [[Z#unu]] [[Z|y]]');
     check('Renaming a note keeps every link form pointing to it');
+
+    // ---- imagini, video, import de folder, calendar ----
+    const md = { files: { 'A.org': '* TODO Predare\nSCHEDULED: <2027-01-05 Tue 10:00>\n\nhttps://youtu.be/dQw4w9WgXcQ\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(md)) + ')');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmZwAAAABJRU5ErkJggg==', 'base64');
+    await page.setInputFiles('#insertImage', { name: 'poza mea.png', mimeType: 'image/png', buffer: png });
+    await page.waitForFunction(() => { const i = document.querySelector('#preview img.org-image'); return i && i.naturalWidth === 2; });
+    assert.strictEqual(await page.title(), 'OrgVault — A');
+    await page.click('#preview img.org-image');
+    assert.strictEqual(await page.locator('.lightbox img').count(), 1);
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.locator('.lightbox').count(), 0);
+    await page.evaluate((b64) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'lipita.png', { type: 'image/png' }));
+      document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, png.toString('base64'));
+    await page.waitForFunction(() => document.querySelectorAll('#preview img.org-image').length === 2);
+    assert.strictEqual(await page.locator('#outgoingLinks', { hasText: 'assets/' }).count(), 0, 'pictures are not listed as note links');
+    check('Pictures can be inserted or pasted, previewed and enlarged');
+
+    await page.click('#preview .org-video-play');
+    assert.strictEqual(await page.locator('#preview .org-video iframe').getAttribute('src'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    check('A YouTube link shows a preview and plays in the note');
+
+    const obsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'obs-'));
+    const dir = path.join(obsRoot, 'Obsidian');
+    fs.mkdirSync(path.join(dir, 'Proiecte', 'img'), { recursive: true });
+    fs.mkdirSync(path.join(dir, '.obsidian'));
+    fs.writeFileSync(path.join(dir, '.obsidian', 'x.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'Proiecte', 'Casa.md'), '# Casa\n\n![[plan.png|200]]\n');
+    fs.writeFileSync(path.join(dir, 'Proiecte', 'img', 'plan.png'), png);
+    await page.setInputFiles('#importFolder', dir);
+    await page.waitForFunction(() => { const i = document.querySelector('#preview img.org-image'); return document.title === 'OrgVault — Casa' && i && i.naturalWidth === 2; });
+    assert.strictEqual(await page.locator('#fileList summary[data-path="Obsidian/Proiecte/"]').count(), 1);
+    assert.strictEqual(await page.locator('#preview img.org-image').evaluate((i) => i.style.width), '200px');
+    fs.rmSync(obsRoot, { recursive: true, force: true });
+    check('Importing an Obsidian folder keeps folders and pictures');
+
+    await page.keyboard.press('Control+e');
+    await page.evaluate(() => {
+      const e = document.getElementById('editor'); e.value = '|a|bbbbbb|\n|-\n|cccc|d|\n'; e.focus(); e.setSelectionRange(e.value.length, e.value.length); e.dispatchEvent(new Event('input'));
+    });
+    await page.click('#alignTablesBtn');
+    assert.strictEqual(await page.inputValue('#editor'), '| a    | bbbbbb |\n|------+--------|\n| cccc | d      |\n');
+    await page.evaluate(() => {
+      const dt = new DataTransfer(); dt.setData('text/plain', 'Nume\tSumă\nUșă\t1200\n'); dt.setData('text/html', '<table></table>');
+      const e = document.getElementById('editor'); e.value = ''; e.focus(); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    assert.strictEqual(await page.inputValue('#editor'), '| Nume | Sumă |\n|------+------|\n| Ușă  | 1200 |\n');
+    await page.setInputFiles('#insertImage', { name: 't.csv', mimeType: 'text/csv', buffer: Buffer.from('x;y\n1;2\n') });
+    await page.waitForFunction(() => document.getElementById('editor').value.includes('| 1   | 2   |'));
+    check('Tables align, paste from Excel and load from CSV');
+    await page.keyboard.press('Control+e');
+
+    await page.click('#ribbonPlan');
+    const [icsFile] = await Promise.all([page.waitForEvent('download'), page.click('.plan-ics')]);
+    const ics = fs.readFileSync(await icsFile.path(), 'utf8');
+    assert(ics.includes('DTSTART:20270105T100000') && ics.includes('SUMMARY:Predare'));
+    await page.keyboard.press('Escape');
+    check('Dated tasks export to an .ics calendar');
+
+    // ---- o singură limbă ----
+    const two = { files: { 'A.org': '* x\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: true, right: true } };
+    page = await open('localStorage.setItem("orgvault.lang", "en"); if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(two)) + ')');
+    const leftovers = () => page.evaluate(() => {
+      const bad = /[ăâîșțĂÂÎȘȚ]|\b(Editeaz|Cauta|Sterge|Salveaza|Titlu|element|Linkuri|Dosar)\b| \/ (Edit|Close|Search|Theme|Settings|Save|Collapse)/;
+      const out = [];
+      document.querySelectorAll('[title],[aria-label],[placeholder]').forEach((e) => { if (e.closest('#preview,#fileList .file-row')) return; ['title', 'aria-label', 'placeholder'].forEach((a) => { if (bad.test(e.getAttribute(a) || '')) out.push(e.getAttribute(a)); }); });
+      document.querySelectorAll('button,label,.slash-item,.side-heading,h2,h3').forEach((e) => { if (e.getClientRects().length && bad.test(e.textContent)) out.push(e.textContent.trim()); });
+      return out;
+    });
+    assert.deepStrictEqual(await leftovers(), []);
+    await page.keyboard.press('Control+e');
+    await page.click('#editor'); await page.keyboard.press('Control+End'); await page.keyboard.type('/');
+    assert.deepStrictEqual(await leftovers(), []);
+    check('The English interface has no Romanian left in it');
 
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
