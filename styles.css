@@ -1189,3 +1189,25 @@ html[data-density="spacious"] .ctx-item,html[data-density="spacious"] .palette-h
 #tbFileName{color:var(--muted)}
 .tb-sep{opacity:.35}
 .side-heading-row{letter-spacing:0}
+
+/* ---------- aranjament curat: bară grupată, două file în dreapta, bun venit ---------- */
+#viewSwitchBtn{display:none}
+.theme-pop{position:fixed;top:auto;right:auto;left:54px;bottom:40px}
+#explorerView{display:flex;flex-direction:column;gap:8px;min-height:0}
+#explorerView .side-heading-row{display:flex;align-items:center;gap:4px;margin-top:4px}
+#explorerView .side-heading-row .side-heading{margin-right:auto}
+#fileMenu{width:230px}
+#fileMenu label{display:block;padding:7px 10px;border-radius:var(--r-md);cursor:pointer;font-size:13px}
+#fileMenu label:hover{background:var(--surface-hover)}
+#fileMenu .hint{margin:6px 0 0;padding:8px 10px 4px;border-top:1px solid var(--border-soft)}
+.rp-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rp-tab{flex-direction:row;justify-content:center;gap:7px}
+.rp-tab-label{font-size:12px}
+#welcome{position:fixed;inset:38px 0 0 0;z-index:150;display:grid;place-items:center;overflow:auto;padding:24px;background:var(--bg)}
+#welcome[hidden]{display:none}
+.welcome-box{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(320px,100%);text-align:center}
+.welcome-box h1{margin:4px 0 0;font-size:28px}
+.welcome-box p{margin:0 0 14px;color:var(--muted)}
+.welcome-box .btn{width:100%;padding:10px}
+.welcome-box [hidden]{display:none}
+.welcome-lang{margin-top:8px;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline}

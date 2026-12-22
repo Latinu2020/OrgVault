@@ -14,7 +14,7 @@
       search: 'Caută în notițe…  ( / )', newNote: 'Notă nouă', agenda: 'Agendă', graph: 'Graf',
       calendarTab: 'Calendar', linksTab: 'Legături', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
       collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral', structureTab: 'Structură',
-      explorer: 'EXPLORATOR — VAULT', files: 'FIȘIERE', importOrg: 'Importă .org / .md', openFolder: 'Deschide folder',
+      explorer: 'VAULT', files: 'FIȘIERE', importOrg: 'Importă .org / .md', openFolder: 'Importă folder', noteTab: 'Notă', importOpen: 'Importă / Deschide',
       downloadNote: 'Descarcă nota', hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
       rename: 'Redenumește', delete: 'Șterge', editor: 'Editor', split: 'Împărțit', render: 'Randare',
       structure: 'Structură', backlinks: 'Backlinkuri', outgoing: 'Linkuri din notă', tags: 'Etichete',
@@ -54,13 +54,13 @@
       replaceEmpty: 'Scrie ceva de căutat.', replaceNone: 'Nicio potrivire.',
       replaceInvalid: 'Expresie regulată invalidă: ', replaceConfirm: 'Confirmă înlocuirea',
       replaceHint: 'Enter = înlocuiește tot · Esc = închide',
-      aboutBody: 'OrgVault ' + APP_VERSION + ' — notițe Org Mode randate în stil org-modern, cu interfață în spiritul Obsidian.\n\nRO: nota se deschide randată automat; apasă Editează sau Ctrl+E pentru editor, Împărțit pentru ambele. Ctrl+O deschide paleta rapidă (Ctrl+Shift+P pentru comenzi), F1 arată toate scurtăturile, iar căutarea susține filtrele tag:, todo: și path:. Ctrl+H înlocuiește în nota curentă, Ctrl+Shift+H în tot vaultul, iar importul acceptă și fișiere Markdown/Obsidian. Exportă HTML autonom, PDF sau Word (.docx) cu imagini încorporate; în aplicația .exe sincronizează folderul prin Git.\n\nEN: notes open rendered automatically; press Edit or Ctrl+E for the editor, Split for both. Ctrl+O opens the quick switcher (Ctrl+Shift+P for commands), F1 shows all shortcuts, and search supports tag:, todo: and path: filters. Ctrl+H replaces in the current note, Ctrl+Shift+H across the vault, and import also accepts Markdown/Obsidian files. Export standalone HTML, PDF or Word (.docx) with embedded images; in the .exe app sync your folder through Git.'
+      aboutBody: 'Notițe în fișiere Org Mode, pe care le păstrezi tu. Randare org-modern, linkuri între note, agendă, Kanban, calendar, sticky notes și export HTML, PDF sau Word.\n\nLicență MIT · © 2026 Latinu2020 · github.com/Latinu2020/OrgVault'
     },
     en: {
       search: 'Search notes…  ( / )', newNote: 'New note', agenda: 'Agenda', graph: 'Graph',
       calendarTab: 'Calendar', linksTab: 'Links', clearSearch: 'Clear search', themeTitle: 'Theme',
       collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel', structureTab: 'Outline',
-      explorer: 'EXPLORER — VAULT', files: 'FILES', importOrg: 'Import .org / .md', openFolder: 'Open folder',
+      explorer: 'VAULT', files: 'FILES', importOrg: 'Import .org / .md', openFolder: 'Import folder', noteTab: 'Note', importOpen: 'Import / Open',
       downloadNote: 'Download note', hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
       rename: 'Rename', delete: 'Delete', editor: 'Editor', split: 'Split', render: 'Render',
       structure: 'Outline', backlinks: 'Backlinks', outgoing: 'Links from this note', tags: 'Tags',
@@ -100,7 +100,7 @@
       replaceEmpty: 'Type something to find.', replaceNone: 'No matches.',
       replaceInvalid: 'Invalid regular expression: ', replaceConfirm: 'Confirm replace',
       replaceHint: 'Enter = replace all · Esc = close',
-      aboutBody: 'OrgVault ' + APP_VERSION + ' — Org Mode notes rendered in org-modern style, with an Obsidian-inspired interface.\n\nEN: notes open rendered automatically; press Edit or Ctrl+E for the editor, Split for both. Ctrl+O opens the quick switcher (Ctrl+Shift+P for commands), F1 shows all shortcuts, and search supports tag:, todo: and path: filters. Ctrl+H replaces in the current note, Ctrl+Shift+H across the vault, and import also accepts Markdown/Obsidian files. Export standalone HTML, PDF or Word (.docx) with embedded images; in the .exe app sync your folder through Git.\n\nRO: nota se deschide randată automat; apasă Editează sau Ctrl+E pentru editor, Împărțit pentru ambele. Ctrl+O deschide paleta rapidă (Ctrl+Shift+P pentru comenzi), F1 arată toate scurtăturile, iar căutarea susține filtrele tag:, todo: și path:. Ctrl+H înlocuiește în nota curentă, Ctrl+Shift+H în tot vaultul, iar importul acceptă și fișiere Markdown/Obsidian. Exportă HTML autonom, PDF sau Word (.docx) cu imagini încorporate; în aplicația .exe sincronizează folderul prin Git.'
+      aboutBody: 'Notes in Org Mode files that you keep. org-modern rendering, links between notes, agenda, Kanban, calendar, sticky notes and export to HTML, PDF or Word.\n\nMIT License · © 2026 Latinu2020 · github.com/Latinu2020/OrgVault'
     }
   };
   var lang = localStorage.getItem(LANG_KEY);
@@ -505,12 +505,13 @@
       $('promptInputWrap').hidden = !opts.input;
       $('promptLabel').textContent = opts.label || '';
       var inp = $('promptInput');
+      inp.type = opts.type || 'text';
       inp.value = opts.value || '';
       $('promptOk').textContent = opts.okText || t('ok');
       $('promptCancel').textContent = t('cancel');
       $('promptOverlay').hidden = false;
       setTimeout(function () {
-        if (opts.input) { inp.focus(); inp.select(); }
+        if (opts.input) { inp.focus(); if (inp.type === 'text') inp.select(); }
         else $('promptOk').focus();
       }, 30);
     });
@@ -870,9 +871,8 @@
     var hs = Org.parseHeadings(text);
     outlineHeadings = hs;
     outlineActiveLine = -1;
-    var count = $('outlineCount'), badge = $('rtabOutlineCount');
+    var count = $('outlineCount');
     if (count) { count.textContent = String(hs.length); count.hidden = !hs.length; }
-    if (badge) { badge.textContent = String(hs.length); badge.hidden = !hs.length; }
     if (!hs.length) {
       outlineEl.style.backgroundImage = '';
       outlineEl.appendChild(el('div', 'empty rp-empty empty-outline', t('noHeadings')));
@@ -1493,8 +1493,6 @@
     var explorer = $('explorerView'), scm = $('scmView');
     if (explorer) explorer.hidden = which !== 'explorer';
     if (scm) scm.hidden = which !== 'scm';
-    $('viewExplorerBtn').classList.toggle('active', which === 'explorer');
-    $('viewScmBtn').classList.toggle('active', which === 'scm');
     $('app').classList.remove('left-collapsed');
     syncPanels();
   }
@@ -1849,7 +1847,7 @@
     hero.appendChild(logo);
     var meta = el('div', '', '');
     meta.appendChild(el('h3', 'about-title', 'OrgVault'));
-    meta.appendChild(el('div', 'about-ver', (ro ? 'Versiunea ' : 'Version ') + APP_VERSION + ' · Electron + browser · MIT'));
+    meta.appendChild(el('div', 'about-ver', (ro ? 'Versiunea ' : 'Version ') + APP_VERSION + ''));
     hero.appendChild(meta);
     modalBody.appendChild(hero);
     String(t('aboutBody')).split('\n\n').forEach(function (para) {
@@ -2881,14 +2879,10 @@
   /* ---------------- acțiuni sidebar / topbar / ribbon ---------------- */
   function promptNewNote() { openModal('newnote'); }
   $('newNoteBtn').addEventListener('click', promptNewNote);
-  $('newTabBtn').addEventListener('click', promptNewNote);
-  $('agendaBtn').addEventListener('click', function () { openModal('agenda'); });
-  $('graphBtn').addEventListener('click', function () { openModal('graph'); });
   $('ribbonAgenda').addEventListener('click', function () { openModal('agenda'); });
   $('ribbonGraph').addEventListener('click', function () { openModal('graph'); });
   $('ribbonPalette').addEventListener('click', function () { openModal('palette'); });
   $('ribbonAbout').addEventListener('click', function () { openModal('about'); });
-  $('ribbonHelp').addEventListener('click', function () { openModal('shortcuts'); });
   $('ribbonSettings').addEventListener('click', function () { openModal('settings'); });
   $('ribbonLang').addEventListener('click', function () { setLang(lang === 'ro' ? 'en' : 'ro'); });
   $('ribbonFiles').addEventListener('click', function () {
@@ -2899,8 +2893,6 @@
   $('ribbonCapture').addEventListener('click', function () { openModal('capture'); });
   $('ribbonDaily').addEventListener('click', function () { openModal('calendar'); });
   $('ribbonKanban').addEventListener('click', function () { openModal('kanban'); });
-  $('viewExplorerBtn').addEventListener('click', function () { showSidebarView('explorer'); });
-  $('viewScmBtn').addEventListener('click', function () { showSidebarView('scm'); refreshGitStatus(); });
   $('foldAllBtn').addEventListener('click', function () {
     var nodes = Array.prototype.slice.call(fileList.querySelectorAll('details.folder-node'));
     if (!nodes.length) return;
@@ -2929,7 +2921,7 @@
   $('menuExportHtmlBtn').addEventListener('click', function () { closeNoteMenu(); exportHTML(); });
   $('menuExportWordBtn').addEventListener('click', function () { closeNoteMenu(); exportWord(); });
   $('menuExportPdfBtn').addEventListener('click', function () { closeNoteMenu(); exportPDF(); });
-  $('menuDownloadBtn').addEventListener('click', function () { closeNoteMenu(); $('downloadBtn').click(); });
+  $('menuDownloadBtn').addEventListener('click', function () { closeNoteMenu(); downloadCurrentNote(); });
   $('noteMenuBtn').addEventListener('click', function (ev) {
     ev.stopPropagation();
     $('noteMenu').hidden = !$('noteMenu').hidden;
@@ -3210,13 +3202,13 @@
       });
     });
   })();
-  $('downloadBtn').addEventListener('click', function () {
+  function downloadCurrentNote() {
     var blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = active.split('/').pop();
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
-  });
+  }
 
   function importTexts(pairs) {
     if (!pairs.length) {
@@ -3875,12 +3867,12 @@
   })();
 
   /* ---------------- panou drept: tab-uri, secțiuni pliabile, contoare ---------------- */
-  var rightTab = 'outline';
-  try { var savedRT = localStorage.getItem('orgvault.rtab'); if (['calendar', 'outline', 'links', 'tags'].indexOf(savedRT) > -1) rightTab = savedRT; } catch (e) { /* noop */ }
+  var rightTab = 'note';
+  try { var savedRT = localStorage.getItem('orgvault.rtab'); if (['calendar', 'note'].indexOf(savedRT) > -1) rightTab = savedRT; } catch (e) { /* noop */ }
   var rpCollapsed = {};
   try { rpCollapsed = JSON.parse(localStorage.getItem('orgvault.rpCollapsed') || '{}') || {}; } catch (e) { rpCollapsed = {}; }
   function setRightTab(name, persist) {
-    if (['calendar', 'outline', 'links', 'tags'].indexOf(name) === -1) name = 'outline';
+    if (['calendar', 'note'].indexOf(name) === -1) name = 'note';
     rightTab = name;
     document.querySelectorAll('.rp-tab').forEach(function (b) {
       var on = b.getAttribute('data-rtab') === name;
@@ -3895,7 +3887,7 @@
       var calHost = $('rightCal');
       if (calHost && !calHost.firstChild) renderCalendar(calHost, true);
     }
-    if (name === 'outline') updateActiveOutline();
+    if (name === 'note') updateActiveOutline();
     if (persist !== false) { try { localStorage.setItem('orgvault.rtab', name); } catch (e) { /* noop */ } }
   }
   function syncRpSections() {
@@ -3998,6 +3990,10 @@
   }
 
   function updateVaultUI() {
+    var hint = $('hintText');
+    if (hint) hint.textContent = vaultMode !== 'memory'
+      ? (lang === 'ro' ? 'Notele sunt salvate ca fișiere .org în folderul tău.' : 'Notes are saved as .org files in your folder.')
+      : (bridge() ? (lang === 'ro' ? 'Notele sunt păstrate în aplicație. Deschide un folder ca să le ai ca fișiere .org.' : 'Notes are kept inside the app. Open a folder to have them as .org files.') : t('hint'));
     var vp = $('vaultPath');
     if (vp) vp.textContent = vaultMode === 'memory'
       ? t('noFolder')
@@ -4062,6 +4058,7 @@
       vaultHandle = handle;
       var arr = await scanBrowserDir(handle, '', []);
       applyFolderData({ files: arr }, 'browser', handle.name, false);
+      return true;
     } catch (e) { if (e && e.name !== 'AbortError') saveStatus.textContent = '✕ ' + String(e && e.message || e).slice(0, 70); }
   }
   async function reloadCurrentFolder() {
@@ -4465,7 +4462,7 @@
       A.reset();
       ['orgvault.widths', 'orgvault.rtab', 'orgvault.rpCollapsed'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* noop */ } });
       document.documentElement.style.removeProperty('--left-w'); document.documentElement.style.removeProperty('--right-w');
-      rpCollapsed = {}; syncRpSections(); setRightTab('outline', false);
+      rpCollapsed = {}; syncRpSections(); setRightTab('note', false);
       panels = { left: true, right: true }; applyPanels(); saveStore();
       renderSettings();
     });
@@ -4769,18 +4766,12 @@
   /* ---------------- limbă RO / EN ---------------- */
   function applyLang() {
     document.documentElement.lang = lang;
-    $('brandSub').textContent = lang === 'ro' ? 'Org Mode · org-modern' : 'Org Mode · org-modern';
     searchEl.placeholder = t('search');
     editor.placeholder = t('editorPh');
     $('newNoteBtn').textContent = t('newNote');
-    $('agendaBtn').textContent = t('agenda');
-    $('graphBtn').textContent = t('graph');
     $('explorerHeading').textContent = t('explorer');
-    $('filesHeading').textContent = t('files');
     $('importOrgLabel').textContent = t('importOrg');
     $('openFolderLabel').textContent = t('openFolder');
-    $('downloadBtn').textContent = t('downloadNote');
-    $('hintText').textContent = t('hint');
     $('menuRenameBtn').textContent = t('rename');
     $('menuHistoryBtn').textContent = lang === 'ro' ? 'Istoric versiuni' : 'Version history';
     $('menuDeleteBtn').textContent = t('delete');
@@ -4789,22 +4780,18 @@
     $('outgoingHeading').textContent = t('outgoing');
     $('tagsHeading').textContent = t('tags');
     $('modalClose').textContent = t('close');
-    $('footerRight').textContent = t('footer');
     $('menuExportHtmlBtn').textContent = t('exportHtml');
     $('menuExportWordBtn').textContent = t('exportWord');
     $('menuExportPdfBtn').textContent = t('exportPdf');
     $('menuSplitBtn').textContent = t('splitView');
     $('menuDownloadBtn').textContent = t('downloadOrg');
     $('menuSaveAsBtn').textContent = t('saveAs');
-    $('viewExplorerLabel').textContent = t('explorerWord');
     $('ribbonScm').title = 'Source Control / Git — GitHub Sync';
     $('ribbonCapture').title = t('captureTitle') + ' (Ctrl+Alt+N)';
     $('ribbonDaily').title = t('dailyTitle');
     $('noteMenuBtn').title = t('moreActions');
     setLiveEnabled(liveEnabled);
     $('ribbonLang').textContent = lang.toUpperCase();
-    $('ribbonExportHtml').title = t('exportHtml');
-    $('ribbonExportPdf').title = t('exportPdf');
     updateViewSwitch();
     $('themeLabel').textContent = t('theme');
     $('gitHeading').textContent = t('gitHeading');
@@ -4822,17 +4809,27 @@
     $('ribbonAgenda').title = t('agendaTitle');
     $('ribbonGraph').title = t('graphTitle');
     $('ribbonKanban').title = lang === 'ro' ? 'Kanban — sarcini pe coloane' : 'Kanban — tasks by column';
-    $('ribbonHelp').title = lang === 'ro' ? 'Comenzi rapide (F1)' : 'Keyboard shortcuts (F1)';
     $('ribbonSettings').title = lang === 'ro' ? 'Setări' : 'Settings';
     $('ribbonAbout').title = t('aboutTitle');
     $('rightToggleBtn').title = lang === 'ro' ? 'Panou lateral (Structură, linkuri, calendar)' : 'Side panel (Outline, links, calendar)';
-    $('newTabBtn').title = lang === 'ro' ? 'Notă nouă' : 'New note';
     $('navBack').title = lang === 'ro' ? 'Înapoi' : 'Back';
     $('navForward').title = lang === 'ro' ? 'Înainte' : 'Forward';
     $('winMin').title = lang === 'ro' ? 'Minimizează' : 'Minimize';
     $('winMax').title = lang === 'ro' ? 'Maximizează' : 'Maximize';
     $('winClose').title = lang === 'ro' ? 'Închide' : 'Close';
     $('gitStatusBar').title = lang === 'ro' ? 'Git / GitHub — deschide Source Control' : 'Git / GitHub — open Source Control';
+    var fmt = { h2: ['Titlu 2', 'Heading 2'], h3: ['Titlu 3', 'Heading 3'], bold: ['Aldin (Ctrl+B)', 'Bold (Ctrl+B)'], italic: ['Cursiv (Ctrl+I)', 'Italic (Ctrl+I)'],
+      underline: ['Subliniat', 'Underline'], strike: ['Tăiat', 'Strikethrough'], code: ['Cod inline', 'Inline code'], ul: ['Listă', 'Bullet list'], ol: ['Listă numerotată', 'Numbered list'],
+      check: ['Sarcină', 'Task'], quote: ['Citat', 'Quote'], link: ['Link către notiță [[…]]', 'Link to note [[…]]'], table: ['Tabel', 'Table'], src: ['Bloc de cod', 'Code block'] };
+    document.querySelectorAll('[data-fmt]').forEach(function (b) {
+      var f = fmt[b.getAttribute('data-fmt')]; if (f) { b.title = f[lang === 'ro' ? 0 : 1]; b.setAttribute('aria-label', b.title); }
+    });
+    $('newNoteBtn').title = t('newNote');
+    $('reminderBtn').title = lang === 'ro' ? 'Memento: dată și oră' : 'Reminder: date and time';
+    $('reminderBtn').setAttribute('aria-label', $('reminderBtn').title);
+    $('fileMenuBtn').title = t('importOpen'); $('fileMenuBtn').setAttribute('aria-label', t('importOpen'));
+    $('openFolderMenuBtn').textContent = t('openVaultFolder');
+    renderWelcome();
     updateVaultUI();
     var viewKeys = { editor: 'editor', split: 'split', preview: 'render' };
     document.querySelectorAll('[data-view]').forEach(function (b) {
@@ -4841,7 +4838,7 @@
       else b.textContent = label;
     });
     // panou drept, căutare, temă: etichete noi
-    var rpLabels = { rpLabelCalendar: 'calendarTab', rpLabelOutline: 'structureTab', rpLabelLinks: 'linksTab', rpLabelTags: 'tags' };
+    var rpLabels = { rpLabelCalendar: 'calendarTab', rpLabelNote: 'noteTab' };
     Object.keys(rpLabels).forEach(function (id) {
       var le = $(id); if (!le) return;
       var txt = t(rpLabels[id]);
@@ -4853,8 +4850,6 @@
     var scb = $('searchClear'); if (scb) { scb.title = t('clearSearch'); scb.setAttribute('aria-label', t('clearSearch')); }
     var thb = $('themeBtn'); if (thb) { thb.title = t('themeTitle'); thb.setAttribute('aria-label', t('themeTitle')); }
     refreshFoldAllBtn();
-    $('langRo').classList.toggle('active', lang === 'ro');
-    $('langEn').classList.toggle('active', lang === 'en');
     renderFileList(searchEl.value || '');
     updatePreview();
     if (modalKind === 'agenda') { modalTitle.textContent = t('agendaTitle'); renderAgenda(); }
@@ -4876,8 +4871,119 @@
     applyLang();
     renderCalendar($('rightCal'), true);
   }
-  $('langRo').addEventListener('click', function () { setLang('ro'); });
-  $('langEn').addEventListener('click', function () { setLang('en'); });
+
+  /* ---------------- meniul Importă / Deschide ---------------- */
+  function setFileMenu(open) { $('fileMenu').hidden = !open; }
+  $('fileMenuBtn').addEventListener('click', function (ev) { ev.stopPropagation(); setFileMenu($('fileMenu').hidden); });
+  $('fileMenu').addEventListener('click', function (ev) { ev.stopPropagation(); if (ev.target.closest('button,label')) setTimeout(function () { setFileMenu(false); }, 0); });
+  $('fileMenu').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'LABEL') ev.target.click(); });
+  document.addEventListener('click', function () { setFileMenu(false); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('fileMenu').hidden) { setFileMenu(false); $('fileMenuBtn').focus(); } });
+  $('openFolderMenuBtn').addEventListener('click', function () { if (bridge()) openElectronVault(true); else openBrowserVault(); });
+
+  /* ---------------- mementouri pentru sarcini cu oră ---------------- */
+  var REMIND_KEY = 'orgvault.lastReminderCheck';
+  function askNotifyPermission() {
+    var N = window.Notification;
+    if (N && N.permission === 'default') { try { N.requestPermission(); } catch (e) { /* noop */ } }
+  }
+  $('reminderBtn').addEventListener('click', async function () {
+    var ro = lang === 'ro', name = active, caret = editor.selectionStart;
+    askNotifyPermission();
+    var d = new Date(Date.now() + 3600000);
+    var local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    var value = await showDialog({ title: ro ? 'Memento' : 'Reminder', label: ro ? 'Data și ora' : 'Date and time', value: local, type: 'datetime-local', input: true });
+    if (!value || name !== active) return;
+    var line = editor.value.slice(0, caret).split('\n').length - 1;
+    editor.value = Org.setScheduled(editor.value, line, new Date(value), ro ? 'Memento' : 'Reminder');
+    editor.dispatchEvent(new Event('input'));
+    showToast((ro ? 'Memento setat: ' : 'Reminder set: ') + value.replace('T', ' '), 'ok');
+  });
+  function notifyReminder(item, name, noteTitle) {
+    var ro = lang === 'ro';
+    var time = new Date(item.at).toLocaleString(ro ? 'ro-RO' : 'en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var title = (item.title || (ro ? 'Memento' : 'Reminder'));
+    var body = (item.kind === 'DEADLINE' ? (ro ? 'Termen: ' : 'Deadline: ') : (ro ? 'Programat: ' : 'Scheduled: ')) + time + ' · ' + noteTitle;
+    var go = function () {
+      if (bridge() && bridge().showWindow) bridge().showWindow(); else window.focus();
+      if (name && files[name]) openFile(name, item.line);
+    };
+    showToast('⏰ ' + title + ' — ' + body, 'ok', { actionLabel: ro ? 'Deschide' : 'Open', duration: 20000, onAction: go });
+    try {
+      if (window.Notification && window.Notification.permission === 'granted') {
+        var n = new window.Notification(title, { body: body, icon: 'electron/icon.png' });
+        n.onclick = go;
+      }
+    } catch (e) { /* notificările pot fi dezactivate */ }
+  }
+  function checkReminders() {
+    var now = Date.now(), since = 0;
+    try { since = Number(localStorage.getItem(REMIND_KEY)) || 0; } catch (e) { /* noop */ }
+    // Ratate cât aplicația era închisă: cel mult ultimele 12 ore.
+    since = since ? Math.max(since, now - 12 * 3600000) : now - 60000;
+    var seen = {};
+    function fire(text, name, noteTitle) {
+      Org.dueReminders(text, since, now).forEach(function (it) {
+        var key = it.title + '|' + it.at;
+        if (!seen[key]) { seen[key] = true; notifyReminder(it, name, noteTitle); }
+      });
+    }
+    Object.keys(files).forEach(function (name) { fire(name === active ? editor.value : files[name], name, displayName(name)); });
+    stickies.forEach(function (s) { fire(s.body, null, s.title || 'Sticky'); });
+    try { localStorage.setItem(REMIND_KEY, String(now)); } catch (e) { /* noop */ }
+  }
+  setInterval(checkReminders, 20000);
+
+  /* ---------------- ecran de bun venit (doar la prima pornire) ---------------- */
+  var firstRun = false;
+  try { firstRun = !raw && !localStorage.getItem('orgvault.vaultRoot'); } catch (e) { /* noop */ }
+  function renderWelcome() {
+    var ro = lang === 'ro';
+    $('welcomeText').textContent = ro ? 'Notițele tale, în fișiere text care rămân ale tale.' : 'Your notes, in plain text files that stay yours.';
+    $('welcomeOpen').textContent = ro ? 'Deschide un folder' : 'Open a folder';
+    $('welcomeCreate').textContent = ro ? 'Creează un vault nou' : 'Create a new vault';
+    $('welcomeExample').textContent = ro ? 'Vezi un exemplu' : 'View an example';
+    $('welcomeLang').textContent = ro ? 'English' : 'Română';
+  }
+  function setWelcome(show) {
+    $('welcome').hidden = !show;
+    $('shell').inert = show;
+    if (show) ($('welcomeOpen').hidden ? $('welcomeExample') : $('welcomeOpen')).focus();
+  }
+  function validVaultName(n) { return !!n && !/[\\/:*?"<>|]/.test(n) && !/^\.|[. ]$/.test(n); }
+  async function createVault() {
+    var ro = lang === 'ro';
+    var name = await promptText(ro ? 'Vault nou' : 'New vault', ro ? 'Numele folderului' : 'Folder name', 'OrgVault');
+    if (name === false || name == null) return false;
+    name = String(name).trim();
+    if (!validVaultName(name)) { showToast(ro ? 'Nume de folder nevalid.' : 'Invalid folder name.', 'err'); return false; }
+    try {
+      if (bridge()) {
+        var data = await bridge().createVault(name);
+        if (!data || !data.root) return false;
+        try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
+        applyFolderData(data, 'electron', data.root, false);
+        return true;
+      }
+      var parent = await window.showDirectoryPicker({ mode: 'readwrite' });
+      var handle = await parent.getDirectoryHandle(name, { create: true });
+      var arr = await scanBrowserDir(handle, '', []);
+      vaultHandle = handle;
+      applyFolderData({ files: arr }, 'browser', handle.name, false);
+      return true;
+    } catch (e) {
+      if (e && e.name !== 'AbortError') showToast(String(e && e.message || e).slice(0, 120), 'err');
+      return false;
+    }
+  }
+  $('welcomeOpen').addEventListener('click', async function () {
+    var ok = bridge() ? await openElectronVault(true) : await openBrowserVault();
+    if (ok) setWelcome(false);
+  });
+  $('welcomeCreate').addEventListener('click', async function () { if (await createVault()) setWelcome(false); });
+  $('welcomeExample').addEventListener('click', function () { setWelcome(false); });
+  $('welcomeLang').addEventListener('click', function () { setLang(lang === 'ro' ? 'en' : 'ro'); });
+  if (!bridge() && !window.showDirectoryPicker) { $('welcomeOpen').hidden = true; $('welcomeCreate').hidden = true; $('openFolderMenuBtn').hidden = true; }
 
   /* ---------------- Electron (aplicația .exe) ---------------- */
   if (window.orgvaultElectron) {
@@ -4941,6 +5047,8 @@
       } catch (e) { /* folder indisponibil: rămânem pe vaultul local */ }
     }
     if (!openedFolder) openFile(active);
+    if (firstRun) setWelcome(true);
+    checkReminders();
     // Sticky notes deschise la pornire
     stickies.filter(function (s) { return s.open; }).forEach(function (s) {
       if (bridge() && bridge().openSticky) {

@@ -26,3 +26,7 @@ Plain HTML/CSS/JS with no new dependencies. Desktop (Electron) and browser both 
 
 ## Left to the builder
 Layout, wording and styling details, following the existing design.
+
+## Added during the work (asked by the user)
+- Rearrange the panels as cleanly as possible, leaving the calendar as it is: grouped ribbon, no sidebar header or duplicate tabs, right panel reduced to "Note" and "Calendar".
+- Sticky notes render well on their own colour and get more professional editing functions.

@@ -24,6 +24,11 @@
       <button id="stickyCollapse" title="Restrânge / Collapse">—</button>
       <button id="stickyClose" title="Închide / Close">✕</button>
     </div>
+    <div id="stickyPalette" class="sticky-palette" role="group" hidden></div>
+    <div id="stickyRemind" class="sticky-palette" hidden>
+      <input id="stickyRemindAt" type="datetime-local">
+      <button id="stickyRemindOk" type="button" class="btn small">OK</button>
+    </div>
     <div class="sticky-body" id="stickyBodyBox">
       <textarea id="stickyEditor" spellcheck="false" placeholder="* notiță rapidă…"></textarea>
       <div class="sticky-preview" id="stickyPreviewWrap" hidden>
@@ -38,6 +43,7 @@
       </div>
       <div class="sticky-actions">
         <button id="stickyTaskBtn" class="btn small" title="Adaugă sarcină / Add task">＋☑</button>
+        <button id="stickyRemindBtn" class="btn small" type="button"></button>
         <button id="stickyLinkBtn" class="btn small" title="Leagă fișier existent / Link existing file">📂</button>
         <button id="stickyPromoteBtn" class="btn small" title="Salvează în vault / Save into vault">⬆</button>
         <button id="stickyInboxBtn" class="btn small" title="Trimite în Inbox.org / Send to Inbox.org">⇥</button>

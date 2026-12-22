@@ -6,10 +6,12 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   minimize: () => ipcRenderer.send('window:minimize'),
   toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
   close: () => ipcRenderer.send('window:close'),
+  showWindow: () => ipcRenderer.send('window:show'),
   exportPDF: (html, defaultName) => ipcRenderer.invoke('export:pdf', { html, defaultName }),
 
   // Vault pe folder real
   selectVault: () => ipcRenderer.invoke('vault:select'),
+  createVault: (name) => ipcRenderer.invoke('vault:create', { name }),
   openVault: (root) => ipcRenderer.invoke('vault:open', { root }),
   writeVaultFile: (relPath, content) => ipcRenderer.invoke('vault:write', { relPath, content }),
   writeBinary: (relPath, base64) => ipcRenderer.invoke('vault:write-binary', { relPath, base64 }),

@@ -43,6 +43,7 @@
     edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
     view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
     pin: '<path d="M9 4h6l-.8 5.2L17 12H7l2.8-2.8z"/><path d="M12 12v8"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     min: '<path d="M5 12h14"/>', max: '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
     task: '<rect x="3.5" y="5.5" width="13" height="13" rx="3"/><path d="m7 12 2.3 2.3L13.5 10M19 3.5v5M16.5 6h5"/>',
     link: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
@@ -61,6 +62,9 @@
   var inboxBtn = document.getElementById('stickyInboxBtn');
   var hintEl = document.getElementById('stickyHint');
   var COLORS = ['yellow', 'blue', 'green', 'pink', 'orange', 'purple', 'mint', 'dark'];
+  var COLOR_NAMES = { yellow: ['Galben', 'Yellow'], blue: ['Albastru', 'Blue'], green: ['Verde', 'Green'], pink: ['Roz', 'Pink'],
+    orange: ['Portocaliu', 'Orange'], purple: ['Mov', 'Purple'], mint: ['Mentă', 'Mint'], dark: ['Întunecat', 'Dark'] };
+  var paletteEl = document.getElementById('stickyPalette');
   var OPACITIES = [1, 0.88, 0.74, 0.6];
 
   var s = null;
@@ -169,9 +173,7 @@
     if (!hintEl) return;
     hintEl.textContent = msg;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () {
-      hintEl.textContent = L('Ctrl+E editare/randare · Ctrl+S salvează · Ctrl +/- zoom', 'Ctrl+E edit/render · Ctrl+S save · Ctrl +/- zoom');
-    }, 3200);
+    flashTimer = setTimeout(function () { hintEl.textContent = ''; }, 3200);
   }
   function togglePin() {
     s.alwaysOnTop = !s.alwaysOnTop;
@@ -187,6 +189,19 @@
     applyColor();
     persist(false);
   }
+  function pickColor(c) {
+    s.color = c;
+    applyColor();
+    paletteEl.hidden = true;
+    persist(false);
+  }
+  COLORS.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-color', c);
+    b.title = L(COLOR_NAMES[c][0], COLOR_NAMES[c][1]); b.setAttribute('aria-label', b.title);
+    b.addEventListener('click', function () { pickColor(c); });
+    paletteEl.appendChild(b);
+  });
   function cycleOpacity() {
     var cur = typeof s.opacity === 'number' ? s.opacity : 1;
     var idx = OPACITIES.indexOf(cur);
@@ -281,11 +296,11 @@
     titleInp.placeholder = 'Sticky';
     editor.placeholder = L('* notiță rapidă…', '* quick note…');
     saveBtn.textContent = L('Salvează în fișier…', 'Save to file…');
-    hintEl.textContent = L('Ctrl+E editare/randare · Ctrl+S salvează · Ctrl +/- zoom', 'Ctrl+E edit/render · Ctrl+S save · Ctrl +/- zoom');
-    colorBtn.title = L('Culoare (click dreapta: înapoi)', 'Colour (right-click: previous)');
+    hintEl.textContent = '';
+    colorBtn.title = L('Culoare', 'Colour');
     opacityBtn.title = L('Opacitate (ciclu)', 'Opacity (cycle)');
     applyLock();
-    modeBtn.title = L('Editează / Randare (Ctrl+E)', 'Edit / Render (Ctrl+E)');
+    modeBtn.title = L('Editează / Randare (Ctrl+E) · Ctrl+Enter bifează · Ctrl+B/I format', 'Edit / Render (Ctrl+E) · Ctrl+Enter ticks · Ctrl+B/I format');
     pinBtn.title = L('Fixează deasupra', 'Keep on top');
     collapseBtn.title = L('Restrânge / extinde', 'Collapse / expand');
     closeBtn.title = L('Închide', 'Close');
@@ -296,6 +311,68 @@
     applyFileLabel(false);
   }
 
+  // setRangeText + eveniment input: aceeași cale de salvare ca la tastare.
+  function replaceRange(text, from, to, caret) {
+    editor.setRangeText(text, from, to, 'end');
+    if (caret != null) editor.setSelectionRange(caret, caret);
+    editor.dispatchEvent(new Event('input'));
+  }
+  function currentLine() {
+    var v = editor.value, from = v.lastIndexOf('\n', editor.selectionStart - 1) + 1, to = v.indexOf('\n', from);
+    if (to === -1) to = v.length;
+    return { from: from, to: to, text: v.slice(from, to) };
+  }
+  function toggleTaskLine() {
+    var line = currentLine(), pos = editor.selectionStart;
+    var box = /^(\s*[-+] )\[( |x|X|-)\]/.exec(line.text);
+    if (!box) return;
+    replaceRange(box[2].toLowerCase() === 'x' ? ' ' : 'X', line.from + box[1].length + 1, line.from + box[1].length + 2, pos);
+  }
+  // Enter într-o listă continuă lista; pe un element gol o încheie.
+  function continueList() {
+    var line = currentLine(), a = editor.selectionStart;
+    var m = /^(\s*)([-+]|\d+[.)]) (\[[ xX-]\] )?/.exec(line.text);
+    if (!m || a !== editor.selectionEnd || a < line.from + m[0].length) return false;
+    if (line.text.length === m[0].length) { replaceRange('', line.from, line.to); return true; }
+    var n = parseInt(m[2], 10), marker = isNaN(n) ? m[2] : (n + 1) + m[2].slice(-1);
+    replaceRange('\n' + m[1] + marker + ' ' + (m[3] ? '[ ] ' : ''), a, a);
+    return true;
+  }
+  function wrapSelection(mark) {
+    var a = editor.selectionStart, b = editor.selectionEnd;
+    replaceRange(mark + editor.value.slice(a, b) + mark, a, b, a === b ? a + 1 : null);
+  }
+  editor.addEventListener('keydown', function (ev) {
+    if (s.locked || ev.isComposing) return;
+    var mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+    if (k === 'enter' && mod) { ev.preventDefault(); toggleTaskLine(); }
+    else if (k === 'enter' && !ev.shiftKey && !ev.altKey) { if (continueList()) ev.preventDefault(); }
+    else if (mod && (k === 'b' || k === 'i')) { ev.preventDefault(); wrapSelection(k === 'b' ? '*' : '/'); }
+  });
+  document.addEventListener('click', function (ev) {
+    if (!paletteEl.hidden && !paletteEl.contains(ev.target) && !colorBtn.contains(ev.target)) paletteEl.hidden = true;
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') paletteEl.hidden = true; });
+
+  var remindBtn = document.getElementById('stickyRemindBtn');
+  var remindBox = document.getElementById('stickyRemind');
+  var remindAt = document.getElementById('stickyRemindAt');
+  ico(remindBtn, 'clock');
+  remindBtn.title = L('Memento: dată și oră', 'Reminder: date and time');
+  remindAt.setAttribute('aria-label', remindBtn.title);
+  remindBtn.addEventListener('click', function () {
+    if (s.locked) { flash(L('Notița este blocată (doar citire).', 'The note is locked (read-only).')); return; }
+    remindBox.hidden = !remindBox.hidden;
+  });
+  document.getElementById('stickyRemindOk').addEventListener('click', function () {
+    if (!remindAt.value || s.locked) return;
+    var line = editor.value.slice(0, editor.selectionStart).split('\n').length - 1;
+    editor.value = Org.setScheduled(editor.value, line, new Date(remindAt.value), L('Memento', 'Reminder'));
+    editor.dispatchEvent(new Event('input'));
+    remindBox.hidden = true;
+    flash(L('Memento setat.', 'Reminder set.'));
+  });
+
   titleInp.addEventListener('input', schedule);
   editor.addEventListener('input', function () {
     if (s.mode === 'render') refreshPreview();
@@ -304,7 +381,7 @@
     schedule();
   });
   modeBtn.addEventListener('click', toggleMode);
-  colorBtn.addEventListener('click', function () { cycleColor(false); });
+  colorBtn.addEventListener('click', function () { paletteEl.hidden = !paletteEl.hidden; });
   colorBtn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); cycleColor(true); });
   opacityBtn.addEventListener('click', cycleOpacity);
   lockBtn.addEventListener('click', toggleLock);

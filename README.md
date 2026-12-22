@@ -53,6 +53,7 @@ Everything stays text. Every change — ticking a task, moving a Kanban card, re
 - **Vault folder** on disk, with a file tree, drag-and-drop moves and right-click menus (rename, duplicate, delete, new note/folder).
 - **Kanban board** for the current note or the whole vault — drag a card to change its TODO state.
 - **Calendar** in the side panel and a full month view, with daily notes, dated notes and scheduled tasks.
+- **Reminders** — the clock button sets `SCHEDULED: <date time>`; OrgVault notifies you at that moment while it is running (also from the tray).
 - **Agenda** for the next 14 days with overdue items and repeaters (`+1w`, `++1m`, `.+1d`).
 - **Dataview-style queries** in `#+BEGIN_DATAVIEW` blocks (`TABLE`, `LIST`, `TASK`, `FROM`, `WHERE`, `SORT`, `LIMIT`).
 - **Search** with filters — `tag:work`, `todo:next`, `path:Projects`, `"exact phrase"`.
@@ -102,6 +103,7 @@ Everything stays text. Every change — ticking a task, moving a Kanban card, re
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Next / previous table cell (realigns the table) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> | Quick capture (global) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | New sticky note (global) |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd> | Sticky note: tick task / bold / italic |
 
 ## Dataview example
 
@@ -123,6 +125,7 @@ Requirements: [Node.js](https://nodejs.org) 20+ on Windows.
 npm install
 npm start                 # run the app without packaging
 npm test                  # all Node unit tests (org + md + replace)
+npm run test:ui           # interface tests in a headless browser
 npm run test:e2e          # Electron smoke tests (Playwright, isolated profile)
 npm run build:all         # dist/OrgVault-Setup-<version>.exe + dist/OrgVault-Portable.exe
 ```

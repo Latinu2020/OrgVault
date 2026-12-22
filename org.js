@@ -296,6 +296,49 @@
     return out;
   }
 
+  /* ---------------- mementouri (sarcini cu oră) ---------------- */
+  function timeOf(ts) {
+    var m = /(?:^|\s)(\d{1,2}):(\d{2})(?=$|[\s>\]-])/.exec(ts || '');
+    return m ? [+m[1], +m[2]] : null;
+  }
+  // Aparițiile cu oră din intervalul (sinceMs, untilMs], pentru titluri neterminate.
+  function dueReminders(text, sinceMs, untilMs) {
+    var out = [], a = new Date(sinceMs), b = new Date(untilMs);
+    var from = isoOf(a.getFullYear(), a.getMonth() + 1, a.getDate()), to = isoOf(b.getFullYear(), b.getMonth() + 1, b.getDate());
+    parseAgendaItems(text).forEach(function (it) {
+      if (it.keyword && DONE_KEYWORDS.indexOf(it.keyword) !== -1) return;
+      [['SCHEDULED', it.scheduled], ['DEADLINE', it.deadline]].forEach(function (pair) {
+        var hm = timeOf(pair[1]);
+        if (!hm) return;
+        expandRepeats(pair[1], from, to).forEach(function (iso) {
+          var p = iso.split('-'), at = new Date(+p[0], p[1] - 1, +p[2], hm[0], hm[1]).getTime();
+          if (at > sinceMs && at <= untilMs) out.push({ title: it.title, line: it.line, kind: pair[0], at: at });
+        });
+      });
+    });
+    return out;
+  }
+  // Pune SCHEDULED: sub titlul de la (sau de deasupra) liniei date; fără titlu, creează unul.
+  function setScheduled(text, lineIndex, date, fallbackTitle) {
+    var lines = String(text || '').split('\n');
+    var iso = isoOf(date.getFullYear(), date.getMonth() + 1, date.getDate());
+    var stamp = iso + ' ' + dowOf([date.getFullYear(), date.getMonth() + 1, date.getDate()]) + ' ' + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    var h = Math.min(lineIndex, lines.length - 1);
+    while (h >= 0 && !/^\*+\s/.test(lines[h])) h--;
+    if (h < 0) {
+      var head = '* TODO ' + (fallbackTitle || 'Memento') + '\nSCHEDULED: <' + stamp + '>\n';
+      return text ? String(text).replace(/\n*$/, '\n') + head : head;
+    }
+    var next = lines[h + 1] || '';
+    if (/^\s*(SCHEDULED|DEADLINE|CLOSED):/.test(next)) {
+      var re = /SCHEDULED:\s*<([^>]*)>/, old = re.exec(next);
+      var rep = old && /(\+\+|\.\+|\+)\d+[dwmy]/.exec(old[1]);
+      var item = 'SCHEDULED: <' + stamp + (rep ? ' ' + rep[0] : '') + '>';
+      lines[h + 1] = old ? next.replace(re, item) : next + ' ' + item;
+    } else lines.splice(h + 1, 0, 'SCHEDULED: <' + stamp + '>');
+    return lines.join('\n');
+  }
+
   /* ---------------- blocuri ---------------- */
   function isSpecial(line) {
     return /^(\*+\s|\s*(?:[-+*]|\d+[.)])\s|\||#\+|:[\w-]+:\s*$|SCHEDULED:|DEADLINE:|-{5,}\s*$|\s*:(?:\s|$)|\s*\\begin\{)/.test(line);
@@ -580,6 +623,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
+    dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),
     parseHeadline: parseHeadline,

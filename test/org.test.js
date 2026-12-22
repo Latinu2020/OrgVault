@@ -211,4 +211,28 @@ check('Dataview: TABLE/TASK/LIST, FROM, WHERE, SORT', () => {
   assert.match(Org.render('#+BEGIN_DATAVIEW\nLIST\n#+END_DATAVIEW\n', { dataview: () => '<b>ok</b>' }), /org-dataview"[^>]*><b>ok/);
 });
 
+const at = (h, mi, d = 22) => new Date(2026, 11, d, h, mi).getTime();
+
+check('mementouri: doar sarcini cu oră, nefăcute, în fereastra cerută', () => {
+  const src = '* TODO Sună\nSCHEDULED: <2026-12-22 Tue 14:30>\n* DONE Gata\nSCHEDULED: <2026-12-22 Tue 14:30>\n' +
+    '* TODO Fără oră\nDEADLINE: <2026-12-22 Tue>\n* Raport\nDEADLINE: <2026-12-22 Tue 9:05-10:00>\n';
+  const r = Org.dueReminders(src, at(8, 0), at(15, 0));
+  assert.deepStrictEqual(r.map((x) => [x.title, x.kind, x.at]), [['Sună', 'SCHEDULED', at(14, 30)], ['Raport', 'DEADLINE', at(9, 5)]]);
+  assert.strictEqual(Org.dueReminders(src, at(14, 30), at(15, 0)).length, 0);
+  assert.strictEqual(Org.dueReminders(src, at(8, 0), at(9, 0)).length, 0);
+});
+
+check('mementouri: repetările sună la fiecare apariție', () => {
+  const src = '* TODO Pastile\nSCHEDULED: <2026-12-01 Tue 08:00 +1d>\n';
+  assert.deepStrictEqual(Org.dueReminders(src, at(7, 0), at(9, 0)).map((x) => x.at), [at(8, 0)]);
+});
+
+check('mementouri: setScheduled adaugă sau înlocuiește sub titlul curent', () => {
+  const when = new Date(2026, 11, 22, 14, 30);
+  assert.strictEqual(Org.setScheduled('* TODO A\ntext\n', 1, when), '* TODO A\nSCHEDULED: <2026-12-22 Tue 14:30>\ntext\n');
+  assert.strictEqual(Org.setScheduled('* A\nDEADLINE: <2026-12-30 Wed> SCHEDULED: <2026-12-01 Tue 08:00 +1d>\n', 0, when),
+    '* A\nDEADLINE: <2026-12-30 Wed> SCHEDULED: <2026-12-22 Tue 14:30 +1d>\n');
+  assert.strictEqual(Org.setScheduled('', 0, when, 'Memento'), '* TODO Memento\nSCHEDULED: <2026-12-22 Tue 14:30>\n');
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

@@ -1,6 +1,13 @@
 #+TITLE: OrgVault — istoric versiuni / changelog
 #+AUTHOR: OrgVault
 
+* Nelansat / Unreleased
+- Mementouri pentru sarcini cu oră: buton cu ceas și notificare / Reminders for tasks with a time.
+- Ecran de bun venit la prima pornire / Welcome screen on first launch.
+- Panouri rearanjate: un singur buton per acțiune, filele „Notă” și „Calendar” / Cleaner panels: one button per action, Note and Calendar tabs.
+- Sticky notes: randare lizibilă pe culoare, paletă de culori, liste continuate cu Enter, Ctrl+Enter / B / I.
+- Texte corectate și fereastra „Despre” într-o singură limbă / Corrected text, single-language About.
+
 * RO — Ce este OrgVault?
 OrgVault este o aplicație de notițe *similară cu Obsidian*, dar în loc de
 Markdown folosește =Org Mode= (.org), cu randare în stil ~org-modern~:

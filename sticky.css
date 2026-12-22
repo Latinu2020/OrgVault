@@ -60,3 +60,23 @@ body[data-color]:not([data-color="dark"]) ::-webkit-scrollbar-thumb { background
 .sticky-head button, .sticky-actions .btn { display: inline-grid; place-items: center; }
 .sticky-head button svg, .sticky-actions .btn svg { width: 15px; height: 15px; display: block; }
 body[data-color] .sticky-preview .org-preview { background: transparent !important; }
+
+/* ---- hârtie curată: text lizibil pe orice culoare ---- */
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(strong,b,em,i,u,h1,h2,h3,h4,dt,dd,.org-table td,.org-priority) { color: var(--st) !important; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-priority { color: var(--sa) !important; }
+body[data-color]:not([data-color="dark"]) .sticky-preview :is(.org-todo,.org-planning-label) { background: rgba(255,255,255,.55); border: 1px solid var(--sl); color: var(--sa) !important; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-todo.done { color: var(--st) !important; opacity: .65; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-tag { border: 0; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-task.done span,
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-task.done span * { color: var(--st) !important; opacity: .55; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-task.done span * { opacity: 1; }
+body[data-color]:not([data-color="dark"]) .sticky-preview .org-checkbox:checked { background-color: var(--sa); border-color: var(--sa); }
+.sticky-hint:empty { display: none; }
+.sticky-palette { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--sh); border-bottom: 1px solid var(--sl); }
+.sticky-palette[hidden] { display: none; }
+.sticky-palette button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid rgba(0,0,0,.25); cursor: pointer; }
+.sticky-palette button[data-color="yellow"] { background: #fff3a8; } .sticky-palette button[data-color="blue"] { background: #cfe8ff; }
+.sticky-palette button[data-color="green"] { background: #d6f5cf; } .sticky-palette button[data-color="pink"] { background: #ffd9e6; }
+.sticky-palette button[data-color="orange"] { background: #ffe3c2; } .sticky-palette button[data-color="purple"] { background: #e9dcff; }
+.sticky-palette button[data-color="mint"] { background: #d2f4ee; } .sticky-palette button[data-color="dark"] { background: #222; }
+.sticky-palette input { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--sl); border-radius: 6px; background: transparent; color: var(--st); }

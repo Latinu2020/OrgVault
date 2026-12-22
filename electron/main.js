@@ -42,7 +42,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      backgroundThrottling: false
     }
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
@@ -104,6 +105,7 @@ function sendToMain(channel, payload) {
 }
 
 /* ---------------- controale de fereastră ---------------- */
+ipcMain.on('window:show', () => showMain());
 ipcMain.on('window:minimize', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.minimize();
@@ -191,6 +193,22 @@ ipcMain.handle('vault:select', async (event) => {
   });
   if (result.canceled || !result.filePaths.length) return null;
   await setVaultRoot(result.filePaths[0]);
+  return scanVault(vaultRoot);
+});
+
+// Vault nou: un subfolder cu numele ales; un folder existent doar se deschide.
+ipcMain.handle('vault:create', async (event, payload) => {
+  const name = String((payload && payload.name) || '').trim();
+  if (!name || /[\\/:*?"<>|]/.test(name) || /^\.|[. ]$/.test(name)) throw new Error('Nume de folder nevalid / Invalid folder name');
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(parent, {
+    title: 'Unde creez vaultul? / Where should the vault go?',
+    properties: ['openDirectory', 'createDirectory']
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  const root = path.join(result.filePaths[0], name);
+  await fs.promises.mkdir(root, { recursive: true });
+  await setVaultRoot(root);
   return scanVault(vaultRoot);
 });
 
@@ -510,7 +528,7 @@ function checkStickyDeadline(data) {
     if (!Notification.isSupported()) return;
     const text = String(data.body || '');
     const m = /(?:DEADLINE|SCHEDULED):\s*<(\d{4})-(\d{2})-(\d{2})/.exec(text);
-    if (!m) return;
+    if (!m || /^[^>]*\d{1,2}:\d{2}/.test(text.slice(m.index + m[0].length))) return;
     const when = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
     const now = Date.now();
     if (when < now - 86400000 || when > now + 86400000) return;
@@ -787,6 +805,7 @@ ipcMain.handle('export:pdf', async (event, payload) => {
 });
 
 app.whenReady().then(() => {
+  app.setAppUserModelId('app.orgvault.desktop'); // necesar pentru notificări Windows
   Menu.setApplicationMenu(null);
   createWindow();
   createTray();
