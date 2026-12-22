@@ -130,6 +130,7 @@ async function waitUntil(fn, message, timeout = 10000) {
     const initialColor = await stickyPage.evaluate(() => document.body.getAttribute('data-color'));
     assert.strictEqual(initialColor, 'yellow');
     await stickyPage.click('#stickyColor');
+    await stickyPage.click('#stickyPalette [data-color="blue"]');
     assert.strictEqual(await stickyPage.evaluate(() => document.body.getAttribute('data-color')), 'blue');
     await stickyPage.click('#stickyLock');
     assert.strictEqual(await stickyPage.evaluate(() => document.getElementById('stickyEditor').readOnly), true);

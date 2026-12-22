@@ -40,12 +40,20 @@
         <button class="ribbon-btn" id="ribbonPalette" title="Schimbare rapidă notă / Quick switcher (Ctrl+O)">
           <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6"/><path d="M12 18h8"/></svg>
         </button>
+        <span class="ribbon-div"></span>
+        <button class="ribbon-btn" id="ribbonDaily" title="Jurnal zilnic / Daily note + calendar">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        </button>
+        <button class="ribbon-btn" id="ribbonKanban" title="Kanban — sarcini pe coloane / tasks by column">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/></svg>
+        </button>
         <button class="ribbon-btn" id="ribbonAgenda" title="Agendă / Agenda">
           <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L6.8 5.8"/><path d="m3.5 12 1.5 1.5L6.8 11.8"/><path d="m3.5 18 1.5 1.5L6.8 17.8"/></svg>
         </button>
         <button class="ribbon-btn" id="ribbonGraph" title="Graf / Graph">
           <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="9" r="2.6"/><circle cx="9" cy="18" r="2.6"/><path d="M8.3 7.2 15.5 8.5M7.2 8.5l1 7M16.4 11.3l-5.2 5"/></svg>
         </button>
+        <span class="ribbon-div"></span>
         <button class="ribbon-btn" id="ribbonSticky" title="Sticky notes pe ecran / On-screen sticky notes">
           <svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v16l-5-4H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 16h5M8 8h8M8 12h5"/></svg>
         </button>
@@ -56,50 +64,20 @@
         <button class="ribbon-btn" id="ribbonCapture" title="Captură rapidă / Quick capture (Ctrl+Alt+N)">
           <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
         </button>
-        <button class="ribbon-btn" id="ribbonDaily" title="Jurnal zilnic / Daily note + calendar">
-          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-        </button>
-        <button class="ribbon-btn" id="ribbonKanban" title="Kanban — sarcini pe coloane / tasks by column">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/></svg>
-        </button>
-        <span class="ribbon-div"></span>
-        <button class="ribbon-btn" id="ribbonExportHtml" title="Export HTML">
-          <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
-        </button>
-        <button class="ribbon-btn" id="ribbonExportPdf" title="Export PDF">
-          <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 17v-5h2.2a1.8 1.8 0 0 1 0 3.6H9.5"/></svg>
-        </button>
         <div class="ribbon-bottom">
+            <button id="themeBtn" class="ribbon-btn" type="button" title="Temă / Theme" aria-label="Theme" aria-haspopup="true" aria-expanded="false" aria-controls="themePop">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a2.4 2.4 0 0 0 0-4.8h-.6a2 2 0 0 1 0-4h3.7A4.5 4.5 0 0 0 21 7.7 4.5 4.5 0 0 0 16.5 3H12Z"/><circle cx="7.6" cy="10.4" r="1"/><circle cx="10.6" cy="7" r="1"/><circle cx="14.8" cy="6.8" r="1"/></svg>
+            </button>
           <button class="ribbon-btn ribbon-lang" id="ribbonLang" title="RO / EN">RO</button>
-          <button class="ribbon-btn" id="ribbonHelp" title="Comenzi rapide (F1) / Keyboard shortcuts" aria-label="Keyboard shortcuts">
-            <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>
-          </button>
           <button class="ribbon-btn" id="ribbonSettings" title="Setări / Settings" aria-label="Settings">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
           </button>
           <button class="ribbon-btn" id="ribbonAbout" title="Despre / About OrgVault" aria-label="About OrgVault">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
           </button>
         </div>
       </nav>
 
-      <!-- Sidebar stânga: vault / explorator -->
-      <aside id="sidebar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true"><img src="electron/icon.svg" alt=""></div>
-          <div class="brand-text">
-            <div class="brand-name">OrgVault</div>
-            <div class="brand-sub" id="brandSub">Org Mode · org-modern</div>
-          </div>
-          <div class="brand-tools">
-            <button id="themeBtn" class="brand-icon-btn" type="button" title="Temă / Theme" aria-label="Theme" aria-haspopup="true" aria-expanded="false" aria-controls="themePop">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a2.4 2.4 0 0 0 0-4.8h-.6a2 2 0 0 1 0-4h3.7A4.5 4.5 0 0 0 21 7.7 4.5 4.5 0 0 0 16.5 3H12Z"/><circle cx="7.6" cy="10.4" r="1"/><circle cx="10.6" cy="7" r="1"/><circle cx="14.8" cy="6.8" r="1"/></svg>
-            </button>
-            <div class="lang-switch" role="group" aria-label="Language / Limbă">
-              <button id="langRo" class="active" title="Română">RO</button>
-              <button id="langEn" title="English">EN</button>
-            </div>
-          </div>
           <div id="themePop" class="theme-pop" role="dialog" aria-labelledby="themeLabel" hidden>
             <div class="theme-pop-head"><span id="themeLabel">Temă</span></div>
             <div class="theme-list" role="radiogroup" aria-labelledby="themeLabel">
@@ -111,13 +89,8 @@
               <button type="button" class="theme-opt" data-theme-opt="midnight" role="radio" aria-checked="false"><span class="theme-swatch sw-midnight"></span><span class="theme-opt-name">Midnight</span><span class="theme-check">✓</span></button>
             </div>
           </div>
-        </div>
-
-        <div class="side-view-tabs" role="group" aria-label="Explorer / Source Control">
-          <button id="viewExplorerBtn" class="active" type="button"><span id="viewExplorerLabel">Explorator</span></button>
-          <button id="viewScmBtn" type="button">⑂ Source Control <span id="scmBadge2" class="badge" hidden>0</span></button>
-        </div>
-
+      <!-- Sidebar stânga: vault / explorator -->
+      <aside id="sidebar">
         <div id="explorerView">
         <div class="search-box">
           <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
@@ -126,11 +99,7 @@
         </div>
         <div id="searchResults" class="search-results" hidden></div>
 
-        <div class="side-actions">
-          <button id="newNoteBtn" class="btn primary" title="Notă nouă">Notă nouă</button>
-          <button id="agendaBtn" class="btn" title="Agendă TODO">Agendă</button>
-          <button id="graphBtn" class="btn" title="Graf de linkuri">Graf</button>
-        </div>
+        <button id="newNoteBtn" class="btn primary">Notă nouă</button>
 
         <div class="side-heading-row">
           <div class="side-heading" id="explorerHeading">EXPLORATOR — VAULT</div>
@@ -138,18 +107,22 @@
           <button id="foldAllBtn" class="side-mini-btn" type="button" title="Pliază folderele / Collapse folders" aria-label="Collapse folders" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-4 5 4"/><path d="m7 15 5 4 5-4"/></svg>
           </button>
+          <div class="menu-wrap">
+            <button id="fileMenuBtn" class="side-mini-btn" type="button" title="Importă / Deschide" aria-label="Importă / Deschide" aria-haspopup="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+            </button>
+            <div id="fileMenu" class="note-menu" hidden>
+              <button id="openFolderMenuBtn" type="button">Deschide folder vault</button>
+              <label id="importOrgLabel" for="importFiles" tabindex="0">Importă .org / .md</label>
+              <label id="openFolderLabel" for="importFolder" tabindex="0">Importă folder</label>
+              <p class="hint" id="hintText"></p>
+            </div>
+          </div>
         </div>
         <nav id="fileList" aria-label="Fișiere Org"></nav>
 
-        <div class="side-heading" id="filesHeading">FIȘIERE</div>
-        <div class="file-actions">
-          <label class="btn small" id="importOrgLabel" for="importFiles">Importă .org / .md</label>
-          <input id="importFiles" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" multiple hidden>
-          <label class="btn small" id="openFolderLabel" for="importFolder">Deschide folder</label>
-          <input id="importFolder" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" webkitdirectory multiple hidden>
-          <button id="downloadBtn" class="btn small" title="Descarcă nota curentă ca .org">Descarcă nota</button>
-        </div>
-        <p class="hint" id="hintText">Totul se salvează local, în browser. Fișierele `.org` pot fi descărcate sau importate oricând.</p>
+        <input id="importFiles" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" multiple hidden>
+        <input id="importFolder" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" webkitdirectory multiple hidden>
         </div><!-- /explorerView -->
 
         <div id="scmView" hidden>
@@ -176,7 +149,6 @@
       <main id="main" class="view-preview">
         <div id="tabbar">
           <div id="tabs" role="tablist"></div>
-          <button id="newTabBtn" class="tab-plus" title="Notă nouă / New note">＋</button>
           <span class="tabbar-spacer"></span>
           <button id="rightToggleBtn" class="view-switch" title="Panou lateral / Side panel (Structură, linkuri)">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
@@ -246,6 +218,7 @@
               <button data-fmt="quote" title="Citat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18v-5.5A5.5 5.5 0 0 1 10.5 7M13.5 18v-5.5A5.5 5.5 0 0 1 19 7"/></svg></button>
               <i></i>
               <button data-fmt="link" title="Link către notiță [[…]]"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+              <button id="reminderBtn" type="button" title="Memento"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
               <button data-fmt="table" title="Tabel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M3.5 15h17M10 4v16"/></svg></button>
               <button data-fmt="src" title="Bloc de cod"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4C6.5 4 7 7 7 8.5S6 11.5 4 12c2 .5 3 1 3 3.5S6.5 20 9 20M15 4c2.5 0 2 3 2 4.5s1 3 3 3.5c-2 .5-3 1-3 3.5S17.5 20 15 20"/></svg></button>
             </div>
@@ -261,7 +234,6 @@
             <span id="stats">—</span>
             <span id="cursorPos" class="status-pos" aria-live="off"></span>
           </span>
-          <span class="footer-right" id="footerRight">OrgVault · fișiere .org · randare org-modern</span>
         </footer>
       </main>
 
@@ -269,21 +241,13 @@
       <aside id="rightbar" aria-label="Panou lateral">
         <div class="rp-head">
           <div class="rp-tabs" role="tablist" aria-label="Panou lateral / Side panel">
+            <button type="button" class="rp-tab active" role="tab" id="rpTabNote" data-rtab="note" aria-selected="true" aria-controls="rpPaneNote" title="Notă">
+              <span class="rp-tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+              <span class="rp-tab-label" id="rpLabelNote">Notă</span>
+            </button>
             <button type="button" class="rp-tab" role="tab" id="rpTabCalendar" data-rtab="calendar" aria-selected="false" aria-controls="rpPaneCalendar" title="Calendar">
               <span class="rp-tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="rp-count" id="rtabCalCount" hidden>0</span></span>
               <span class="rp-tab-label" id="rpLabelCalendar">Calendar</span>
-            </button>
-            <button type="button" class="rp-tab active" role="tab" id="rpTabOutline" data-rtab="outline" aria-selected="true" aria-controls="rpPaneOutline" title="Structură">
-              <span class="rp-tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.2" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r=".9" fill="currentColor" stroke="none"/></svg><span class="rp-count" id="rtabOutlineCount" hidden>0</span></span>
-              <span class="rp-tab-label" id="rpLabelOutline">Structură</span>
-            </button>
-            <button type="button" class="rp-tab" role="tab" id="rpTabLinks" data-rtab="links" aria-selected="false" aria-controls="rpPaneLinks" title="Legături">
-              <span class="rp-tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M14 10.5a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2"/></svg><span class="rp-count" id="rtabLinksCount" hidden>0</span></span>
-              <span class="rp-tab-label" id="rpLabelLinks">Legături</span>
-            </button>
-            <button type="button" class="rp-tab" role="tab" id="rpTabTags" data-rtab="tags" aria-selected="false" aria-controls="rpPaneTags" title="Etichete">
-              <span class="rp-tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.5 13 21l-9-9V4h8l8.5 8.5a.7.7 0 0 1 0 1Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg><span class="rp-count" id="rtabTagsCount" hidden>0</span></span>
-              <span class="rp-tab-label" id="rpLabelTags">Etichete</span>
             </button>
           </div>
         </div>
@@ -291,7 +255,7 @@
           <div class="rp-pane" id="rpPaneCalendar" data-rpane="calendar" role="tabpanel" aria-labelledby="rpTabCalendar" hidden>
             <section id="rightCal" class="cal-compact"></section>
           </div>
-          <div class="rp-pane" id="rpPaneOutline" data-rpane="outline" role="tabpanel" aria-labelledby="rpTabOutline">
+          <div class="rp-pane" id="rpPaneNote" data-rpane="note" role="tabpanel" aria-labelledby="rpTabNote">
             <section class="rp-section" data-section="outline">
               <button type="button" class="rp-section-head" aria-expanded="true" aria-controls="outlineBody">
                 <svg class="rp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -302,8 +266,6 @@
                 <nav id="outline" class="outline" aria-label="Structură"></nav>
               </div>
             </section>
-          </div>
-          <div class="rp-pane" id="rpPaneLinks" data-rpane="links" role="tabpanel" aria-labelledby="rpTabLinks" hidden>
             <section class="rp-section" data-section="backlinks">
               <button type="button" class="rp-section-head" aria-expanded="true" aria-controls="backlinksBody">
                 <svg class="rp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -324,8 +286,6 @@
                 <div id="outgoing" class="mini-list"></div>
               </div>
             </section>
-          </div>
-          <div class="rp-pane" id="rpPaneTags" data-rpane="tags" role="tabpanel" aria-labelledby="rpTabTags" hidden>
             <section class="rp-section" data-section="tags">
               <button type="button" class="rp-section-head" aria-expanded="true" aria-controls="tagsBody">
                 <svg class="rp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -350,6 +310,19 @@
         <button id="modalClose" class="btn small" aria-label="Close">Închide</button>
       </header>
       <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Prima pornire -->
+  <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" hidden>
+    <div class="welcome-box">
+      <img src="electron/icon.svg" alt="" width="64" height="64">
+      <h1 id="welcomeTitle">OrgVault</h1>
+      <p id="welcomeText"></p>
+      <button id="welcomeOpen" class="btn primary" type="button"></button>
+      <button id="welcomeCreate" class="btn" type="button"></button>
+      <button id="welcomeExample" class="btn" type="button"></button>
+      <button id="welcomeLang" class="welcome-lang" type="button"></button>
     </div>
   </div>
 
