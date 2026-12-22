@@ -145,8 +145,8 @@ async function waitUntil(fn, message, timeout = 10000) {
     await sleep(600);
     await stickyPage.click('#stickyPromoteBtn');
     const promoted = path.join(vaultDir, 'Stickies', 'E2E Sticky.org');
-    await waitUntil(() => fs.existsSync(promoted), 'sticky promoted to vault file');
-    assert(fs.readFileSync(promoted, 'utf8').includes('E2E Sticky'));
+    // fișierul apare pe disc înainte să fie scris complet: așteptăm conținutul
+    await waitUntil(() => fs.readFileSync(promoted, 'utf8').includes('E2E Sticky'), 'sticky promoted to vault file');
     await waitUntil(() => findFile('E2E Sticky').count(), 'promoted sticky appears in the main vault tree');
     check('Sticky progress and promote-to-vault work');
 
