@@ -186,6 +186,7 @@
                 <button id="menuEditBtn" type="button">Editează</button>
                 <button id="menuSplitBtn" type="button">Împărțit</button>
                 <button id="menuLiveBtn" type="button">Live Preview</button>
+                <button id="menuArchiveBtn" type="button">Arhivează sarcinile terminate</button>
                 <button id="menuHistoryBtn" type="button">Istoric versiuni</button>
                 <button id="menuRenameBtn" type="button">Redenumește</button>
                 <button id="menuDeleteBtn" type="button" class="danger-item">Șterge</button>
@@ -232,6 +233,7 @@
           <span class="footer-left">
             <button id="gitStatusBar" class="gitbar" title="Git / GitHub">⑂ —</button>
             <span id="stats">—</span>
+            <span id="syncStatus" aria-live="polite"></span>
             <span id="cursorPos" class="status-pos" aria-live="off"></span>
           </span>
         </footer>
@@ -341,6 +343,8 @@
       </div>
     </div>
   </div>
+
+  <datalist id="noteNames"></datalist>
 
   <!-- Notificări (toast) -->
   <div id="toasts" role="region" aria-live="polite" aria-label="Notifications"></div>

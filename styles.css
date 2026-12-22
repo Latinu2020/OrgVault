@@ -1211,3 +1211,7 @@ html[data-density="spacious"] .ctx-item,html[data-density="spacious"] .palette-h
 .welcome-box .btn{width:100%;padding:10px}
 .welcome-box [hidden]{display:none}
 .welcome-lang{margin-top:8px;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline}
+
+#syncStatus{margin-left:10px;white-space:nowrap}
+#syncStatus:empty{display:none}
+.toast.sticky-toast{flex-wrap:wrap}

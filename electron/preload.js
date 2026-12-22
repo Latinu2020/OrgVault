@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
 
   // Git / GitHub
   gitStatus: () => ipcRenderer.invoke('git:status'),
+  gitAutoSync: () => ipcRenderer.invoke('git:autosync'),
   gitInit: () => ipcRenderer.invoke('git:init'),
   gitPull: () => ipcRenderer.invoke('git:pull'),
   gitSync: (message) => ipcRenderer.invoke('git:sync', { message }),

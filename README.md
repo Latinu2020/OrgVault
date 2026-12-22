@@ -63,6 +63,8 @@ Everything stays text. Every change — ticking a task, moving a Kanban card, re
 - Backlinks, outline, tag cloud, link graph and a quick switcher (<kbd>Ctrl</kbd>+<kbd>O</kbd>).
 
 ### Sync, safety and export
+- **Auto-sync** (optional, Settings) — commits, pulls and pushes at start, after a minute of quiet and every 5 minutes; stops on conflicts.
+- **Archive and move** — right-click a headline to move it to another note or to `Arhiva.org`; archive all finished tasks from the note menu.
 - **Git panel** — status, pull, commit & push, conflict resolution (keep local, remote or both), optional auto-commit.
 - **Trash** for deleted notes and one-click **zip backup** of the vault.
 - **Export** to HTML, PDF and Word (`.docx`), with images embedded.

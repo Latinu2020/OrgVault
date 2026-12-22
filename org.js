@@ -339,6 +339,49 @@
     return lines.join('\n');
   }
 
+  /* ---------------- mutare / arhivare de subarbori ---------------- */
+  // Titlul de la (sau de deasupra) liniei, cu tot ce ține de el. rest = textul fără el.
+  function extractSubtree(text, lineIndex) {
+    var lines = String(text || '').split('\n'), h = Math.min(lineIndex, lines.length - 1);
+    while (h >= 0 && !/^\*+\s/.test(lines[h])) h--;
+    if (h < 0) return null;
+    var level = /^\*+/.exec(lines[h])[0].length, end = h + 1;
+    while (end < lines.length) {
+      var m = /^(\*+)\s/.exec(lines[end]);
+      if (m && m[1].length <= level) break;
+      end++;
+    }
+    var block = lines.slice(h, end).map(function (l) { return /^\*+\s/.test(l) ? l.slice(level - 1) : l; }).join('\n').replace(/\n*$/, '\n');
+    var rest = lines.slice(0, h).concat(lines.slice(end)).join('\n').replace(/\n*$/, '\n');
+    var head = parseHeadline(lines[h]);
+    return { block: block, rest: rest === '\n' ? '' : rest, title: head.plainTitle || plainText(head.title), line: h };
+  }
+  function appendBlock(text, block) {
+    var base = String(text || '').replace(/\n+$/, '');
+    return (base ? base + '\n' : '') + block;
+  }
+  function markArchived(block, from, isoDate) {
+    var lines = block.split('\n'), i = 1;
+    while (i < lines.length && /^\s*(SCHEDULED|DEADLINE|CLOSED):/.test(lines[i])) i++;
+    var props = [':ARCHIVED_FROM: ' + from, ':ARCHIVED_AT: ' + isoDate];
+    if (/^\s*:PROPERTIES:\s*$/.test(lines[i] || '')) lines.splice.apply(lines, [i + 1, 0].concat(props));
+    else lines.splice.apply(lines, [i, 0, ':PROPERTIES:'].concat(props, ':END:'));
+    return lines.join('\n');
+  }
+  // Liniile sarcinilor terminate care pot fi arhivate (fără subsarcini încă deschise).
+  function finishedSubtrees(text) {
+    var hs = parseHeadings(text), out = [], skipBelow = 0;
+    hs.forEach(function (h, i) {
+      if (skipBelow && h.level > skipBelow) return;
+      skipBelow = 0;
+      if (DONE_KEYWORDS.indexOf(h.keyword) === -1) return;
+      for (var j = i + 1; j < hs.length && hs[j].level > h.level; j++)
+        if (hs[j].keyword && DONE_KEYWORDS.indexOf(hs[j].keyword) === -1) return;
+      out.push(h.line); skipBelow = h.level;
+    });
+    return out;
+  }
+
   /* ---------------- blocuri ---------------- */
   function isSpecial(line) {
     return /^(\*+\s|\s*(?:[-+*]|\d+[.)])\s|\||#\+|:[\w-]+:\s*$|SCHEDULED:|DEADLINE:|-{5,}\s*$|\s*:(?:\s|$)|\s*\\begin\{)/.test(line);
@@ -623,6 +666,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
+    extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),

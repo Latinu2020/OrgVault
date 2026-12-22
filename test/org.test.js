@@ -235,4 +235,26 @@ check('mementouri: setScheduled adaugă sau înlocuiește sub titlul curent', ()
   assert.strictEqual(Org.setScheduled('', 0, when, 'Memento'), '* TODO Memento\nSCHEDULED: <2026-12-22 Tue 14:30>\n');
 });
 
+check('arhivare: scoate subarborele și îl mută la nivelul 1', () => {
+  const src = '#+TITLE: T\n* Proiect\n** DONE Pas\nSCHEDULED: <2026-12-22 Tue>\n*** detaliu\n** TODO Altul\n';
+  const cut = Org.extractSubtree(src, 4 - 1);
+  assert.strictEqual(cut.title, 'Pas');
+  assert.strictEqual(cut.rest, '#+TITLE: T\n* Proiect\n** TODO Altul\n');
+  assert.strictEqual(cut.block, '* DONE Pas\nSCHEDULED: <2026-12-22 Tue>\n** detaliu\n');
+  assert.strictEqual(Org.extractSubtree('fără titluri\n', 0), null);
+});
+
+check('arhivare: notează de unde vine și adaugă la final', () => {
+  const block = Org.markArchived('* DONE Pas\nCLOSED: [2026-12-22]\ntext\n', 'P.org', '2026-12-22');
+  assert.strictEqual(block, '* DONE Pas\nCLOSED: [2026-12-22]\n:PROPERTIES:\n:ARCHIVED_FROM: P.org\n:ARCHIVED_AT: 2026-12-22\n:END:\ntext\n');
+  assert.match(Org.markArchived('* A\n:PROPERTIES:\n:X: 1\n:END:\n', 'P.org', '2026-12-22'), /:PROPERTIES:\n:ARCHIVED_FROM: P\.org\n:ARCHIVED_AT: 2026-12-22\n:X: 1\n:END:/);
+  assert.strictEqual(Org.appendBlock('* a\n\n\n', '* b\n'), '* a\n* b\n');
+  assert.strictEqual(Org.appendBlock('', '* b\n'), '* b\n');
+});
+
+check('arhivare: doar sarcinile terminate fără subsarcini deschise', () => {
+  const src = '* DONE A\n** DONE A1\n* DONE B\n** TODO B1\n* TODO C\n** CANCELLED C1\n';
+  assert.deepStrictEqual(Org.finishedSubtrees(src), [0, 5]);
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

@@ -1,6 +1,6 @@
 {
   "name": "orgvault",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "productName": "OrgVault",
   "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
   "author": "Latinu2020",
@@ -9,7 +9,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/org.test.js && node test/md.test.js && node test/replace.test.js",
+    "test": "node test/org.test.js && node test/md.test.js && node test/replace.test.js && node test/gitsync.test.js",
     "test:ui": "node test/ui.test.js",
     "test:e2e": "node test/e2e.test.js",
     "build:win": "electron-builder --win portable --x64 --publish never",
