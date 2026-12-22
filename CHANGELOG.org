@@ -339,7 +339,7 @@ inner headlines.
 - Sticky notes: randare lizibilă pe culoare, paletă de culori, liste continuate cu Enter, Ctrl+Enter / B / I.
 - Texte corectate și fereastra „Despre” într-o singură limbă / Corrected text, single-language About.
 
-* Nelansat / Unreleased
+* OrgVault 3.9.0 — Sincronizare automată și arhivare / Auto-sync and archive
 - Sincronizare automată cu GitHub (opțională) / Optional automatic GitHub sync.
 - Arhivare și mutare de sarcini între notițe / Archive and move tasks between notes.
 - Mementouri amânabile (+10 min, mâine), care rămân pe ecran / Snoozable reminders that stay on screen.
