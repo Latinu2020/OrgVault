@@ -339,6 +339,27 @@
     return lines.join('\n');
   }
 
+  // Data planificată (fără oră impusă): păstrează ora și repetarea existente; iso = null o scoate.
+  function planTask(text, lineIndex, iso) {
+    var lines = String(text || '').split('\n'), h = lineIndex;
+    var next = lines[h + 1] || '';
+    var has = /^\s*(SCHEDULED|DEADLINE|CLOSED):/.test(next);
+    var re = /SCHEDULED:\s*<([^>]*)>/, old = has ? re.exec(next) : null;
+    if (!iso) {
+      if (!old) return lines.join('\n');
+      var left = next.replace(re, '').replace(/ {2,}/g, ' ').trim();
+      if (left) lines[h + 1] = left; else lines.splice(h + 1, 1);
+      return lines.join('\n');
+    }
+    var p = iso.split('-').map(Number);
+    var keep = old ? (old[1].match(/\d{1,2}:\d{2}(-\d{1,2}:\d{2})?|(\+\+|\.\+|\+|--?)\d+[hdwmy]/g) || []) : [];
+    var item = 'SCHEDULED: <' + [iso, dowOf(p)].concat(keep).join(' ') + '>';
+    if (old) lines[h + 1] = next.replace(re, item);
+    else if (has) lines[h + 1] = next + ' ' + item;
+    else lines.splice(h + 1, 0, item);
+    return lines.join('\n');
+  }
+
   /* ---------------- mutare / arhivare de subarbori ---------------- */
   // Titlul de la (sau de deasupra) liniei, cu tot ce ține de el. rest = textul fără el.
   function extractSubtree(text, lineIndex) {
@@ -666,7 +687,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),

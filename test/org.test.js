@@ -257,4 +257,14 @@ check('arhivare: doar sarcinile terminate fără subsarcini deschise', () => {
   assert.deepStrictEqual(Org.finishedSubtrees(src), [0, 5]);
 });
 
+check('planificare: pune, mută și scoate data, păstrând ora și repetarea', () => {
+  const plain = '* TODO a\ntext\n';
+  assert.strictEqual(Org.planTask(plain, 0, '2026-12-23'), '* TODO a\nSCHEDULED: <2026-12-23 Wed>\ntext\n');
+  const timed = '* TODO a\nDEADLINE: <2026-12-30 Wed> SCHEDULED: <2026-12-22 Tue 10:30 +1w>\n';
+  assert.strictEqual(Org.planTask(timed, 0, '2026-12-24'), '* TODO a\nDEADLINE: <2026-12-30 Wed> SCHEDULED: <2026-12-24 Thu 10:30 +1w>\n');
+  assert.strictEqual(Org.planTask(timed, 0, null), '* TODO a\nDEADLINE: <2026-12-30 Wed>\n');
+  assert.strictEqual(Org.planTask('* TODO a\nSCHEDULED: <2026-12-22 Tue>\n', 0, null), '* TODO a\n');
+  assert.strictEqual(Org.planTask(plain, 0, null), plain);
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

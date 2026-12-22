@@ -812,20 +812,27 @@ ipcMain.handle('export:pdf', async (event, payload) => {
     show: false,
     width: 900,
     height: 1200,
-    webPreferences: { offscreen: true, sandbox: true }
+    webPreferences: { offscreen: true, sandbox: true, javascript: false }
   });
+  // fișier temporar, nu URL data: (acela e limitat la 2 MB, iar imaginile îl depășesc)
+  const dir = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'orgvault-pdf-'));
   try {
-    const url = 'data:text/html;charset=utf-8,' + encodeURIComponent(payload.html || '');
-    await pdfWindow.loadURL(url);
+    const page = path.join(dir, 'export.html');
+    await fs.promises.writeFile(page, (payload && payload.html) || '', 'utf8');
+    await pdfWindow.loadFile(page);
     const data = await pdfWindow.webContents.printToPDF({
       printBackground: true,
       pageSize: 'A4',
-      margins: { marginType: 'default' }
+      margins: { top: 0.7, bottom: 0.8, left: 0.65, right: 0.65 },
+      displayHeaderFooter: true,
+      headerTemplate: '<span></span>',
+      footerTemplate: '<div style="width:100%;font-size:8px;color:#8a90a0;padding:0 0.65in;display:flex;justify-content:space-between"><span class="title"></span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>'
     });
     await fs.promises.writeFile(result.filePath, data);
     return true;
   } finally {
     pdfWindow.destroy();
+    fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 });
 

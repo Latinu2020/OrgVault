@@ -1481,6 +1481,7 @@
     if (kind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
     if (kind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
     if (kind === 'kanban') { modalTitle.textContent = 'Kanban'; renderKanban(); }
+    if (kind === 'plan') { modalTitle.textContent = lang === 'ro' ? 'Planificare' : 'Planning'; renderPlan(); }
     if (kind === 'shortcuts') { modalTitle.textContent = lang === 'ro' ? 'Comenzi rapide' : 'Keyboard shortcuts'; renderShortcuts(); }
     if (kind === 'history') { modalTitle.textContent = lang === 'ro' ? 'Istoric versiuni' : 'Version history'; renderHistory(); }
     if (kind === 'replace') {
@@ -1773,7 +1774,12 @@
         if (tm) { tags = tm[1].split(':').filter(Boolean); rest = rest.slice(0, tm.index); }
         var pm = /^\[#([A-Z])\]\s*/.exec(rest); if (pm) { pri = pm[1]; rest = rest.slice(pm[0].length); }
         var plan = /(DEADLINE|SCHEDULED):\s*<(\d{4}-\d{2}-\d{2})/.exec(lines[i + 1] || '');
-        cards.push({ name: name, line: i, kw: m[2], title: Org.plainText(rest.replace(/\[\d*\/\d*\]|\[\d*%\]/g, '')).trim(), tags: tags, pri: pri, plan: plan ? { k: plan[1], d: plan[2] } : null });
+        var done = 0, total = 0;
+        for (var k = i + 1; k < lines.length && !/^\*+\s/.test(lines[k]); k++) {
+          var box = /^\s*[-+]\s+\[([ xX-])\]/.exec(lines[k]);
+          if (box) { total++; if (/x/i.test(box[1])) done++; }
+        }
+        cards.push({ progress: total ? done + '/' + total : '', name: name, line: i, kw: m[2], title: Org.plainText(rest.replace(/\[\d*\/\d*\]|\[\d*%\]/g, '')).trim(), tags: tags, pri: pri, plan: plan ? { k: plan[1], d: plan[2] } : null });
       });
     });
     return cards;
@@ -1787,6 +1793,17 @@
     else { files[c.name] = txt; writeVaultFile(c.name, txt); saveStore(); }
     renderKanban();
   }
+  var kanbanQuery = '';
+  function cardMatches(c) {
+    var q = fold(kanbanQuery.trim());
+    return !q || fold([c.title, c.tags.join(' '), displayName(c.name), c.pri].join(' ')).indexOf(q) > -1;
+  }
+  // întâi cele cu dată (cea mai apropiată), apoi după prioritate
+  function cardOrder(a, b) {
+    var da = a.plan ? a.plan.d : '9999', db = b.plan ? b.plan.d : '9999';
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.pri || 'Z').localeCompare(b.pri || 'Z');
+  }
   function renderKanban() {
     modalBody.innerHTML = '';
     var ro = lang === 'ro', cards = kanbanCards(), today = isoOfDate(new Date());
@@ -1797,13 +1814,20 @@
       seg.appendChild(b);
     });
     bar.appendChild(seg);
+    var find = el('input', 'kb-search', ''); find.type = 'search'; find.id = 'kbSearch'; find.value = kanbanQuery;
+    find.placeholder = ro ? 'Caută sarcină, etichetă, notiță…' : 'Search task, tag, note…';
+    find.addEventListener('input', function () {
+      kanbanQuery = find.value; renderKanban();
+      var again = $('kbSearch'); again.focus(); again.setSelectionRange(again.value.length, again.value.length);
+    });
+    bar.appendChild(find);
     bar.appendChild(el('span', 'kb-hint', ro ? 'Trage cardurile între coloane · click deschide sarcina' : 'Drag cards between columns · click opens the task'));
     modalBody.appendChild(bar);
     var cols = ['TODO', 'DOING', 'DONE'];
     ['NEXT', 'WAITING', 'WAIT', 'MAYBE', 'CANCELLED', 'CANCELED'].forEach(function (k) { if (cards.some(function (c) { return c.kw === k; })) cols.splice(isDoneKw(k) ? cols.length : cols.length - 1, 0, k); });
     var board = el('div', 'kb-board', ''), dragged = null;
     cols.forEach(function (kw) {
-      var mine = cards.filter(function (c) { return c.kw === kw; });
+      var mine = cards.filter(function (c) { return c.kw === kw && cardMatches(c); }).sort(cardOrder);
       var col = el('section', 'kb-col kb-' + kw.toLowerCase(), '');
       var head = el('header', '', '');
       head.appendChild(el('span', 'org-todo org-todo-' + kw.toLowerCase(), kw));
@@ -1826,8 +1850,15 @@
         var meta = el('div', 'kb-meta', '');
         if (c.plan) meta.appendChild(el('span', 'kb-date' + (c.plan.d < today && !isDoneKw(c.kw) ? ' overdue' : ''), (c.plan.k === 'DEADLINE' ? '⏰ ' : '▶ ') + c.plan.d));
         c.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
+        if (c.progress) meta.appendChild(el('span', 'kb-progress', '☑ ' + c.progress));
         if (kanbanScope === 'vault') meta.appendChild(el('small', 'kb-file', displayName(c.name)));
         if (meta.childNodes.length) card.appendChild(meta);
+        var acts = el('div', 'kb-acts', ''), at = cols.indexOf(kw);
+        [[-1, '◀', ro ? 'Mută la stânga' : 'Move left'], [1, '▶', ro ? 'Mută la dreapta' : 'Move right']].forEach(function (d) {
+          var to = cols[at + d[0]];
+          if (to) acts.appendChild(cardButton(d[1], d[2], function () { moveKanbanCard(c, to); }));
+        });
+        card.appendChild(acts);
         card.addEventListener('click', function () { closeModal(); openFile(c.name, c.line); });
         card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') card.click(); });
         card.addEventListener('dragstart', function (ev) { dragged = c; card.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.title); });
@@ -1843,6 +1874,85 @@
     });
     modalBody.appendChild(board);
     if (!cards.length) modalBody.appendChild(el('p', 'empty', ro ? 'Nicio sarcină. Scrie „* TODO …” într-o notiță sau folosește ＋.' : 'No tasks. Write "* TODO …" in a note or use ＋.'));
+  }
+
+  /* ---------------- planificare ---------------- */
+  function cardButton(text, label, fn) {
+    var b = el('button', 'kb-act', text); b.type = 'button';
+    b.title = label; b.setAttribute('aria-label', label);
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
+    b.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+    return b;
+  }
+  function planItems() {
+    var out = [];
+    taskNames().sort().forEach(function (name) {
+      var tx = name === active ? editor.value : files[name];
+      Org.parseAgendaItems(tx).forEach(function (it) {
+        if (!it.keyword || isDoneKw(it.keyword)) return;
+        var d = /\d{4}-\d{2}-\d{2}/.exec(it.scheduled || it.deadline || '');
+        out.push({ name: name, line: it.line, title: it.title, kw: it.keyword, pri: it.priority || '', tags: it.tags || [], date: d ? d[0] : '', deadline: !it.scheduled && !!it.deadline });
+      });
+    });
+    return out;
+  }
+  function dayFromNow(n) { var d = new Date(); d.setDate(d.getDate() + n); return isoOfDate(d); }
+  function planTo(item, iso) {
+    var isAct = item.name === active, before = isAct ? editor.value : files[item.name];
+    var after = Org.planTask(before, item.line, iso);
+    if (after === before) return;
+    if (isAct) { editor.value = after; onContentChanged(); }
+    else { files[item.name] = after; writeVaultFile(item.name, after); saveStore(); }
+    renderPlan();
+  }
+  function renderPlan() {
+    modalBody.innerHTML = '';
+    var ro = lang === 'ro', today = dayFromNow(0), tomorrow = dayFromNow(1), week = dayFromNow(6), items = planItems(), dragged = null;
+    var buckets = [
+      { id: 'late', label: ro ? 'Restante' : 'Overdue', has: function (d) { return d && d < today; } },
+      { id: 'today', label: ro ? 'Azi' : 'Today', set: today, has: function (d) { return d === today; } },
+      { id: 'tomorrow', label: ro ? 'Mâine' : 'Tomorrow', set: tomorrow, has: function (d) { return d === tomorrow; } },
+      { id: 'week', label: ro ? 'Zilele următoare' : 'Coming days', set: dayFromNow(2), has: function (d) { return d > tomorrow && d <= week; } },
+      { id: 'later', label: ro ? 'Mai târziu' : 'Later', set: dayFromNow(7), has: function (d) { return d > week; } },
+      { id: 'none', label: ro ? 'Fără dată' : 'No date', set: null, has: function (d) { return !d; } }
+    ];
+    var todayCount = items.filter(function (i) { return i.date && i.date <= today; }).length;
+    modalBody.appendChild(el('p', 'kb-hint', ro ? 'De făcut azi (cu restanțe): ' + todayCount + ' · Trage o sarcină sau folosește butoanele de pe card.' : 'Due today (incl. overdue): ' + todayCount + ' · Drag a task or use the card buttons.'));
+    var board = el('div', 'kb-board plan-board', '');
+    buckets.forEach(function (b) {
+      var mine = items.filter(function (i) { return b.has(i.date); }).sort(function (x, y) { return (x.date || '9999').localeCompare(y.date || '9999') || (x.pri || 'Z').localeCompare(y.pri || 'Z'); });
+      var col = el('section', 'kb-col plan-col', ''); col.setAttribute('data-bucket', b.id);
+      var head = el('header', '', ''); head.appendChild(el('strong', '', b.label)); head.appendChild(el('span', 'kb-count', String(mine.length))); col.appendChild(head);
+      var list = el('div', 'kb-list', '');
+      mine.forEach(function (i) {
+        var card = el('article', 'kb-card' + (i.pri ? ' pri-' + i.pri.toLowerCase() : ''), ''); card.draggable = true; card.tabIndex = 0;
+        card.appendChild(el('div', 'kb-title', i.title || t('untitled')));
+        var meta = el('div', 'kb-meta', '');
+        if (i.date) meta.appendChild(el('span', 'kb-date' + (i.date < today ? ' overdue' : ''), (i.deadline ? '⏰ ' : '▶ ') + i.date));
+        i.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
+        meta.appendChild(el('small', 'kb-file', displayName(i.name)));
+        card.appendChild(meta);
+        var acts = el('div', 'kb-acts', '');
+        [[ro ? 'Azi' : 'Today', today], [ro ? 'Mâine' : 'Tomorrow', tomorrow], ['+7', dayFromNow(7)]].forEach(function (d) {
+          if (i.date !== d[1]) acts.appendChild(cardButton(d[0], d[0], function () { planTo(i, d[1]); }));
+        });
+        if (i.date && !i.deadline) acts.appendChild(cardButton('✕', ro ? 'Scoate data' : 'Remove date', function () { planTo(i, null); }));
+        card.appendChild(acts);
+        card.addEventListener('click', function () { closeModal(); openFile(i.name, i.line); });
+        card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') card.click(); });
+        card.addEventListener('dragstart', function (ev) { dragged = i; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', i.title); });
+        list.appendChild(card);
+      });
+      col.appendChild(list);
+      if (b.set !== undefined) {
+        col.addEventListener('dragover', function (ev) { if (dragged) { ev.preventDefault(); col.classList.add('over'); } });
+        col.addEventListener('dragleave', function (ev) { if (!col.contains(ev.relatedTarget)) col.classList.remove('over'); });
+        col.addEventListener('drop', function (ev) { ev.preventDefault(); if (dragged) { var i = dragged; dragged = null; planTo(i, b.set); } });
+      }
+      board.appendChild(col);
+    });
+    modalBody.appendChild(board);
+    if (!items.length) modalBody.appendChild(el('p', 'empty', ro ? 'Nicio sarcină deschisă. Scrie „* TODO …” într-o notiță.' : 'No open tasks. Write "* TODO …" in a note.'));
   }
 
   function renderAbout() {
@@ -1932,6 +2042,7 @@
       c('📅', 'Jurnalul zilei', 'Today daily note', 'Deschide sau creează notița de azi', 'Open or create today note', '', function () { openDailyNote(new Date()); }),
       c('▦', 'Calendar', 'Calendar', 'Notițe și sarcini pe zile', 'Notes and tasks by day', '', function () { openModal('calendar'); }),
       c('☰', 'Agendă', 'Agenda', 'Următoarele 14 zile și restanțe', 'Next 14 days and overdue', '', function () { openModal('agenda'); }),
+      c('◎', 'Planificare', 'Planning', 'Restanțe, azi, mâine, săptămâna', 'Overdue, today, tomorrow, week', '', function () { openModal('plan'); }),
       c('▥', 'Kanban', 'Kanban', 'Sarcini pe coloane', 'Tasks by column', '', function () { openModal('kanban'); }),
       c('◎', 'Graf de linkuri', 'Link graph', 'Relațiile dintre notițe', 'Connections between notes', '', function () { openModal('graph'); }),
       c('🔍', 'Caută în vault', 'Search vault', 'Filtre: tag: · todo: · path:', 'Filters: tag: · todo: · path:', 'Ctrl+Shift+F', focusSearch),
@@ -2574,6 +2685,33 @@
     '@media print{body{margin:0}.org-preview.export{padding:0}}'
   ].join('\n');
 
+  var PRINT_CSS = [
+    'body{font-family:"Inter Variable","Segoe UI",system-ui,sans-serif;line-height:1.65;color:#232834}',
+    'code,pre,.org-src-block code,.org-example code,.org-tag,.org-timestamp,.org-planning,.org-src-header,.org-cookie{font-family:"JetBrains Mono Variable",Consolas,monospace!important}',
+    '.org-title{color:#1f2a44;letter-spacing:-.01em}.org-headline{color:#2b3a5c}a{color:#3f5f94}',
+    '.org-priority{margin-right:8px;font-size:.75em;color:#b03a43}',
+    '@page{size:A4}',
+    '@media print{.org-headline,.org-title{break-after:avoid}.org-src-block,.org-table-wrap,.org-example,.org-quote,.org-callout,img,tr{break-inside:avoid}p{orphans:3;widows:3}.org-preview.export{max-width:none;margin:0}}'
+  ].join('\n');
+  // Fonturile incluse în aplicație intră în fișier, ca exportul să arate la fel peste tot.
+  function fontDataUrl(path) {
+    return new Promise(function (res) {
+      try {
+        var x = new XMLHttpRequest(); x.open('GET', path); x.responseType = 'blob';
+        x.onload = function () { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = function () { res(''); }; r.readAsDataURL(x.response); };
+        x.onerror = function () { res(''); };
+        x.send();
+      } catch (e) { res(''); }
+    });
+  }
+  async function exportFontCss() {
+    var out = '', faces = [['Inter Variable', 'inter'], ['JetBrains Mono Variable', 'jetbrains-mono']], ranges = [['latin', 'U+0000-00FF,U+2000-206F,U+20AC,U+2122'], ['latin-ext', 'U+0100-02FF,U+1E00-1EFF']];
+    for (var i = 0; i < faces.length; i++) for (var k = 0; k < ranges.length; k++) {
+      var url = await fontDataUrl('fonts/' + faces[i][1] + '-' + ranges[k][0] + '-wght-normal.woff2');
+      if (url) out += '@font-face{font-family:"' + faces[i][0] + '";font-weight:100 900;src:url(' + url + ') format("woff2");unicode-range:' + ranges[k][1] + '}\n';
+    }
+    return out;
+  }
   async function buildExportHTML() {
     var bodyHtml = (await inlineImages(Org.render(editor.value, { embed: embedResolver, dataview: dataviewRunner })))
       .replace(/<input type="checkbox" class="org-checkbox"([^>]*)>/g, '<input type="checkbox" disabled$1>')
@@ -2582,7 +2720,7 @@
       })
       .replace(/ data-target="[^"]+"/g, '');
     return '<!doctype html>\n<html lang="' + lang + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' +
-      Org.escapeHtml(baseName(active)) + '</title>\n<style>\n' + EXPORT_CSS + '\n</style>\n</head>\n<body>\n<article class="org-preview export">\n' +
+      Org.escapeHtml(baseName(active)) + '</title>\n<style>\n' + (await exportFontCss()) + EXPORT_CSS + '\n' + PRINT_CSS + '\n</style>\n</head>\n<body>\n<article class="org-preview export">\n' +
       bodyHtml + '\n</article>\n</body>\n</html>\n';
   }
   function downloadText(filename, content, type) {
@@ -2796,17 +2934,21 @@
     var name = baseName(active) + '.docx';
     await prepareDocImages();
     var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    var field = function (name) { return '<w:fldSimple w:instr=" ' + name + ' "><w:r><w:t>1</w:t></w:r></w:fldSimple>'; };
+    var footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + W + '>' +
+      docPara(docRun(baseName(active) + '  ·  ', { color: '8A90A0', sz: 16 }) + field('PAGE') + docRun(' / ', { color: '8A90A0', sz: 16 }) + field('NUMPAGES'), { jc: 'right' }) + '</w:ftr>';
     var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + W + '><w:body>' + docBlocks(preview, {}) +
-      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
     var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     var imgRels = docImgs.map(function (im, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image' + (i + 1) + '.' + im.ext + '"/>'; }).join('');
     var mediaParts = docImgs.map(function (im, i) { return { name: 'word/media/image' + (i + 1) + '.' + im.ext, data: im.bytes }; });
     var bytes = OrgZip.zip([
-      { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>' },
+      { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>' },
       { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
-      { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + imgRels + '</Relationships>' },
+      { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' + imgRels + '</Relationships>' },
       { name: 'word/document.xml', data: doc },
-      { name: 'word/styles.xml', data: DOCX_STYLES }
+      { name: 'word/styles.xml', data: DOCX_STYLES },
+      { name: 'word/footer1.xml', data: footer }
     ].concat(mediaParts));
     try {
       if (bridge() && bridge().saveBinary) {
@@ -2900,6 +3042,7 @@
   $('ribbonScm').addEventListener('click', function () { showSidebarView('scm'); refreshGitStatus(); });
   $('ribbonCapture').addEventListener('click', function () { openModal('capture'); });
   $('ribbonDaily').addEventListener('click', function () { openModal('calendar'); });
+  $('ribbonPlan').addEventListener('click', function () { openModal('plan'); });
   $('ribbonKanban').addEventListener('click', function () { openModal('kanban'); });
   $('foldAllBtn').addEventListener('click', function () {
     var nodes = Array.prototype.slice.call(fileList.querySelectorAll('details.folder-node'));
@@ -3089,6 +3232,10 @@
         showToast((ok ? (ro ? 'Link copiat: ' : 'Link copied: ') : (ro ? 'Nu am putut copia: ' : 'Could not copy: ')) + txt, ok ? 'ok' : 'err');
       } },
       '-',
+      { icon: '⇩', label: 'Export HTML', fn: function () { openFile(name); exportHTML(); } },
+      { icon: '⇩', label: 'Export Word (.docx)', fn: function () { openFile(name); exportWord(); } },
+      { icon: '⇩', label: 'Export PDF', fn: function () { openFile(name); exportPDF(); } },
+      '-',
       { icon: '✎', label: ro ? 'Redenumește / mută…' : 'Rename / move…', key: 'F2', fn: function () { askRename(name); } },
       { icon: '🗑', label: ro ? 'Șterge' : 'Delete', danger: true, fn: function () { deleteNote(name); } }
     ];
@@ -3145,7 +3292,7 @@
       { icon: '×', label: ro ? 'Închide' : 'Close', fn: function () { closeTab(name); } },
       { icon: '⊟', label: ro ? 'Închide celelalte' : 'Close others', fn: function () { tabs = [name]; if (active !== name) openFile(name); else { renderTabs(); saveStore(); } } },
       '-'
-    ].concat(noteCtxItems(name).slice(5)));
+    ].concat(noteCtxItems(name).slice(-2)));
   });
   // Tragere cu mouse-ul: notiță -> folder (mută), notiță -> editor (inserează link)
   fileList.addEventListener('dragstart', function (ev) {
@@ -4857,6 +5004,7 @@
     $('ribbonPalette').title = lang === 'ro' ? 'Schimbare rapidă notă (Ctrl+O)' : 'Quick switcher (Ctrl+O)';
     $('ribbonAgenda').title = t('agendaTitle');
     $('ribbonGraph').title = t('graphTitle');
+    $('ribbonPlan').title = lang === 'ro' ? 'Planificare — ce faci și când' : 'Planning — what and when';
     $('ribbonKanban').title = lang === 'ro' ? 'Kanban — sarcini pe coloane' : 'Kanban — tasks by column';
     $('ribbonSettings').title = lang === 'ro' ? 'Setări' : 'Settings';
     $('ribbonAbout').title = t('aboutTitle');
@@ -4910,6 +5058,7 @@
     if (modalKind === 'shortcuts') { modalTitle.textContent = lang === 'ro' ? 'Comenzi rapide' : 'Keyboard shortcuts'; renderShortcuts(); }
     if (modalKind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
     if (modalKind === 'kanban') renderKanban();
+    if (modalKind === 'plan') renderPlan();
     if (modalKind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
     if (modalKind === 'newnote') { modalTitle.textContent = t('newNote').replace('＋ ', ''); renderNewNote(); }
     if (modalKind === 'replace') { modalTitle.textContent = t('replaceTitle'); renderReplace(); }

@@ -302,6 +302,52 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     await page.click('#modalClose');
     check('New theme, bundled fonts, reminder sound and system notification');
 
+    // ---- planificare și kanban ----
+    const tasks = '* TODO veche\nSCHEDULED: <2026-12-20 Sun>\n* TODO de azi :lucru:\nSCHEDULED: <2026-12-22 Tue 16:00>\n* TODO [#A] liberă\n- [X] x\n- [ ] y\n* DONE gata\n';
+    const s2 = { files: { 'T.org': tasks }, active: 'T.org', panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(s2)) + ')');
+    await page.clock.install({ time: new Date(2026, 11, 22, 9, 0) });
+    await page.reload();
+    const text = () => page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['T.org']);
+    const col = (id) => page.locator('#modalBody .plan-col[data-bucket="' + id + '"] .kb-title').allTextContents();
+    await page.click('#ribbonPlan');
+    assert.deepStrictEqual(await col('late'), ['veche']);
+    assert.deepStrictEqual(await col('today'), ['de azi']);
+    assert.deepStrictEqual(await col('none'), ['liberă']);
+    await page.locator('.plan-col[data-bucket="none"] .kb-card').getByRole('button', { name: 'Mâine' }).click();
+    assert((await text()).includes('* TODO [#A] liberă\nSCHEDULED: <2026-12-23 Wed>'));
+    assert.deepStrictEqual(await col('tomorrow'), ['liberă']);
+    await page.locator('.plan-col[data-bucket="late"] .kb-card').dragTo(page.locator('.plan-col[data-bucket="today"]'));
+    assert((await text()).includes('* TODO veche\nSCHEDULED: <2026-12-22 Tue>'));
+    check('Planning view schedules tasks by button and drag');
+
+    await page.click('#modalClose');
+    await page.click('#ribbonKanban');
+    await page.fill('#kbSearch', 'lucru');
+    assert.deepStrictEqual(await page.locator('#modalBody .kb-card .kb-title').allTextContents(), ['de azi']);
+    await page.fill('#kbSearch', '');
+    const card = page.locator('.kb-card', { hasText: 'liberă' });
+    assert((await card.textContent()).includes('1/2'), 'checklist progress');
+    await card.getByRole('button', { name: 'Mută la dreapta' }).click();
+    assert((await text()).includes('* DOING [#A] liberă'));
+    check('Kanban can search, shows progress and moves cards with buttons');
+
+    // ---- export ----
+    page = await open();
+    await page.evaluate(() => { document.getElementById('welcomeExample').click(); });
+    await page.click('#ribbonFiles').catch(() => {});
+    const exportVia = async (label) => {
+      const [dl] = await Promise.all([page.waitForEvent('download'), (async () => {
+        await page.click('#noteMenuBtn'); await page.click(label);
+      })()]);
+      return require('fs').readFileSync(await dl.path()).toString('latin1');
+    };
+    const html = await exportVia('#menuExportHtmlBtn');
+    assert(html.includes('@page{size:A4}') && html.includes('break-after:avoid'));
+    const docx = await exportVia('#menuExportWordBtn');
+    assert(docx.includes('word/footer1.xml') && docx.includes('NUMPAGES'));
+    check('HTML and Word exports carry page layout and numbering');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {
