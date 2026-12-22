@@ -3,6 +3,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut, screen, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { autoSync } = require('./gitsync');
 const { execFile } = require('child_process');
 const OrgZip = require('../zip.js');
 
@@ -353,6 +354,15 @@ ipcMain.handle('app:set-startup', async (event, enabled) => {
 });
 
 /* ---------------- Git / GitHub ---------------- */
+// Operațiile Git care modifică depozitul rulează pe rând (manual și automat).
+let gitQueue = Promise.resolve();
+function gitHandle(channel, fn) {
+  ipcMain.handle(channel, (event, payload) => {
+    const run = gitQueue.then(() => fn(event, payload));
+    gitQueue = run.catch(() => {});
+    return run;
+  });
+}
 function runGit(args) {
   return new Promise((resolve, reject) => {
     execFile('git', args, {
@@ -423,18 +433,19 @@ async function gitPullInternal(steps) {
 }
 
 ipcMain.handle('git:status', async () => gitStatusData());
-ipcMain.handle('git:init', async () => {
+gitHandle('git:init', async () => {
   if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
   try { await runGit(['init']); } catch (e) { throw gitError(e); }
   return gitStatusData();
 });
-ipcMain.handle('git:pull', async () => {
+gitHandle('git:autosync', async () => autoSync(vaultRoot));
+gitHandle('git:pull', async () => {
   const steps = [];
   try { await gitPullInternal(steps); }
   catch (e) { throw gitError(e); }
   return { steps: steps.join('\n'), status: await gitStatusData() };
 });
-ipcMain.handle('git:sync', async (event, payload) => {
+gitHandle('git:sync', async (event, payload) => {
   if (!vaultRoot) throw new Error('Niciun folder vault deschis / No vault folder open');
   const steps = [];
   try {
@@ -465,7 +476,7 @@ ipcMain.handle('git:sync', async (event, payload) => {
   return { steps: steps.join('\n'), status: await gitStatusData() };
 });
 // Rezolvare conflict pe fișier: local (ours), remote (theirs) sau ambele (păstrează ambele variante).
-ipcMain.handle('git:resolve', async (event, payload) => {
+gitHandle('git:resolve', async (event, payload) => {
   const file = String((payload && payload.path) || '');
   const abs = safeVaultPath(file);
   try {
@@ -481,7 +492,7 @@ ipcMain.handle('git:resolve', async (event, payload) => {
   return gitStatusData();
 });
 // Commit local automat (fără rețea, deci fără conflicte); sare peste dacă e merge în curs.
-ipcMain.handle('git:commit', async (event, payload) => {
+gitHandle('git:commit', async (event, payload) => {
   const st = await gitStatusData();
   if (!st.isRepo || st.merging || st.conflicts.length || !st.changes.length) return st;
   try {

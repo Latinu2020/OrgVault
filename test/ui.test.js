@@ -176,6 +176,102 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     assert.strictEqual(await page.evaluate(() => window.__notes.length), 1, 'not repeated');
     check('A task with a time sends one notification');
 
+    // ---- arhivare și mutare ----
+    const vault = (files, active) => ({ files, active, panels: { left: false, right: false } });
+    const seed = vault({ 'P.org': '* DONE gata\n* TODO rămâne\n* TODO mută-mă\n', 'Q.org': '* q\n' }, 'P.org');
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(seed)) + ')');
+    const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files);
+    await page.click('#noteMenuBtn');
+    await page.click('#menuArchiveBtn');
+    let f = await store();
+    assert.strictEqual(f['P.org'], '* TODO rămâne\n* TODO mută-mă\n');
+    assert(f['Arhiva.org'].includes('* DONE gata\n:PROPERTIES:\n:ARCHIVED_FROM: P.org'));
+    await page.click('#ribbonKanban');
+    await page.getByText('Tot vault-ul').click();
+    assert(!(await page.textContent('#modalBody')).includes('gata'), 'archived tasks leave the board');
+    await page.click('#modalClose');
+    check('Finished tasks are archived and leave the board');
+
+    await page.locator('#outline button', { hasText: 'mută-mă' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Mută în altă notă…' }).click();
+    await page.fill('#promptInput', 'Q');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['Q.org'].includes('mută-mă'));
+    f = await store();
+    assert.strictEqual(f['Q.org'], '* q\n* TODO mută-mă\n');
+    assert.strictEqual(f['P.org'], '* TODO rămâne\n');
+    await page.locator('.toast-action', { hasText: 'Anulează' }).last().click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['Q.org'] === '* q\n');
+    assert.strictEqual((await store())['P.org'], '* TODO rămâne\n* TODO mută-mă\n');
+    check('A task can be moved to another note and the move undone');
+
+    // ---- amânare memento ----
+    page = await open(() => { window.Notification = class { static permission = 'granted'; constructor() { window.__n = (window.__n || 0) + 1; } }; });
+    await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
+    await page.reload();
+    await page.evaluate(() => { const w = document.getElementById('welcome'); if (!w.hidden) document.getElementById('welcomeExample').click(); });
+    await page.keyboard.press('Control+e');
+    await page.fill('#editor', '* TODO apel\nSCHEDULED: <2026-12-22 Tue 14:01>\n');
+    await page.clock.runFor(90000);
+    assert.strictEqual(await page.evaluate(() => window.__n), 1);
+    await page.clock.runFor(120000);
+    await page.getByRole('button', { name: '+10 min' }).click();
+    await page.clock.runFor(9 * 60000);
+    assert.strictEqual(await page.evaluate(() => window.__n), 1, 'not early');
+    await page.clock.runFor(2 * 60000);
+    assert.strictEqual(await page.evaluate(() => window.__n), 2, 'rings again');
+    check('A reminder stays on screen and can be snoozed');
+
+    // ---- sincronizare automată (puntea desktop este simulată) ----
+    page = await open(() => {
+      localStorage.setItem('orgvault.vaultRoot', '/v');
+      localStorage.setItem('orgvault.autosync', '1');
+      window.__sync = 0; window.__state = 'ok';
+      window.orgvaultElectron = { openVault: async () => ({ root: '/v', files: [{ path: 'A.org', content: '* a\n' }] }), writeVaultFile: async () => true,
+        gitStatus: async () => ({ isRepo: false }), gitAutoSync: async () => { window.__sync++; return { state: window.__state, files: ['A.org'], pulled: false }; },
+        minimize() {}, toggleMaximize() {}, close() {} };
+    });
+    await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
+    await page.reload();
+    await page.waitForFunction(() => window.__sync === 1);
+    assert((await page.textContent('#syncStatus')).includes('sincronizat'));
+    await page.keyboard.press('Control+e');
+    await page.fill('#editor', '* a\nb\n');
+    await page.clock.runFor(30000);
+    assert.strictEqual(await page.evaluate(() => window.__sync), 1, 'waits while typing');
+    await page.clock.runFor(35000);
+    assert.strictEqual(await page.evaluate(() => window.__sync), 2, 'syncs after a minute of quiet');
+    await page.evaluate(() => { window.__state = 'conflict'; });
+    await page.clock.runFor(5 * 60000);
+    assert((await page.textContent('#syncStatus')).includes('conflict'));
+    check('Auto-sync runs at start, after editing and reports conflicts');
+
+    page = await open(() => {
+      localStorage.setItem('orgvault.vaultRoot', '/v');
+      localStorage.setItem('orgvault.autosync', '1');
+      window.__disk = '* a\n'; window.__slow = false;
+      window.orgvaultElectron = { openVault: async () => ({ root: '/v', files: [{ path: 'A.org', content: window.__disk }] }),
+        writeVaultFile: async (rel, c) => { window.__disk = c; return true; }, gitStatus: async () => ({ isRepo: false }),
+        gitAutoSync: () => new Promise((done) => { if (!window.__slow) return done({ state: 'ok' }); window.__finish = () => { window.__disk = '* a\n* de pe telefon\n'; done({ state: 'ok', pulled: true }); }; }),
+        minimize() {}, toggleMaximize() {}, close() {} };
+    });
+    await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
+    await page.reload();
+    await page.waitForSelector('#editor', { state: 'attached' });
+    await page.keyboard.press('Control+e');
+    await page.evaluate(() => { window.__slow = true; });
+    await page.clock.runFor(5 * 60000 + 1000);
+    await page.fill('#editor', '* a\n* scris acum\n');
+    await page.clock.runFor(3000);
+    assert.strictEqual(await page.evaluate(() => window.__disk), '* a\n', 'no write while syncing');
+    await page.evaluate(() => window.__finish());
+    await page.clock.runFor(3000);
+    assert.strictEqual(await page.inputValue('#editor'), '* a\n* scris acum\n');
+    assert.strictEqual(await page.evaluate(() => window.__disk), '* a\n* scris acum\n');
+    assert((await page.evaluate(() => localStorage.getItem('orgvault.history.v1'))).includes('de pe telefon'), 'other version is kept');
+    assert((await page.textContent('#toasts')).includes('Istoric'));
+    check('Typing during a sync loses neither version');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

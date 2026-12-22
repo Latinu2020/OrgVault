@@ -6,6 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { _electron: electron } = require('playwright-core');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -176,6 +177,20 @@ async function waitUntil(fn, message, timeout = 10000) {
     await stickyPage.click('#stickyClose');
     await stickyClosePromise;
     check('Sticky window closes cleanly');
+
+    // ---- sincronizare automată cu un depozit Git real ----
+    const remote = path.join(tmpDir, 'remote.git');
+    const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();
+    git(tmpDir, 'init', '--bare', '-b', 'main', remote);
+    git(vaultDir, 'init', '-b', 'main');
+    git(vaultDir, 'config', 'user.name', 'e2e');
+    git(vaultDir, 'config', 'user.email', 'e2e@example.invalid');
+    git(vaultDir, 'remote', 'add', 'origin', remote);
+    await mainPage.evaluate(() => localStorage.setItem('orgvault.autosync', '1'));
+    await mainPage.reload();
+    await waitUntil(async () => (await mainPage.locator('#syncStatus').textContent()).includes('synced'), 'auto-sync runs at start', 30000);
+    assert(git(remote, 'log', '--oneline', 'main').includes('OrgVault auto'), 'notes reached the remote');
+    check('Auto-sync sends the vault to the Git remote');
 
     assert.deepStrictEqual(consoleErrors, [], 'main window console errors: ' + consoleErrors.join(' | '));
     assert.deepStrictEqual(stickyErrors, [], 'sticky window console errors: ' + stickyErrors.join(' | '));

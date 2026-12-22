@@ -400,6 +400,13 @@
       });
       t.appendChild(act);
     }
+    (opts.more || []).forEach(function (extra) {
+      var b = el('button', 'toast-action', extra.label);
+      b.type = 'button';
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); dismiss(); extra.fn(); });
+      t.appendChild(b);
+    });
+    if (opts.more) t.classList.add('has-action', 'sticky-toast');
     t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
     t.title = lang === 'ro' ? 'Click pentru închidere' : 'Click to dismiss';
     while (host.children.length >= 4) host.removeChild(host.firstChild);
@@ -506,6 +513,7 @@
       $('promptLabel').textContent = opts.label || '';
       var inp = $('promptInput');
       inp.type = opts.type || 'text';
+      if (opts.list) inp.setAttribute('list', opts.list); else inp.removeAttribute('list');
       inp.value = opts.value || '';
       $('promptOk').textContent = opts.okText || t('ok');
       $('promptCancel').textContent = t('cancel');
@@ -1754,7 +1762,7 @@
   try { kanbanScope = localStorage.getItem('orgvault.kanban') || 'note'; } catch (e) { /* noop */ }
   // Kanban = titluri cu stare TODO/DOING/…; mutarea unui card schimbă starea în fișier (rămâne text Org, intră în git).
   function kanbanCards() {
-    var names = kanbanScope === 'note' ? [active] : Object.keys(files).sort(), cards = [];
+    var names = kanbanScope === 'note' ? [active] : taskNames().sort(), cards = [];
     names.forEach(function (name) {
       var lines = String(name === active ? editor.value : files[name] || '').split('\n');
       lines.forEach(function (line, i) {
@@ -2387,7 +2395,7 @@
     var today = new Date(), todayIso = isoOfDate(today), end = new Date(today.getTime() + 13 * 86400000);
     var wrap = el('div', '', ''), items = collectDayItems(todayIso, isoOfDate(end));
     var overdue = [];
-    Object.keys(files).forEach(function (name) {
+    taskNames().forEach(function (name) {
       Org.parseAgendaItems(files[name]).forEach(function (it) {
         if (it.keyword && Org.DONE_KEYWORDS.indexOf(it.keyword) > -1) return;
         ['deadline', 'scheduled'].forEach(function (k) {
@@ -2423,7 +2431,7 @@
     modalBody.appendChild(tabs);
     if (agendaMode === 'days') { modalBody.appendChild(renderAgendaDays()); return; }
     var byFile = {};
-    Object.keys(files).sort().forEach(function (name) {
+    taskNames().sort().forEach(function (name) {
       var items = Org.parseAgendaItems(files[name]).slice();
       if (items.length) byFile[name] = items;
     });
@@ -3980,10 +3988,13 @@
     return false;
   }
   function scheduleVaultWrite() {
+    noteEdited();
     if (vaultMode === 'memory' || !active) return;
     var rel = active, content = editor.value;
     clearTimeout(vaultWriteTimer);
-    vaultWriteTimer = setTimeout(async function () {
+    vaultWriteTimer = setTimeout(async function write() {
+      // în timpul sincronizării nu atingem fișierele
+      if (syncing) { vaultWriteTimer = setTimeout(write, 500); return; }
       var ok = await writeVaultFile(rel, content);
       if (ok) { if (rel === active) lastDiskContent = content; refreshGitStatus(); }
     }, 500);
@@ -4548,6 +4559,17 @@
     rowHot.appendChild(lh); rowHot.appendChild(hotWrap);
     modalBody.appendChild(rowHot);
 
+    var rowSync = el('div', 'settings-row', ''), ls = el('div', 'grow', '');
+    ls.appendChild(el('strong', '', ro2 ? 'Sincronizare automată cu GitHub' : 'Automatic GitHub sync'));
+    ls.appendChild(el('div', 'desc', ro2
+      ? 'La pornire, după un minut fără tastare și la 5 minute: salvează, aduce și trimite notițele. La conflict se oprește și alegi tu. Cere un folder git cu remote „origin” (folosește un depozit privat).'
+      : 'At start, after a minute without typing and every 5 minutes: commit, pull and push. Stops on a conflict so you choose. Needs a git folder with an “origin” remote (use a private repository).'));
+    var chkSync = el('input', '', ''); chkSync.type = 'checkbox'; chkSync.id = 'autoSyncChk'; chkSync.disabled = !(bridge() && bridge().gitAutoSync);
+    try { chkSync.checked = localStorage.getItem(SYNC_KEY) === '1'; } catch (e) { /* noop */ }
+    chkSync.addEventListener('change', function () { try { localStorage.setItem(SYNC_KEY, chkSync.checked ? '1' : '0'); } catch (e) { /* noop */ } applyAutoSync(); });
+    rowSync.appendChild(ls); rowSync.appendChild(chkSync);
+    modalBody.appendChild(rowSync);
+
     var rowAuto = el('div', 'settings-row', '');
     var la = el('div', 'grow', '');
     la.appendChild(el('strong', '', ro2 ? 'Commit local automat la 5 minute' : 'Automatic local commit every 5 minutes'));
@@ -4825,6 +4847,7 @@
       var f = fmt[b.getAttribute('data-fmt')]; if (f) { b.title = f[lang === 'ro' ? 0 : 1]; b.setAttribute('aria-label', b.title); }
     });
     $('newNoteBtn').title = t('newNote');
+    $('menuArchiveBtn').textContent = lang === 'ro' ? 'Arhivează sarcinile terminate' : 'Archive finished tasks';
     $('reminderBtn').title = lang === 'ro' ? 'Memento: dată și oră' : 'Reminder: date and time';
     $('reminderBtn').setAttribute('aria-label', $('reminderBtn').title);
     $('fileMenuBtn').title = t('importOpen'); $('fileMenuBtn').setAttribute('aria-label', t('importOpen'));
@@ -4881,6 +4904,140 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('fileMenu').hidden) { setFileMenu(false); $('fileMenuBtn').focus(); } });
   $('openFolderMenuBtn').addEventListener('click', function () { if (bridge()) openElectronVault(true); else openBrowserVault(); });
 
+  /* ---------------- arhivare și mutare de sarcini ---------------- */
+  var ARCHIVE_NOTE = 'Arhiva.org';
+  function taskNames() { return Object.keys(files).filter(function (n) { return n !== ARCHIVE_NOTE; }); }
+  async function setNoteText(name, text) {
+    files[name] = text;
+    if (name === active) {
+      clearTimeout(vaultWriteTimer);
+      editor.value = text; lastDiskContent = text; updatePreview(); updateCursorPos();
+    }
+    await writeVaultFile(name, text);
+  }
+  // Scrie mai multe notițe deodată și oferă „Anulează”.
+  async function applyMove(changes, message) {
+    var ro = lang === 'ro', before = {}, names = Object.keys(changes);
+    if (active) files[active] = editor.value;
+    names.forEach(function (n) { before[n] = files[n]; if (files[n]) pushHistory(n, files[n], 'auto'); });
+    for (var i = 0; i < names.length; i++) await setNoteText(names[i], changes[names[i]]);
+    var done = function () { renderFileList(searchEl.value || ''); saveStore(); refreshGitStatus(); };
+    done();
+    showToast(message, 'ok', { actionLabel: ro ? 'Anulează' : 'Undo', duration: 8000, onAction: async function () {
+      // nu rescriem o notiță modificată între timp
+      var changed = names.some(function (n) { return (n === active ? editor.value : files[n]) !== changes[n]; });
+      if (changed) { showToast(ro ? 'Notița s-a schimbat; folosește Istoric versiuni.' : 'The note changed; use Version history.', 'err'); return; }
+      for (var k = 0; k < names.length; k++) {
+        if (before[names[k]] === undefined) { delete files[names[k]]; await deleteVaultFile(names[k]); }
+        else await setNoteText(names[k], before[names[k]]);
+      }
+      done();
+    } });
+  }
+  function archiveLines(lineList) {
+    var ro = lang === 'ro', name = active, text = editor.value, archive = files[ARCHIVE_NOTE] || '', blocks = [];
+    if (name === ARCHIVE_NOTE) return;
+    // de jos în sus, ca numerele liniilor rămase să nu se schimbe
+    lineList.slice().reverse().forEach(function (line) {
+      var cut = Org.extractSubtree(text, line);
+      if (!cut) return;
+      text = cut.rest; blocks.unshift(Org.markArchived(cut.block, name, isoOfDate(new Date())));
+    });
+    if (!blocks.length) { showToast(ro ? 'Nu există sarcini terminate de arhivat.' : 'No finished tasks to archive.', 'ok'); return; }
+    blocks.forEach(function (b) { archive = Org.appendBlock(archive, b); });
+    var changes = {}; changes[name] = text; changes[ARCHIVE_NOTE] = archive;
+    applyMove(changes, (ro ? 'Arhivate în Arhiva: ' : 'Archived: ') + blocks.length);
+  }
+  async function moveHeading(line) {
+    var ro = lang === 'ro', name = active;
+    var list = $('noteNames');
+    list.innerHTML = '';
+    taskNames().sort().forEach(function (n) { if (n !== name) { var opt = el('option', '', ''); opt.value = baseName(n); list.appendChild(opt); } });
+    var raw = await showDialog({ title: ro ? 'Mută în altă notă' : 'Move to another note', label: ro ? 'Notița destinație (poate fi nouă)' : 'Target note (may be new)', input: true, list: 'noteNames' });
+    if (!raw || name !== active) return;
+    var target = normalizeName(String(raw));
+    if (!target || target === name) return;
+    var cut = Org.extractSubtree(editor.value, line);
+    if (!cut) return;
+    var changes = {}; changes[name] = cut.rest; changes[target] = Org.appendBlock(files[target] || '', cut.block);
+    applyMove(changes, (ro ? 'Mutat în ' : 'Moved to ') + displayName(target) + ': ' + cut.title);
+  }
+  function headingMenu(ev, line) {
+    var ro = lang === 'ro';
+    showCtx(ev, [
+      { icon: '↗', label: ro ? 'Mută în altă notă…' : 'Move to another note…', fn: function () { moveHeading(line); } },
+      { icon: '▤', label: ro ? 'Arhivează' : 'Archive', fn: function () { archiveLines([line]); } }
+    ]);
+  }
+  outlineEl.addEventListener('contextmenu', function (ev) {
+    var b = ev.target.closest('button[data-line]');
+    if (b) headingMenu(ev, Number(b.getAttribute('data-line')));
+  });
+  preview.addEventListener('contextmenu', function (ev) {
+    var h = ev.target.closest('.org-headline[data-line]');
+    if (h && !ev.target.closest('a,input')) headingMenu(ev, Number(h.getAttribute('data-line')));
+  });
+  $('menuArchiveBtn').addEventListener('click', function () { closeNoteMenu(); archiveLines(Org.finishedSubtrees(editor.value)); });
+
+  /* ---------------- sincronizare automată cu GitHub ---------------- */
+  var SYNC_KEY = 'orgvault.autosync';
+  var syncTimer = null, syncIdleTimer = null, syncing = false, lastEditAt = 0, lastSyncState = '';
+  function autoSyncOn() {
+    try { return !!(bridge() && bridge().gitAutoSync) && localStorage.getItem(SYNC_KEY) === '1'; } catch (e) { return false; }
+  }
+  function showSyncState(state) {
+    var ro = lang === 'ro', node = $('syncStatus');
+    var time = new Date().toLocaleTimeString(ro ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    var text = { ok: (ro ? '⇅ sincronizat ' : '⇅ synced ') + time, offline: ro ? '⇅ offline' : '⇅ offline',
+      conflict: ro ? '⇅ conflict: deschide Source Control' : '⇅ conflict: open Source Control',
+      noremote: ro ? '⇅ fără depozit GitHub' : '⇅ no GitHub repository', norepo: ro ? '⇅ folderul nu are git' : '⇅ not a git folder',
+      error: ro ? '⇅ eroare la sincronizare' : '⇅ sync error' };
+    node.textContent = state ? text[state] || '' : '';
+  }
+  async function runAutoSync() {
+    if (!autoSyncOn() || syncing || vaultMode !== 'electron' || !vaultRoot) return;
+    syncing = true;
+    try {
+      // întâi scriem pe disc ce e în editor
+      clearTimeout(vaultWriteTimer);
+      if (active && editor.value !== lastDiskContent && await writeVaultFile(active, editor.value)) lastDiskContent = editor.value;
+      var before = editor.value, name = active;
+      var r = await bridge().gitAutoSync();
+      showSyncState(r.state);
+      if (r.state === 'conflict' && lastSyncState !== 'conflict') {
+        showToast((lang === 'ro' ? 'Conflict la sincronizare. Alege versiunea în Source Control: ' : 'Sync conflict. Choose a version in Source Control: ') + (r.files || []).join(', '), 'err');
+      }
+      $('syncStatus').title = r.message || '';
+      lastSyncState = r.state;
+      if (r.pulled || r.state === 'conflict') {
+        clearTimeout(vaultWriteTimer);
+        await reloadCurrentFolder();
+        // ai scris în aceeași notă care a venit modificată: păstrăm textul tău, iar cealaltă versiune intră în istoric
+        if (name === active && editor.value !== before && lastDiskContent !== before && lastDiskContent !== editor.value) {
+          pushHistory(name, lastDiskContent, 'auto');
+          showToast(lang === 'ro' ? 'Nota a fost modificată și pe alt dispozitiv. Cealaltă versiune este în Istoric versiuni.' : 'This note also changed on another device. That version is in Version history.', 'err');
+        }
+      }
+      var dirty = active && editor.value !== lastDiskContent;
+      syncing = false;
+      if (dirty) scheduleVaultWrite();
+      refreshGitStatus();
+    } catch (e) { showSyncState('error'); }
+    finally { syncing = false; }
+  }
+  function noteEdited() {
+    lastEditAt = Date.now();
+    clearTimeout(syncIdleTimer);
+    if (autoSyncOn()) syncIdleTimer = setTimeout(runAutoSync, 60000);
+  }
+  function applyAutoSync() {
+    clearInterval(syncTimer); clearTimeout(syncIdleTimer); syncTimer = null;
+    lastSyncState = ''; showSyncState('');
+    if (!autoSyncOn()) return;
+    syncTimer = setInterval(function () { if (Date.now() - lastEditAt >= 60000) runAutoSync(); }, 5 * 60000);
+    runAutoSync();
+  }
+
   /* ---------------- mementouri pentru sarcini cu oră ---------------- */
   var REMIND_KEY = 'orgvault.lastReminderCheck';
   function askNotifyPermission() {
@@ -4908,7 +5065,10 @@
       if (bridge() && bridge().showWindow) bridge().showWindow(); else window.focus();
       if (name && files[name]) openFile(name, item.line);
     };
-    showToast('⏰ ' + title + ' — ' + body, 'ok', { actionLabel: ro ? 'Deschide' : 'Open', duration: 20000, onAction: go });
+    showToast('⏰ ' + title + ' — ' + body, 'ok', { actionLabel: ro ? 'Deschide' : 'Open', duration: 24 * 3600000, onAction: go, more: [
+      { label: '+10 min', fn: function () { snooze(item, name, noteTitle, Date.now() + 10 * 60000); } },
+      { label: ro ? 'Mâine' : 'Tomorrow', fn: function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); snooze(item, name, noteTitle, d.getTime()); } }
+    ] });
     try {
       if (window.Notification && window.Notification.permission === 'granted') {
         var n = new window.Notification(title, { body: body, icon: 'electron/icon.png' });
@@ -4916,8 +5076,21 @@
       }
     } catch (e) { /* notificările pot fi dezactivate */ }
   }
+  var SNOOZE_KEY = 'orgvault.snoozes';
+  function snoozes() { try { return JSON.parse(localStorage.getItem(SNOOZE_KEY)) || []; } catch (e) { return []; } }
+  function saveSnoozes(list) { try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(list)); } catch (e) { /* noop */ } }
+  // Amânarea nu modifică notița: doar sună din nou mai târziu.
+  function snooze(item, name, noteTitle, at) {
+    var again = { title: item.title, line: item.line, kind: item.kind, at: at };
+    saveSnoozes(snoozes().concat({ item: again, name: name, noteTitle: noteTitle }));
+  }
   function checkReminders() {
     var now = Date.now(), since = 0;
+    var due = snoozes().filter(function (z) { return z.item.at <= now; });
+    if (due.length) {
+      saveSnoozes(snoozes().filter(function (z) { return z.item.at > now; }));
+      due.forEach(function (z) { notifyReminder(z.item, z.name, z.noteTitle); });
+    }
     try { since = Number(localStorage.getItem(REMIND_KEY)) || 0; } catch (e) { /* noop */ }
     // Ratate cât aplicația era închisă: cel mult ultimele 12 ore.
     since = since ? Math.max(since, now - 12 * 3600000) : now - 60000;
@@ -4928,7 +5101,7 @@
         if (!seen[key]) { seen[key] = true; notifyReminder(it, name, noteTitle); }
       });
     }
-    Object.keys(files).forEach(function (name) { fire(name === active ? editor.value : files[name], name, displayName(name)); });
+    taskNames().forEach(function (name) { fire(name === active ? editor.value : files[name], name, displayName(name)); });
     stickies.forEach(function (s) { fire(s.body, null, s.title || 'Sticky'); });
     try { localStorage.setItem(REMIND_KEY, String(now)); } catch (e) { /* noop */ }
   }
@@ -5049,6 +5222,7 @@
     if (!openedFolder) openFile(active);
     if (firstRun) setWelcome(true);
     checkReminders();
+    applyAutoSync();
     // Sticky notes deschise la pornire
     stickies.filter(function (s) { return s.open; }).forEach(function (s) {
       if (bridge() && bridge().openSticky) {

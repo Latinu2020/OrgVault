@@ -338,3 +338,8 @@ inner headlines.
 - Panouri rearanjate: un singur buton per acțiune, filele „Notă” și „Calendar” / Cleaner panels: one button per action, Note and Calendar tabs.
 - Sticky notes: randare lizibilă pe culoare, paletă de culori, liste continuate cu Enter, Ctrl+Enter / B / I.
 - Texte corectate și fereastra „Despre” într-o singură limbă / Corrected text, single-language About.
+
+* Nelansat / Unreleased
+- Sincronizare automată cu GitHub (opțională) / Optional automatic GitHub sync.
+- Arhivare și mutare de sarcini între notițe / Archive and move tasks between notes.
+- Mementouri amânabile (+10 min, mâine), care rămân pe ecran / Snoozable reminders that stay on screen.
