@@ -107,6 +107,20 @@ function sendToMain(channel, payload) {
 
 /* ---------------- controale de fereastră ---------------- */
 ipcMain.on('window:show', () => showMain());
+// Memento ca notificare de sistem: rămâne în centrul de notificări; click deschide nota.
+const liveReminders = new Set(); // referință, altfel click-ul se pierde
+ipcMain.on('reminder:notify', (event, data) => {
+  if (!Notification.isSupported() || !data) return;
+  const n = new Notification({
+    title: String(data.title || 'OrgVault').slice(0, 120),
+    body: String(data.body || '').slice(0, 300),
+    icon: ICON, silent: !!data.silent, timeoutType: 'never'
+  });
+  liveReminders.add(n);
+  n.on('click', () => { showMain(); if (!event.sender.isDestroyed()) event.sender.send('reminder:open', data.id); liveReminders.delete(n); });
+  n.on('failed', () => liveReminders.delete(n));
+  n.show();
+});
 ipcMain.on('window:minimize', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.minimize();

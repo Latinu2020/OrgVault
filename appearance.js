@@ -13,15 +13,17 @@
     { id: 'coral', hex: '#f2776a', ro: 'Coral', en: 'Coral' },
     { id: 'rose', hex: '#ef6fa5', ro: 'Roz', en: 'Rose' }
   ];
+  var FONTS = { inter: '', nunito: '"Nunito Sans Variable","Segoe UI",system-ui,sans-serif', system: '"Segoe UI",system-ui,-apple-system,Arial,sans-serif' };
   var FS_MIN = 12, FS_MAX = 20, FS_DEFAULT = 14;
 
   function get() {
-    var o = { accent: '', density: 'standard', fs: 0 };
+    var o = { accent: '', density: 'standard', fs: 0, font: 'inter' };
     try {
       var s = JSON.parse(localStorage.getItem(KEY) || '{}');
       if (s && typeof s === 'object') {
         if (/^#[0-9a-f]{6}$/i.test(s.accent || '')) o.accent = s.accent.toLowerCase();
         if (s.density === 'compact' || s.density === 'spacious') o.density = s.density;
+        if (s.font === 'nunito' || s.font === 'system') o.font = s.font;
         var f = parseInt(s.fs, 10);
         if (f >= FS_MIN && f <= FS_MAX) o.fs = f;
       }
@@ -49,6 +51,7 @@
 
   function apply() {
     var root = document.documentElement, o = get();
+    if (FONTS[o.font]) root.style.setProperty('--ui-font', FONTS[o.font]); else root.style.removeProperty('--ui-font');
     if (o.density === 'standard') root.removeAttribute('data-density'); else root.setAttribute('data-density', o.density);
     if (o.fs) {
       root.style.setProperty('--content-fs', o.fs + 'px');

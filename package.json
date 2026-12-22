@@ -30,6 +30,7 @@
       "searchreplace.js",
       "app.js",
       "appearance.js",
+      "fonts/**",
       "sticky.html",
       "sticky.css",
       "sticky.js",

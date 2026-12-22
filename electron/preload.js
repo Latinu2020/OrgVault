@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
   close: () => ipcRenderer.send('window:close'),
   showWindow: () => ipcRenderer.send('window:show'),
+  notify: (data) => ipcRenderer.send('reminder:notify', data),
+  onReminderOpen: (cb) => ipcRenderer.on('reminder:open', (event, id) => cb(id)),
   exportPDF: (html, defaultName) => ipcRenderer.invoke('export:pdf', { html, defaultName }),
 
   // Vault pe folder real

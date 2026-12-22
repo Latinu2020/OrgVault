@@ -343,3 +343,6 @@ inner headlines.
 - Sincronizare automată cu GitHub (opțională) / Optional automatic GitHub sync.
 - Arhivare și mutare de sarcini între notițe / Archive and move tasks between notes.
 - Mementouri amânabile (+10 min, mâine), care rămân pe ecran / Snoozable reminders that stay on screen.
+* Nelansat / Unreleased
+- Temă nouă „Nord Night” și fonturi incluse (Inter, Nunito Sans, JetBrains Mono) / New theme and bundled fonts.
+- Sunet la memento, notificare care rămâne în centrul de notificări, buton de test / Reminder sound, persistent system notification, test button.

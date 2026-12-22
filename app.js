@@ -301,7 +301,7 @@
   var stickies = [];
   var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
-  var currentTheme = 'default';
+  var currentTheme = 'nord-night';
   try { var __th0 = localStorage.getItem('orgvault.theme'); if (__th0) currentTheme = __th0; } catch (e) { /* noop */ }
   try {
     var raw = localStorage.getItem(STORE_KEY);
@@ -1924,8 +1924,8 @@
     function c(icon, roL, enL, roH, enH, keys, run) {
       return { icon: icon, label: ro ? roL : enL, hint: ro ? roH : enH, keys: keys || '', run: run };
     }
-    var themes = ['default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
-    var themeNames = { 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
+    var themes = ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
+    var themeNames = { 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
     return [
       c('＋', 'Notă nouă', 'New note', 'Creează o notiță (cu șablon)', 'Create a note (with template)', '', function () { openModal('newnote'); }),
       c('⚡', 'Captură rapidă', 'Quick capture', 'Adaugă o idee în Inbox', 'Add an idea to Inbox', 'Ctrl+Alt+N', function () { openModal('capture'); }),
@@ -4485,16 +4485,43 @@
     var rowTheme = el('div', 'settings-row', '');
     var lt = el('div', '', '');
     lt.appendChild(el('strong', '', t('theme')));
-    lt.appendChild(el('div', 'desc', 'Tokyo Night · Storm · Day · City Lights · Midnight'));
+    lt.appendChild(el('div', 'desc', 'Nord Night · Tokyo Night · City Lights · Midnight'));
     var sel = el('select', 'theme-select-settings', '');
-    ['default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
-      var o = el('option', '', ({ 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
+    ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
+      var o = el('option', '', ({ 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
       o.value = v; if (v === currentTheme) o.selected = true; sel.appendChild(o);
     });
     sel.addEventListener('change', function () { applyTheme(sel.value); });
     rowTheme.appendChild(lt); rowTheme.appendChild(sel);
     modalBody.appendChild(rowTheme);
     renderAppearanceRows(modalBody, ro2);
+
+    var rowFont = el('div', 'settings-row', ''), lf = el('div', 'grow', '');
+    lf.appendChild(el('strong', '', ro2 ? 'Font' : 'Font'));
+    lf.appendChild(el('div', 'desc', ro2 ? 'Fontul interfeței și al notițelor.' : 'Interface and note font.'));
+    var selFont = el('select', '', ''); selFont.id = 'fontSelect';
+    [['inter', 'Inter'], ['nunito', 'Nunito Sans'], ['system', ro2 ? 'Sistem (Segoe UI)' : 'System (Segoe UI)']].forEach(function (d) {
+      var o = el('option', '', d[1]); o.value = d[0]; selFont.appendChild(o);
+    });
+    selFont.value = window.OVAppearance.get().font;
+    selFont.addEventListener('change', function () { window.OVAppearance.set({ font: selFont.value }); });
+    rowFont.appendChild(lf); rowFont.appendChild(selFont);
+    modalBody.appendChild(rowFont);
+
+    var rowSound = el('div', 'settings-row', ''), lsn = el('div', 'grow', '');
+    lsn.appendChild(el('strong', '', ro2 ? 'Sunet la memento' : 'Reminder sound'));
+    lsn.appendChild(el('div', 'desc', ro2 ? 'Un clopoțel scurt, pe lângă notificarea Windows.' : 'A short chime along with the system notification.'));
+    var bTest = el('button', 'btn small', ro2 ? 'Testează' : 'Test'); bTest.type = 'button'; bTest.id = 'testNotifyBtn';
+    bTest.addEventListener('click', function () {
+      var go = function () { if (bridge() && bridge().showWindow) bridge().showWindow(); };
+      if (soundOn()) chime();
+      if (window.Notification && window.Notification.permission === 'default') window.Notification.requestPermission();
+      systemNotify('OrgVault', ro2 ? 'Așa arată un memento.' : 'This is what a reminder looks like.', go);
+    });
+    var chkSound = el('input', '', ''); chkSound.type = 'checkbox'; chkSound.id = 'soundChk'; chkSound.checked = soundOn();
+    chkSound.addEventListener('change', function () { try { localStorage.setItem(SOUND_KEY, chkSound.checked ? '1' : '0'); } catch (e) { /* noop */ } });
+    rowSound.appendChild(lsn); rowSound.appendChild(bTest); rowSound.appendChild(chkSound);
+    modalBody.appendChild(rowSound);
 
     var rowLive = el('div', 'settings-row', '');
     var ll = el('div', 'grow', '');
@@ -5069,9 +5096,39 @@
       { label: '+10 min', fn: function () { snooze(item, name, noteTitle, Date.now() + 10 * 60000); } },
       { label: ro ? 'Mâine' : 'Tomorrow', fn: function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); snooze(item, name, noteTitle, d.getTime()); } }
     ] });
+    if (soundOn()) chime();
+    systemNotify(title, body, go);
+  }
+  var SOUND_KEY = 'orgvault.sound';
+  function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; } }
+  var audioCtx = null;
+  // Clopoțel scurt și blând, generat (fără fișier audio).
+  function chime() {
     try {
-      if (window.Notification && window.Notification.permission === 'granted') {
-        var n = new window.Notification(title, { body: body, icon: 'electron/icon.png' });
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      audioCtx.resume();
+      [[659.25, 0], [880, 0.18], [1318.5, 0.36]].forEach(function (tone) {
+        var osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), at = audioCtx.currentTime + tone[1];
+        osc.type = 'sine'; osc.frequency.value = tone[0];
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.18, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(at); osc.stop(at + 1);
+      });
+    } catch (e) { /* fără sunet */ }
+  }
+  var notifyOpeners = {}, notifyCount = 0;
+  if (bridge() && bridge().onReminderOpen) bridge().onReminderOpen(function (id) { if (notifyOpeners[id]) notifyOpeners[id](); });
+  function systemNotify(title, body, go) {
+    try {
+      if (bridge() && bridge().notify) {
+        var id = String(++notifyCount); notifyOpeners[id] = go;
+        bridge().notify({ id: id, title: title, body: body, silent: soundOn() });
+      } else if (window.Notification && window.Notification.permission === 'granted') {
+        var n = new window.Notification(title, { body: body, icon: 'electron/icon.png', silent: soundOn() });
         n.onclick = go;
       }
     } catch (e) { /* notificările pot fi dezactivate */ }

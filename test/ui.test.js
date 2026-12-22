@@ -272,6 +272,36 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     assert((await page.textContent('#toasts')).includes('Istoric'));
     check('Typing during a sync loses neither version');
 
+    // ---- temă, fonturi, sunet și notificare ----
+    page = await open(() => {
+      window.__tones = 0;
+      window.AudioContext = class { constructor() { this.currentTime = 0; this.destination = {}; } resume() {}
+        createOscillator() { return { frequency: {}, connect() {}, start() { window.__tones++; }, stop() {} }; }
+        createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } };
+      window.__sent = [];
+      window.orgvaultElectron = { notify: (d) => window.__sent.push(d), onReminderOpen: (cb) => { window.__open = cb; }, showWindow() {}, minimize() {}, toggleMaximize() {}, close() {} };
+    });
+    await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
+    await page.reload();
+    await page.evaluate(() => { const w = document.getElementById('welcome'); if (!w.hidden) document.getElementById('welcomeExample').click(); });
+    assert.strictEqual(await page.getAttribute('html', 'data-theme'), 'nord-night');
+    const fontOk = () => page.evaluate(async () => (await document.fonts.load('14px "Inter Variable"', 'șț')).length > 0);
+    assert(await fontOk(), 'bundled font loads, with Romanian letters');
+    assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Inter Variable'));
+    await page.click('#ribbonSettings');
+    await page.selectOption('#fontSelect', 'nunito');
+    assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Nunito Sans Variable'));
+    await page.click('#testNotifyBtn');
+    assert(await page.evaluate(() => window.__tones) > 0, 'chime');
+    assert.strictEqual(await page.evaluate(() => window.__sent.length), 1);
+    assert.strictEqual(await page.evaluate(() => window.__sent[0].silent), true, 'no second system sound');
+    await page.uncheck('#soundChk');
+    await page.evaluate(() => { window.__tones = 0; });
+    await page.click('#testNotifyBtn');
+    assert.strictEqual(await page.evaluate(() => window.__tones), 0);
+    await page.click('#modalClose');
+    check('New theme, bundled fonts, reminder sound and system notification');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

@@ -6,7 +6,7 @@
   <title>OrgVault — note Org Mode, randate modern</title>
   <link rel="icon" type="image/svg+xml" href="electron/icon.svg">
   <script>
-    try { var __th = localStorage.getItem('orgvault.theme'); if (__th) document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
+    try { var __th = localStorage.getItem('orgvault.theme') || 'nord-night'; document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
   </script>
   <link rel="stylesheet" href="styles.css">
   <script src="appearance.js"></script>
@@ -81,6 +81,7 @@
           <div id="themePop" class="theme-pop" role="dialog" aria-labelledby="themeLabel" hidden>
             <div class="theme-pop-head"><span id="themeLabel">Temă</span></div>
             <div class="theme-list" role="radiogroup" aria-labelledby="themeLabel">
+              <button type="button" class="theme-opt" data-theme-opt="nord-night" role="radio" aria-checked="false"><span class="theme-swatch sw-nord-night"></span><span class="theme-opt-name">Nord Night</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="default" role="radio" aria-checked="true"><span class="theme-swatch sw-default"></span><span class="theme-opt-name">OrgVault Dark</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="tokyo-night" role="radio" aria-checked="false"><span class="theme-swatch sw-tokyo-night"></span><span class="theme-opt-name">Tokyo Night</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="tokyo-storm" role="radio" aria-checked="false"><span class="theme-swatch sw-tokyo-storm"></span><span class="theme-opt-name">Tokyo Night Storm</span><span class="theme-check">✓</span></button>
