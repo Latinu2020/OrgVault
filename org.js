@@ -140,8 +140,24 @@
     return out;
   }
 
+  // Desface ținta unui link intern: fișier, titlu sau :ID:.
+  function parseLink(target) {
+    var t = String(target || '').trim(), out = { file: '', heading: '', id: '' };
+    var id = /^id:(.+)$/i.exec(t);
+    if (id) { out.id = id[1].trim(); return out; }
+    t = t.replace(/^file:/i, '').replace(/^(\.{1,2}\/)+/, '').split('|')[0];
+    if (t.charAt(0) === '*') { out.heading = t; return out; }
+    var sep = t.indexOf('::'), hash = t.indexOf('#');
+    if (sep > -1) { out.file = t.slice(0, sep); out.heading = t.slice(sep + 2); }
+    else if (hash > 0) { out.file = t.slice(0, hash); out.heading = t.slice(hash + 1); }
+    else out.file = t;
+    return out;
+  }
+
   function linkHtml(target, desc, depth, options) {
     var label = desc;
+    var bar = String(target).indexOf('|');
+    if (label == null && bar > 0 && !isExternal(target)) { label = String(target).slice(bar + 1); }
     if (label == null) {
       // [[fișier.org::*Titlu]] → eticheta este titlul
       label = String(target).indexOf('::') > -1
@@ -687,7 +703,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    planTask: planTask, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, parseLink: parseLink, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),

@@ -50,7 +50,7 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 ### Writing
 - Read, Edit and Split modes, plus block-level Live Preview.
 - Slash menu (`/`) for headings, tasks, tables, code blocks, callouts, dates and queries.
-- Wiki links with `[[`, heading links, block references and embeds (`![[note]]`).
+- Wiki links with `[[`, heading, `id:` and `file:` links, aliases, block references and embeds (`![[note]]`). <kbd>Ctrl</kbd>+click follows a link while editing.
 - Tables that realign on <kbd>Tab</kbd>, with rows, columns, alignment, sorting and styles.
 - Paste or drop images; captions and widths through `#+CAPTION:` and `#+ATTR_ORG:`.
 
@@ -68,11 +68,12 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 - **Archive and move** headlines between notes; archive all finished tasks in one step.
 
 ### Finding and organising
-- Vault folder with drag-and-drop and right-click menus.
+- Folders as in Obsidian, with drag-and-drop, right-click menus and a note and folder count.
 - Search with filters: `tag:work`, `todo:next`, `path:Projects`, `"exact phrase"`.
 - Find and replace in a note or the whole vault, with plain text or regular expressions.
-- Backlinks, outline, tags, link graph, quick switcher and command palette.
-- Dataview-style queries (`TABLE`, `LIST`, `TASK`).
+- Backlinks, outline, tags, quick switcher and command palette.
+- Link graph with drag, zoom, search, neighbours only and folder colours.
+- Dataview-style queries (`TABLE`, `LIST`, `TASK`, `GROUP BY`): sort and filter tables, tick tasks in place.
 - Import Markdown and Obsidian folders, converted to Org.
 
 ### Sync, safety and export

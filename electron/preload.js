@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
 
   // Vault pe folder real
   selectVault: () => ipcRenderer.invoke('vault:select'),
+  makeFolder: (relPath) => ipcRenderer.invoke('vault:mkdir', { relPath }),
+  removeEmptyFolder: (relPath) => ipcRenderer.invoke('vault:rmdir', { relPath }),
   createVault: (name) => ipcRenderer.invoke('vault:create', { name }),
   openVault: (root) => ipcRenderer.invoke('vault:open', { root }),
   writeVaultFile: (relPath, content) => ipcRenderer.invoke('vault:write', { relPath, content }),

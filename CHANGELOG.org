@@ -351,3 +351,8 @@ inner headlines.
 - Nord Night mai închis / Darker Nord Night.
 - Export HTML / PDF cu fonturile aplicației, pagini numerotate în PDF și Word, export din click dreapta / Better exports.
 - Reparat: export PDF pentru note mari / Fixed PDF export of large notes.
+- Foldere noi (și goale) ca în Obsidian, numărul de notițe și foldere / Real folders and vault counts.
+- Linkuri: id:, #titlu, |alias, *titlu și Ctrl+clic în editor / More link forms and Ctrl+click.
+- Iconițe Lucide / Lucide icons.
+- Graf: tragere, zoom, căutare, vecini, culori pe foldere / Better graph view.
+- Dataview: sarcini bifabile, sortare și filtru în tabele, GROUP BY / Better queries.

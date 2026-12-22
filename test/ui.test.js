@@ -348,6 +348,93 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     assert(docx.includes('word/footer1.xml') && docx.includes('NUMPAGES'));
     check('HTML and Word exports carry page layout and numbering');
 
+    // ---- linkuri, foldere, numărătoare ----
+    const lf = { files: { 'A.org': '- [[id:abc-123]]\n- [[Tinta#Capitol]]\n- [[Tinta|alias]]\n- [[*Local]]\n- [[file:Proiecte/Tinta.org]]\n* Local\n', 'Proiecte/Tinta.org': '* Capitol\n:PROPERTIES:\n:ID: abc-123\n:END:\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(lf)) + ')');
+    const openA = () => page.locator('#fileList .file-item[title="A.org"]').click();
+    for (const [i, want] of [[0, 'Tinta'], [1, 'Tinta'], [2, 'Tinta'], [3, 'A'], [4, 'Tinta']]) {
+      await openA();
+      await page.locator('#preview a.org-link').nth(i).click();
+      await page.waitForTimeout(80);
+      assert.strictEqual(await page.title(), 'OrgVault — ' + want, 'link ' + i);
+      assert(await page.locator('#promptOverlay').isHidden(), 'link ' + i + ' does not offer to create a note');
+    }
+    await openA();
+    await page.keyboard.press('Control+e');
+    const at = await page.evaluate(() => { const e = document.getElementById('editor'); const i = e.value.indexOf('Tinta|'); e.focus(); e.setSelectionRange(i, i); return i; });
+    assert(at > 0);
+    await page.dispatchEvent('#editor', 'click', { ctrlKey: true });
+    assert.strictEqual(await page.title(), 'OrgVault — Tinta');
+    check('Every link form opens its note, also with Ctrl+click in the editor');
+
+    assert.strictEqual(await page.textContent('#vaultStats'), '2 notițe · 1 folder');
+    await page.click('#newFolderBtn');
+    await page.fill('#promptInput', 'Arhivă/2027');
+    await page.click('#promptOk');
+    assert.strictEqual(await page.locator('#fileList summary[data-path="Arhivă/2027/"]').count(), 1);
+    assert.strictEqual(await page.textContent('#vaultStats'), '2 notițe · 3 foldere');
+    assert((await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).folders)).includes('Arhivă/2027/'), 'empty folder is saved');
+    await page.reload();
+    await page.locator('#fileList summary[data-path="Arhivă/"]').waitFor({ state: 'attached', timeout: 5000 });
+    await page.locator('#fileList summary[data-path="Arhivă/"]').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Șterge folderul' }).click();
+    await page.click('#promptOk');
+    await page.waitForFunction(() => document.getElementById('vaultStats').textContent === '2 notițe · 1 folder');
+    check('Empty folders can be created, persist and be deleted; notes are counted');
+
+    // ---- dataview și graf ----
+    const gv = { files: { 'A.org': '#+BEGIN_DATAVIEW\nTASK\nFROM "B"\n#+END_DATAVIEW\n#+BEGIN_DATAVIEW\nTABLE tasks\n#+END_DATAVIEW\n[[B]]\n', 'p/B.org': '* TODO unu\n* TODO doi\n', 'C.org': '* c\n', 'D.org': '* d\n', 'E.org': '* e\n', 'F.org': '* f\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(gv)) + ')');
+    await page.locator('#preview .dv-check').first().click();
+    assert((await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['p/B.org'])).includes('* DONE unu'));
+    const names = () => page.locator('#preview .dv-table tbody tr:visible td:first-child').allTextContents();
+    await page.locator('#preview .dv-table th', { hasText: 'Deschise' }).click();
+    await page.locator('#preview .dv-table th', { hasText: 'Deschise' }).click();
+    assert.strictEqual((await names())[0], 'B', 'sorted by column, descending');
+    await page.fill('#preview .dv-filter', 'C');
+    assert.deepStrictEqual(await names(), ['C']);
+    assert.strictEqual(await page.locator('.table-toolbar:visible').count(), 0);
+    check('Dataview tasks can be ticked and tables sorted and filtered');
+
+    await page.click('#ribbonGraph');
+    const nodes = () => page.locator('#modalBody .graph-node:visible').count();
+    assert.strictEqual(await nodes(), 6);
+    await page.check('#graphLocal');
+    assert.strictEqual(await nodes(), 2);
+    await page.uncheck('#graphLocal');
+    await page.uncheck('#graphOrphans');
+    assert.strictEqual(await nodes(), 2);
+    await page.check('#graphOrphans');
+    await page.fill('#graphSearch', 'C');
+    assert.strictEqual(await page.locator('#modalBody .graph-node.dim').count(), 5);
+    await page.fill('#graphSearch', '');
+    const circle = page.locator('#modalBody .graph-node[data-name="C.org"] circle');
+    const before = await circle.getAttribute('cx');
+    const box = await circle.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + 40, { steps: 4 }); await page.mouse.up();
+    assert.notStrictEqual(await circle.getAttribute('cx'), before, 'node dragged');
+    assert(!(await page.locator('#modalOverlay').isHidden()), 'dragging does not open the note');
+    await page.locator('#modalBody .graph-node[data-name="C.org"] circle').click();
+    assert.strictEqual(await page.title(), 'OrgVault — C');
+    check('Graph filters, searches, drags and opens notes');
+
+    await page.click('#ribbonGraph');
+    const dotColors = await page.locator('#modalBody .graph-legend i').evaluateAll((l) => l.map((d) => d.style.backgroundColor || d.style.background));
+    const fill = (n) => page.locator('#modalBody .graph-node[data-name="' + n + '"] circle').evaluate((c) => c.style.fill);
+    assert.strictEqual(await fill('D.org'), dotColors[0], 'root colour matches the legend');
+    assert.strictEqual(await fill('p/B.org'), dotColors[1], 'folder colour matches the legend');
+    await page.keyboard.press('Escape');
+
+    const rn = { files: { 'A.org': '[[file:p/B.org]] [[B::*unu][x]] [[B#unu]] [[B|y]]', 'p/B.org': '* unu\n' }, active: 'p/B.org', tabs: ['p/B.org'] };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(rn)) + ')');
+    await page.keyboard.press('F2');
+    await page.fill('#promptInput', 'p/Z');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['p/Z.org'] != null);
+    assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['A.org']), '[[file:p/Z.org]] [[Z::*unu][x]] [[Z#unu]] [[Z|y]]');
+    check('Renaming a note keeps every link form pointing to it');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

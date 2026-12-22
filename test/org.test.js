@@ -267,4 +267,27 @@ check('planificare: pune, mută și scoate data, păstrând ora și repetarea', 
   assert.strictEqual(Org.planTask(plain, 0, null), plain);
 });
 
+check('linkuri: desface file:, ::*, #, |, id: și *titlu', () => {
+  const p = Org.parseLink;
+  assert.deepStrictEqual(p('file:./a/N.org::*Cap'), { file: 'a/N.org', heading: '*Cap', id: '' });
+  assert.deepStrictEqual(p('N#Cap'), { file: 'N', heading: 'Cap', id: '' });
+  assert.deepStrictEqual(p('N|alias'), { file: 'N', heading: '', id: '' });
+  assert.deepStrictEqual(p('*Local'), { file: '', heading: '*Local', id: '' });
+  assert.deepStrictEqual(p('id:abc-1'), { file: '', heading: '', id: 'abc-1' });
+  assert.deepStrictEqual(p('../N'), { file: 'N', heading: '', id: '' });
+  assert(Org.render('[[N|Numele]]').includes('>Numele</a>'));
+});
+
+check('dataview: grupare, casete bifabile și etichete în engleză', () => {
+  const Dataview = require('../dataview.js');
+  const files = { 'A.org': '* TODO a1\n* DONE a2\n- [ ] caseta\n', 'b/B.org': '* TODO b1\n' };
+  const out = Dataview.run('TASK\nGROUP BY file', files, '2026-12-22', 'en');
+  assert(out.includes('class="dv-group"') && out.indexOf('>A<') < out.indexOf('>B<'));
+  assert(out.includes('data-file="b/B.org" data-line="0" data-kind="headline"'));
+  assert(out.includes('data-kind="checkbox"') && !out.includes('disabled'));
+  assert(out.includes('4 results'));
+  assert(Dataview.run('TABLE file', files, '2026-12-22', 'en').includes('<th>Note</th><th>File</th>'));
+  assert(Dataview.run('TABLE file', files, '2026-12-22').includes('<th>Notă</th><th>Fișier</th>'));
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

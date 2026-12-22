@@ -1258,3 +1258,32 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 .kb-act{border:1px solid var(--border-soft);background:transparent;color:var(--muted);border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer}
 .kb-act:hover,.kb-act:focus-visible{border-color:var(--accent);color:var(--accent)}
 .kb-progress{color:var(--c3)}
+
+/* iconițe Lucide în arbore */
+:root{--ico-doc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5' /%3E%3Cpath d='M10 9H8' /%3E%3Cpath d='M16 13H8' /%3E%3Cpath d='M16 17H8' /%3E%3C/svg%3E");--ico-folder:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z' /%3E%3C/svg%3E");--ico-folder-open:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2' /%3E%3C/svg%3E")}
+.folder-node>summary .folder-name::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:currentColor;opacity:.65;-webkit-mask:var(--ico-folder) center/contain no-repeat;mask:var(--ico-folder) center/contain no-repeat}
+.folder-node[open]>summary .folder-name::before{-webkit-mask-image:var(--ico-folder-open);mask-image:var(--ico-folder-open)}
+.vault-stats{margin-top:auto;padding:8px 6px 2px;font-size:11.5px;color:var(--faint);border-top:1px solid var(--border-soft)}
+
+/* ---- graf ---- */
+#modal[data-kind="graph"]{width:min(1280px,96vw);height:88vh}
+#modal[data-kind="graph"] #modalBody{display:flex;flex-direction:column;gap:10px;overflow:hidden;flex:1}
+#modalBody .graph-svg{flex:1;min-height:0;height:auto;cursor:grab;touch-action:none;user-select:none}
+.graph-bar{flex-wrap:wrap}
+.graph-opt{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.graph-node,.graph-edge{transition:opacity .12s}
+.graph-node.dim{opacity:.18}.graph-edge.dim{opacity:.12}
+.graph-edge.hot{stroke:var(--accent);stroke-width:2}
+.graph-node text{text-anchor:middle}
+.graph-node:focus{outline:none}.graph-node:focus circle{stroke:var(--text);stroke-width:2}
+.graph-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted)}
+.graph-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+/* ---- interogări ---- */
+.dv-filter{display:block;margin:10px auto 0;width:100%;background:var(--input-bg);border:1px solid var(--border-soft);border-radius:8px;color:var(--text);padding:5px 10px;font:inherit;font-size:12.5px}
+.dv-table th{cursor:pointer;user-select:none}
+.dv-table th:hover{color:var(--accent)}
+.dv-table th[data-sort="asc"]::after{content:" ▲";font-size:9px}
+.dv-table th[data-sort="desc"]::after{content:" ▼";font-size:9px}
+.dv-check{cursor:pointer}
+.dv-group{margin:12px auto}
+.dv-group-title{font-weight:700;font-size:12.5px;padding-bottom:3px;border-bottom:1px solid var(--border-soft);margin-bottom:4px}

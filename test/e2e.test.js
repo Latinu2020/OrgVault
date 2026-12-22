@@ -178,6 +178,15 @@ async function waitUntil(fn, message, timeout = 10000) {
     await stickyClosePromise;
     check('Sticky window closes cleanly');
 
+    // ---- foldere reale pe disc ----
+    await mainPage.click('#newFolderBtn');
+    await mainPage.fill('#promptInput', 'Proiecte/Gol');
+    await mainPage.click('#promptOk');
+    await waitUntil(() => fs.existsSync(path.join(vaultDir, 'Proiecte', 'Gol')), 'folder is created on disk');
+    await mainPage.reload();
+    await waitUntil(async () => (await mainPage.locator('#fileList summary[data-path="Proiecte/Gol/"]').count()) === 1, 'empty folder is listed after reload');
+    check('Folders are created on disk and listed even when empty');
+
     // ---- export PDF al unei note mari (peste limita unui URL de 2 MB) ----
     const pdfPath = path.join(tmpDir, 'mare.pdf');
     await electronApp.evaluate(({ dialog }, target) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: target }); }, pdfPath);

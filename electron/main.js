@@ -148,13 +148,14 @@ function safeVaultPath(rel) {
 
 async function scanVault(root) {
   const files = [];
+  const folders = [];
   async function walk(dir) {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (entry.name === '.git' || entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
+      if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
       else if (entry.isFile() && /\.org$/i.test(entry.name)) {
         const content = await fs.promises.readFile(full, 'utf8');
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
@@ -162,7 +163,7 @@ async function scanVault(root) {
     }
   }
   await walk(root);
-  return { root, files };
+  return { root, files, folders };
 }
 
 function syncLinkedStickies(data) {
@@ -236,6 +237,25 @@ ipcMain.handle('vault:open', async (event, payload) => {
   } catch (e) { return null; }
   await setVaultRoot(root);
   return scanVault(vaultRoot);
+});
+
+ipcMain.handle('vault:mkdir', async (event, payload) => {
+  await fs.promises.mkdir(safeVaultPath(payload.relPath), { recursive: true });
+  return true;
+});
+
+// Șterge doar foldere goale; orice fișier rămas (ex. atașament) păstrează folderul.
+ipcMain.handle('vault:rmdir', async (event, payload) => {
+  const top = safeVaultPath(payload.relPath);
+  if (top === path.resolve(vaultRoot)) return false;
+  async function prune(dir) {
+    for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) await prune(path.join(dir, entry.name));
+    }
+    await fs.promises.rmdir(dir).catch((e) => { if (e.code !== 'ENOTEMPTY' && e.code !== 'EEXIST') throw e; });
+  }
+  await prune(top).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+  return true;
 });
 
 ipcMain.handle('vault:write', async (event, payload) => {
