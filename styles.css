@@ -1201,7 +1201,7 @@ html[data-density="spacious"] .ctx-item,html[data-density="spacious"] .palette-h
 #fileMenu label:hover{background:var(--surface-hover)}
 #fileMenu .hint{margin:6px 0 0;padding:8px 10px 4px;border-top:1px solid var(--border-soft)}
 .rp-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-.rp-tab{flex-direction:row;justify-content:center;gap:7px}
+.rp-tab{flex-direction:row;justify-content:center;gap:13px}
 .rp-tab-label{font-size:12px}
 #welcome{position:fixed;inset:38px 0 0 0;z-index:150;display:grid;place-items:center;overflow:auto;padding:24px;background:var(--bg)}
 #welcome[hidden]{display:none}
