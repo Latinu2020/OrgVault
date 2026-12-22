@@ -354,6 +354,20 @@ ipcMain.handle('vault:write-binary', async (event, payload) => {
   return true;
 });
 
+// Atașamentele se deschid cu aplicația sistemului doar pentru tipuri care nu pot executa cod.
+ipcMain.handle('vault:find-asset', async (event, payload) => {
+  for (const rel of payload.candidates || []) {
+    try { if ((await fs.promises.stat(safeVaultPath(rel))).isFile()) return rel; } catch (e) { /* următorul */ }
+  }
+  return null;
+});
+
+ipcMain.handle('vault:open-attachment', async (event, payload) => {
+  const target = safeVaultPath(payload.relPath);
+  if (!/\.(pdf|docx|xlsx|pptx|odt|ods|odp|csv|png|jpe?g|gif|webp|bmp|mp3|wav|m4a|ogg|mp4|webm|mov)$/i.test(target)) return false;
+  return (await shell.openPath(target)) === '';
+});
+
 ipcMain.handle('file:save-as', async (event, payload) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showSaveDialog(parent, {
@@ -855,6 +869,15 @@ ipcMain.handle('export:pdf', async (event, payload) => {
     fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 });
+
+function allowVideoEmbeds() {
+  const { session } = require('electron');
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/embed/*'] },
+    (details, callback) => callback({ requestHeaders: { ...details.requestHeaders, Referer: 'https://github.com/Latinu2020/OrgVault' } })
+  );
+}
+app.whenReady().then(allowVideoEmbeds);
 
 app.whenReady().then(() => {
   app.setAppUserModelId('app.orgvault.desktop'); // necesar pentru notificări Windows

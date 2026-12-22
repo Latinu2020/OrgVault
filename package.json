@@ -9,7 +9,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/org.test.js && node test/md.test.js && node test/replace.test.js && node test/gitsync.test.js",
+    "test": "node test/org.test.js && node test/md.test.js && node test/import.test.js && node test/replace.test.js && node test/gitsync.test.js",
     "test:ui": "node test/ui.test.js",
     "test:e2e": "node test/e2e.test.js",
     "build:win": "electron-builder --win portable --x64 --publish never",
@@ -24,6 +24,9 @@
       "index.html",
       "styles.css",
       "org.js",
+      "importer.js",
+      "ics.js",
+      "tables.js",
       "zip.js",
       "dataview.js",
       "md.js",

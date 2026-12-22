@@ -187,6 +187,16 @@ async function waitUntil(fn, message, timeout = 10000) {
     await waitUntil(async () => (await mainPage.locator('#fileList summary[data-path="Proiecte/Gol/"]').count()) === 1, 'empty folder is listed after reload');
     check('Folders are created on disk and listed even when empty');
 
+    // ---- imagine dintr-un vault pe disc, într-o notă din subfolder ----
+    fs.mkdirSync(path.join(vaultDir, 'Foto', 'img'), { recursive: true });
+    fs.writeFileSync(path.join(vaultDir, 'Foto', 'img', 'a b.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmZwAAAABJRU5ErkJggg==', 'base64'));
+    fs.writeFileSync(path.join(vaultDir, 'Foto', 'Album.org'), '[[file:img/a b.png]]\n');
+    await mainPage.reload();
+    await mainPage.locator('#fileList summary[data-path="Foto/"]').waitFor({ state: 'attached' });
+    await mainPage.evaluate(() => { document.querySelectorAll('#fileList details').forEach((d) => { d.open = true; }); document.querySelector('#fileList .file-item[title="Foto/Album.org"]').click(); });
+    await waitUntil(() => mainPage.evaluate(() => { const i = document.querySelector('#preview img.org-image'); return !!i && i.naturalWidth === 2; }), 'picture loads from the note folder');
+    check('Pictures in the vault are shown, also relative to the note folder');
+
     // ---- export PDF al unei note mari (peste limita unui URL de 2 MB) ----
     const pdfPath = path.join(tmpDir, 'mare.pdf');
     await electronApp.evaluate(({ dialog }, target) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: target }); }, pdfPath);

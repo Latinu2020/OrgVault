@@ -290,4 +290,18 @@ check('dataview: grupare, casete bifabile și etichete în engleză', () => {
   assert(Dataview.run('TABLE file', files, '2026-12-22').includes('<th>Notă</th><th>Fișier</th>'));
 });
 
+check('imagini: file:, lățime ca în Obsidian; video din link și din fișier', () => {
+  assert(Org.render('[[file:assets/a.png]]').includes('data-asset="assets/a.png"'));
+  assert(Org.render('[[a.png][300]]').includes('style="width:300px"'));
+  for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m5s', '[[https://youtu.be/dQw4w9WgXcQ?t=65][Demo]]', 'https://youtube.com/shorts/dQw4w9WgXcQ?t=65']) {
+    const html = Org.render(u);
+    assert(html.includes('youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&amp;start=65'), u);
+    assert(html.includes('i.ytimg.com/vi/dQw4w9WgXcQ/'), u);
+  }
+  assert(Org.render('[[https://vimeo.com/12345]]').includes('player.vimeo.com/video/12345'));
+  assert(Org.render('[[file:assets/c.mp4]]').includes('<video controls preload="metadata" data-asset="assets/c.mp4"'));
+  assert(!Org.render('vezi https://youtu.be/dQw4w9WgXcQ azi').includes('org-video'));
+  assert(!Org.render('[[javascript:alert(1)//.mp4]]').includes('<video controls preload="metadata" data-asset="https'));
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

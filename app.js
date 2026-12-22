@@ -875,8 +875,17 @@
     return (await dir.getFileHandle(parts[parts.length - 1])).getFile();
   }
   // Conținutul unui atașament de imagine ca data: URL (din memorie, folder desktop sau folder browser).
+  function noteRelative(rel) {
+    if (!active || active.indexOf('/') === -1 || /^[a-z][a-z0-9+.-]+:/i.test(rel)) return '';
+    var out = active.split('/').slice(0, -1);
+    rel.split('/').forEach(function (p) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); });
+    return out.join('/');
+  }
   async function assetDataUrl(rel) {
     if (/^data:/.test(rel)) return rel;
+    return (await readAssetUrl(rel)) || (noteRelative(rel) ? readAssetUrl(noteRelative(rel)) : null);
+  }
+  async function readAssetUrl(rel) {
     if (files[rel] && String(files[rel]).indexOf('data:') === 0) return files[rel];
     try {
       if (vaultMode === 'electron' && bridge() && bridge().readBinary) {
@@ -897,19 +906,28 @@
       return d ? tag.replace(/ src="[^"]*"/, ' src="' + d + '"') : tag;
     });
   }
+  function fileUrl(rel) { return 'file:///' + encodeURI(vaultRoot.replace(/\\/g, '/').replace(/^\//, '') + '/' + rel).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
   function resolvePreviewImages() {
-    preview.querySelectorAll('img[data-asset]').forEach(function (img) {
-      var rel = img.getAttribute('data-asset');
-      if (files[rel] && String(files[rel]).indexOf('data:') === 0) { img.src = files[rel]; return; }
-      if (vaultMode === 'browser' && vaultHandle && rel && !/^(https?:|data:|file:)/i.test(rel)) { assetDataUrl(rel).then(function (d) { if (d) img.src = d; }); return; }
-      if (vaultMode === 'electron' && vaultRoot && rel && !/^(https?:|data:|file:)/i.test(rel)) {
-        img.src = encodeURI('file:///' + vaultRoot.replace(/\\/g, '/') + '/' + rel);
+    preview.querySelectorAll('img[data-asset],video[data-asset]').forEach(function (node) {
+      var rel = node.getAttribute('data-asset');
+      if (/^(https?:|data:|file:)/i.test(rel)) return;
+      var other = noteRelative(rel);
+      var stored = files[rel] || (other && files[other]);
+      if (stored && String(stored).indexOf('data:') === 0) { node.src = stored; return; }
+      if (vaultMode === 'browser' && vaultHandle) { assetDataUrl(rel).then(function (d) { if (d) node.src = d; }); return; }
+      if (vaultMode === 'electron' && vaultRoot) {
+        if (other && bridge() && bridge().findAsset) bridge().findAsset([rel, other]).then(function (found) { node.src = fileUrl(found || rel); });
+        else node.src = fileUrl(rel);
       }
     });
   }
   function updatePreview() {
     var text = editor.value;
-    preview.innerHTML = Org.render(text, { embed: embedResolver, dataview: dataviewRunner });
+    var wrap = /^\s*\|.{100,}/m.test(text) ? 'off' : 'soft';
+    if (editor.getAttribute('wrap') !== wrap) editor.setAttribute('wrap', wrap);
+    // fără src relativ până știm unde e fișierul, altfel se caută lângă aplicație
+    preview.innerHTML = Org.render(text, { embed: embedResolver, dataview: dataviewRunner })
+      .replace(/(<(?:img|video)\b[^>]*?data-asset="[^"]*"[^>]*?) src="(?!https?:|data:)[^"]*"/g, '$1');
     resolvePreviewImages();
     renderOutline(text);
     renderLinkPanels(text);
@@ -1080,6 +1098,7 @@
     return -1;
   }
   async function openOrCreate(target) {
+    if (OrgImport.isAsset(String(target).replace(/^file:/i, ''))) { openAttachment(String(target).replace(/^file:/i, '')); return; }
     var link = Org.parseLink(target), filePart = link.file;
     var resolved = !filePart && !link.id ? active : resolveLink(target);
     if (resolved) {
@@ -1536,6 +1555,10 @@
   preview.addEventListener('click', function (ev) {
     var a = ev.target.closest ? ev.target.closest('a.org-link.internal') : null;
     if (a) { ev.preventDefault(); openOrCreate(a.getAttribute('data-target')); return; }
+    var play = ev.target.closest ? ev.target.closest('.org-video-play') : null;
+    if (play) { ev.preventDefault(); playVideo(play); return; }
+    if (ev.target.tagName === 'IMG' && ev.target.classList.contains('org-image')) { ev.preventDefault(); showImage(ev.target); return; }
+    if (ev.target.tagName === 'VIDEO' || (ev.target.closest && ev.target.closest('.org-video'))) return;
     if (ev.target.classList && ev.target.classList.contains('dv-check')) { toggleQueryTask(ev.target); return; }
     // tabelele generate de interogări se sortează, nu se editează
     if (ev.target.closest && ev.target.closest('.dv-table,.dv-filter')) { var th = ev.target.closest('.dv-table th'); if (th) sortQueryTable(th); return; }
@@ -2000,6 +2023,30 @@
     });
     return out;
   }
+  function hashText(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
+  function calendarItems() {
+    var out = [];
+    taskNames().sort().forEach(function (name) {
+      var tx = name === active ? editor.value : files[name];
+      if (String(tx).indexOf('data:') === 0) return;
+      Org.parseAgendaItems(tx).forEach(function (it) {
+        if (it.keyword && isDoneKw(it.keyword)) return;
+        [['scheduled', false], ['deadline', true]].forEach(function (kind) {
+          var stamp = it[kind[0]], d = /(\d{4}-\d{2}-\d{2})/.exec(stamp || '');
+          if (!d) return;
+          var time = /\s(\d{1,2}:\d{2})/.exec(stamp), rep = /[.+]?\+(\d+)([dwmy])/.exec(stamp);
+          out.push({ uid: hashText(name + '|' + it.title + '|' + kind[0]), title: it.title, date: d[1], time: time ? time[1] : '', deadline: kind[1], note: displayName(name), repeat: rep ? { n: +rep[1], unit: rep[2] } : null });
+        });
+      });
+    });
+    return out;
+  }
+  function exportCalendar() {
+    var items = calendarItems();
+    if (!items.length) { showToast(lang === 'ro' ? 'Nicio sarcină cu dată de exportat.' : 'No dated tasks to export.', 'err'); return; }
+    downloadText('orgvault-calendar.ics', OrgIcs.build(items), 'text/calendar;charset=utf-8');
+    showToast((lang === 'ro' ? 'Sarcini exportate în calendar: ' : 'Tasks exported to calendar: ') + items.length);
+  }
   function dayFromNow(n) { var d = new Date(); d.setDate(d.getDate() + n); return isoOfDate(d); }
   function planTo(item, iso) {
     var isAct = item.name === active, before = isAct ? editor.value : files[item.name];
@@ -2012,6 +2059,8 @@
   function renderPlan() {
     modalBody.innerHTML = '';
     var ro = lang === 'ro', today = dayFromNow(0), tomorrow = dayFromNow(1), week = dayFromNow(6), items = planItems(), dragged = null;
+    var icsBtn = el('button', 'btn small plan-ics', ro ? 'Trimite în calendar (.ics)' : 'Send to calendar (.ics)');
+    icsBtn.type = 'button'; icsBtn.addEventListener('click', exportCalendar); modalBody.appendChild(icsBtn);
     var buckets = [
       { id: 'late', label: ro ? 'Restante' : 'Overdue', has: function (d) { return d && d < today; } },
       { id: 'today', label: ro ? 'Azi' : 'Today', set: today, has: function (d) { return d === today; } },
@@ -2153,6 +2202,10 @@
       c('⇄', 'Caută și înlocuiește', 'Find and replace', 'Nota curentă sau tot vaultul; text sau expresie regulată', 'Current note or whole vault; text or regex', 'Ctrl+H', function () { openModal('replace', 'note'); }),
       c('🕘', 'Istoric versiuni', 'Version history', 'Versiuni anterioare ale notei curente; previzualizare și restaurare', 'Earlier versions of the current note; preview and restore', '', function () { openModal('history'); }),
       c('⇧', 'Importă fișiere (.org / .md)', 'Import files (.org / .md)', 'Org Mode, Markdown sau Obsidian', 'Org Mode, Markdown or Obsidian', '', function () { $('importFiles').click(); }),
+      c('▣', 'Inserează imagine sau video', 'Insert image or video', 'Din calculator; se copiază în vault', 'From your computer; copied into the vault', '', function () { $('insertImage').click(); }),
+      c('▦', 'Inserează tabel din CSV', 'Insert table from CSV', 'Sau copiază celulele din Excel și apasă Ctrl+V', 'Or copy cells in Excel and press Ctrl+V', '', function () { $('insertImage').click(); }),
+      c('▦', 'Aliniază tabelele', 'Align tables', 'Toate tabelele din nota curentă', 'Every table in the current note', '', function () { $('alignTablesBtn').click(); }),
+      c('⇩', 'Export calendar (.ics)', 'Export calendar (.ics)', 'Sarcinile cu dată, pentru Outlook', 'Dated tasks, for Outlook', '', function () { exportCalendar(); }),
       c('✎', 'Redenumește / mută nota', 'Rename / move note', 'Schimbă numele sau folderul', 'Change name or folder', 'F2', function () { askRename(active); }),
       c('◐', 'Împărțit: editor + randare', 'Split: editor + render', 'Arată ambele panouri', 'Show both panes', '', function () { setView(currentView === 'split' ? 'preview' : 'split'); }),
       c('✎', 'Editează / Randare', 'Edit / Render', 'Comută modul de vizualizare', 'Toggle view mode', 'Ctrl+E', toggleEditRead),
@@ -3598,11 +3651,62 @@
     }
   }
   function readFiles(fileListNow) {
-    var arr = Array.prototype.slice.call(fileListNow).filter(function (f) { return /\.(org|txt|md|markdown|mkd)$/i.test(f.name); });
+    var all = Array.prototype.slice.call(fileListNow);
+    if (all.some(function (f) { return f.webkitRelativePath; })) { importFolder(all); return; }
+    var arr = all.filter(function (f) { return /\.(org|txt|md|markdown|mkd)$/i.test(f.name); });
     Promise.all(arr.map(function (f) {
       return f.text().then(function (text) { return { name: f.name, text: text }; })
         .catch(function () { return null; });
     })).then(function (pairs) { importTexts(pairs.filter(Boolean)); });
+  }
+  async function writeAttachment(rel, file) {
+    if (vaultMode === 'electron' && bridge() && bridge().writeBinary) await bridge().writeBinary(rel, arrayBufferToBase64(await file.arrayBuffer()));
+    else if (vaultMode === 'browser' && vaultHandle) await browserWriteBinary(rel, file);
+    else files[rel] = 'data:' + (file.type || MIME[(rel.split('.').pop() || '').toLowerCase()] || 'application/octet-stream') + ';base64,' + arrayBufferToBase64(await file.arrayBuffer());
+  }
+  // Folder întreg (ex. vault Obsidian): subfoldere, note și atașamente.
+  async function importFolder(list) {
+    var ro = lang === 'ro';
+    var items = OrgImport.plan(list.map(function (f) { return f.webkitRelativePath || f.name; }), Object.keys(files).concat(Object.keys(folders)));
+    var notes = 0, assets = 0, skipped = 0, budget = 3 * 1024 * 1024, first = null;
+    if (!items.length) { showToast(ro ? 'Folderul nu conține notițe sau atașamente.' : 'The folder has no notes or attachments.', 'err'); return; }
+    showToast(ro ? 'Se importă…' : 'Importing…');
+    var copied = items.filter(function (i) { return i.kind === 'note'; });
+    for (var a = 0; a < items.length; a++) {
+      var it = items[a];
+      if (it.kind !== 'asset') continue;
+      var file = list[it.index];
+      // fără folder vault, atașamentele stau în memoria browserului, care e mică
+      if (vaultMode === 'memory' && (budget -= file.size) < 0) { skipped++; continue; }
+      try { await writeAttachment(it.dest, file); assets++; copied.push(it); } catch (e) { skipped++; }
+    }
+    for (var n = 0; n < items.length; n++) {
+      var note = items[n];
+      if (note.kind !== 'note') continue;
+      try {
+        var src = list[note.index], text = await src.text();
+        if (/\.(md|markdown|mkd)$/i.test(src.name)) text = MdImport.toOrg(text, src.name);
+        files[note.dest] = OrgImport.relink(text, note.src, copied);
+        await writeVaultFile(note.dest, files[note.dest]);
+        notes++; if (!first) first = note.dest;
+      } catch (e) { skipped++; }
+    }
+    if (first) { openFolders[first.split('/')[0] + '/'] = true; openFile(first); }
+    saveStore(); renderFileList(searchEl.value || '');
+    if (vaultMode !== 'memory') refreshGitStatus();
+    showToast((ro ? 'Importate: ' + notes + ' notițe, ' + assets + ' atașamente' : 'Imported: ' + notes + ' notes, ' + assets + ' attachments') +
+      (skipped ? (ro ? ' · sărite: ' : ' · skipped: ') + skipped : ''), skipped ? 'err' : undefined);
+  }
+  async function openAttachment(rel) {
+    try {
+      if (vaultMode === 'electron' && bridge() && bridge().openAttachment) {
+        if (await bridge().openAttachment(rel)) return;
+      } else {
+        var url = await assetDataUrl(rel);
+        if (url) { downloadBytes(rel.split('/').pop(), dataUrlBytes(url), url.slice(5, url.indexOf(';'))); return; }
+      }
+    } catch (e) { /* mesajul de mai jos */ }
+    showToast((lang === 'ro' ? 'Nu pot deschide atașamentul: ' : 'Cannot open the attachment: ') + rel, 'err');
   }
   $('importFiles').addEventListener('change', function (ev) { readFiles(ev.target.files); ev.target.value = ''; });
   $('importFolder').addEventListener('change', function (ev) { readFiles(ev.target.files); ev.target.value = ''; });
@@ -3809,6 +3913,10 @@
     await w.write(blob); await w.close();
   }
   async function attachImageFile(file) {
+    if (vaultMode === 'memory' && file.size > 3 * 1024 * 1024) {
+      showToast(lang === 'ro' ? 'Fișier prea mare: deschideți un folder vault pentru atașamente mari.' : 'File too large: open a vault folder for large attachments.', 'err');
+      throw new Error('too large');
+    }
     var ext = (String(file.name || '').split('.').pop() || '').toLowerCase();
     if (!/^[a-z0-9]+$/.test(ext)) ext = (file.type || 'image/png').split('/')[1] || 'png';
     var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -3831,31 +3939,125 @@
     editor.setRangeText(text, s, e, 'end');
     onContentChanged();
   }
-  async function handleDroppedFiles(list) {
+  function isMedia(f) { return /^(image|video)\//.test(f.type || '') || /\.(png|jpe?g|gif|svg|webp|mp4|webm|mov|m4v)$/i.test(f.name || ''); }
+  // În modul de citire nu există cursor vizibil: adăugăm după blocul indicat sau la final.
+  function insertMedia(rel, afterLine) {
+    if (currentView !== 'preview' && afterLine == null) { insertAtCaret('[[' + rel + ']]\n'); return; }
+    var lines = editor.value.replace(/\n+$/, '').split('\n');
+    var at = afterLine != null && afterLine >= 0 && afterLine <= lines.length ? afterLine : lines.length;
+    lines.splice(at, 0, '', '[[' + rel + ']]');
+    editor.value = lines.join('\n') + '\n';
+    onContentChanged();
+  }
+  async function handleDroppedFiles(list, afterLine) {
     var arr = Array.prototype.slice.call(list || []);
-    if (!arr.length) return;
-    var imgs = arr.filter(function (f) { return /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|svg|webp)$/i.test(f.name || ''); });
-    for (var i = 0; i < imgs.length; i++) {
-      try { var rel = await attachImageFile(imgs[i]); insertAtCaret('[[' + rel + ']]\n'); }
-      catch (e) { /* atașament eșuat: continuă cu restul */ }
+    if (!arr.length || !active) return;
+    var media = arr.filter(isMedia);
+    for (var i = 0; i < media.length; i++) {
+      try {
+        var rel = await attachImageFile(media[i]);
+        insertMedia(rel, afterLine);
+        if (afterLine != null) afterLine += 2;
+      } catch (e) { if (e.message !== 'too large') showToast(String(e && e.message || e), 'err'); }
     }
+    updatePreview();
+    var sheets = arr.filter(function (f) { return /\.(csv|tsv)$/i.test(f.name || ''); });
+    for (var s = 0; s < sheets.length; s++) await tableFromFile(sheets[s]);
     var orgs = arr.filter(function (f) { return /\.(org|md|markdown|mkd)$/i.test(f.name || ''); });
     if (orgs.length) readFiles(orgs);
   }
+  function playVideo(button) {
+    var frame = document.createElement('iframe');
+    frame.src = button.getAttribute('data-embed');
+    frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+    frame.title = 'Video';
+    button.replaceWith(frame);
+  }
+  function showImage(img) {
+    var box = el('div', 'lightbox', ''); box.tabIndex = -1;
+    var big = el('img', '', ''); big.src = img.src; big.alt = img.alt; box.appendChild(big);
+    function close() { box.remove(); document.removeEventListener('keydown', onKey, true); }
+    function onKey(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } }
+    box.addEventListener('click', close);
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(box); box.focus();
+  }
+  $('insertImageBtn').addEventListener('click', function () { $('insertImage').click(); });
+  $('insertImage').addEventListener('change', function (ev) {
+    var list = Array.prototype.slice.call(ev.target.files); ev.target.value = '';
+    handleDroppedFiles(list);
+  });
+  // Lipire (Ctrl+V) și în modul de citire
+  document.addEventListener('paste', function (ev) {
+    var target = ev.target;
+    if (currentView !== 'preview' || (target.closest && target.closest('input,textarea,[contenteditable="true"],.overlay,#modalOverlay'))) return;
+    if (!$('modalOverlay').hidden || !$('promptOverlay').hidden) return;
+    var rows = pastedTable(ev);
+    if (rows) { ev.preventDefault(); insertTable(rows); return; }
+    var media = Array.prototype.slice.call((ev.clipboardData && ev.clipboardData.files) || []).filter(isMedia);
+    if (!media.length) return;
+    ev.preventDefault();
+    handleDroppedFiles(media);
+  });
+  function orgTable(rows) {
+    var lines = OrgTables.toOrg(rows);
+    return formatTableRange(lines, 0, lines.length).join('\n');
+  }
+  function insertTable(rows) {
+    if (!rows.length) return;
+    var block = orgTable(rows);
+    if (currentView === 'preview') { editor.value = editor.value.replace(/\n+$/, '') + '\n\n' + block + '\n'; onContentChanged(); updatePreview(); return; }
+    var before = editor.value.slice(0, editor.selectionStart);
+    insertAtCaret((before && !/\n$/.test(before) ? '\n' : '') + block + '\n');
+  }
+  // Excel pune în clipboard și o imagine a celulelor: textul are prioritate.
+  function pastedTable(ev) {
+    var data = ev.clipboardData;
+    return data ? OrgTables.fromClipboard(data.getData('text/plain'), data.getData('text/html')) : null;
+  }
+  async function tableFromFile(file) {
+    var bytes = new Uint8Array(await file.arrayBuffer()), text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { text = new TextDecoder('windows-1250').decode(bytes); } // CSV „clasic” din Excel
+    insertTable(OrgTables.parse(text, /\.tsv$/i.test(file.name) ? '\t' : OrgTables.detectSep(text)));
+  }
+  function alignAllTables() {
+    var lines = editor.value.split('\n'), count = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var block = /^\s*\|/.test(lines[i]) ? tableBlock(lines, i) : null;
+      if (!block) continue;
+      var indent = /^\s*/.exec(lines[block.start])[0];
+      var out = formatTableRange(lines, block.start, block.end).map(function (l) { return indent + l; });
+      Array.prototype.splice.apply(lines, [block.start, block.end - block.start].concat(out));
+      i = block.end - 1; count++;
+    }
+    var text = lines.join('\n');
+    if (text !== editor.value) { var at = editor.selectionStart; editor.value = text; editor.setSelectionRange(at, at); onContentChanged(); }
+    return count;
+  }
+  $('alignTablesBtn').addEventListener('click', function () {
+    var n = alignAllTables();
+    showToast(n ? (lang === 'ro' ? 'Tabele aliniate: ' + n : 'Tables aligned: ' + n) : (lang === 'ro' ? 'Nota nu are tabele.' : 'This note has no tables.'));
+  });
   editor.addEventListener('paste', async function (ev) {
+    var rows = pastedTable(ev);
+    if (rows) { ev.preventDefault(); insertTable(rows); return; }
     var items = ev.clipboardData && ev.clipboardData.files;
     if (!items || !items.length) return;
     var img = Array.prototype.slice.call(items).filter(function (f) { return /^image\//.test(f.type || ''); })[0];
     if (!img) return;
     ev.preventDefault();
-    try { var rel = await attachImageFile(img); insertAtCaret('[[' + rel + ']]\n'); } catch (e) { /* ignore */ }
+    try { var rel = await attachImageFile(img); insertAtCaret('[[' + rel + ']]\n'); } catch (e) { if (e.message !== 'too large') showToast(String(e && e.message || e), 'err'); }
   });
   [editor, preview].forEach(function (elm) {
     elm.addEventListener('dragover', function (ev) { ev.preventDefault(); });
     elm.addEventListener('drop', async function (ev) {
       if (!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) return;
       ev.preventDefault();
-      await handleDroppedFiles(ev.dataTransfer.files);
+      var block = elm === preview && ev.target.closest ? ev.target.closest('[data-end-line]') : null;
+      await handleDroppedFiles(ev.dataTransfer.files, block ? Number(block.getAttribute('data-end-line')) : null);
     });
   });
 

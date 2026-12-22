@@ -130,7 +130,7 @@
         <div id="vaultStats" class="vault-stats"></div>
 
         <input id="importFiles" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" multiple hidden>
-        <input id="importFolder" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" webkitdirectory multiple hidden>
+        <input id="importFolder" type="file" webkitdirectory multiple hidden>
         </div><!-- /explorerView -->
 
         <div id="scmView" hidden>
@@ -182,6 +182,13 @@
               <button type="button" data-view="split" title="Split" aria-label="Split" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M12 4.5v15"/></svg></button>
               <button type="button" data-view="preview" title="Render" aria-label="Render" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2Z"/><path d="M12 6.5v14"/></svg></button>
             </div>
+            <button id="insertImageBtn" class="view-switch" type="button" title="Inserează imagine sau video / Insert image or video" aria-label="Insert image or video">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+            </button>
+            <button id="alignTablesBtn" class="view-switch" type="button" title="Aliniază tabelele / Align tables" aria-label="Align tables">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/></svg>
+            </button>
+            <input id="insertImage" type="file" accept=".csv,.tsv,image/*,video/mp4,video/webm,video/quicktime" multiple hidden>
             <button id="viewSwitchBtn" class="view-switch" title="Editează / Edit (Ctrl+E)">
               <span id="iconPencil"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/><path d="m14.5 6.5 3 3"/></svg></span>
               <span id="iconBook" hidden><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2Z"/><path d="M12 6.5v14"/></svg></span>
@@ -361,6 +368,9 @@
   <script src="zip.js"></script>
   <script src="dataview.js"></script>
   <script src="md.js"></script>
+  <script src="importer.js"></script>
+  <script src="ics.js"></script>
+  <script src="tables.js"></script>
   <script src="searchreplace.js"></script>
   <script src="app.js"></script>
 </body>

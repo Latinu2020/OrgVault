@@ -154,6 +154,31 @@
     return out;
   }
 
+  // Video: YouTube / Vimeo din link, sau fișier video din vault.
+  function videoInfo(url) {
+    var u = String(url || '').trim();
+    var yt = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])([^#]*)/i.exec(u);
+    if (yt) {
+      var t = /[?&](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?/.exec(yt[2]);
+      var start = t ? (+t[1] || 0) * 3600 + (+t[2] || 0) * 60 + (+t[3] || 0) : 0;
+      return { kind: 'youtube', id: yt[1], embed: 'https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1' + (start ? '&start=' + start : ''), thumb: 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg' };
+    }
+    var vm = /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/i.exec(u);
+    if (vm) return { kind: 'vimeo', id: vm[1], embed: 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1', thumb: '' };
+    if (/\.(mp4|webm|ogv|mov|m4v)$/i.test(u) && !/^(https?:|mailto:)/i.test(u)) return { kind: 'file', src: u.replace(/^file:/i, '') };
+    return null;
+  }
+  function videoHtml(url, desc, attrs) {
+    var v = videoInfo(url);
+    if (!v) return '';
+    if (v.kind === 'file') {
+      return '<figure class="org-video"' + attrs + '><video controls preload="metadata" data-asset="' + escapeHtml(v.src) + '" src="' + escapeHtml(v.src) + '"></video>' + (desc ? '<figcaption>' + escapeHtml(desc) + '</figcaption>' : '') + '</figure>';
+    }
+    return '<figure class="org-video"' + attrs + '><button type="button" class="org-video-play" data-embed="' + escapeHtml(v.embed) + '" aria-label="Play">' +
+      (v.thumb ? '<img src="' + escapeHtml(v.thumb) + '" alt="">' : '') + '<span class="org-video-icon">▶</span></button>' +
+      '<figcaption><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(desc || url) + '</a></figcaption></figure>';
+  }
+
   function linkHtml(target, desc, depth, options) {
     var label = desc;
     var bar = String(target).indexOf('|');
@@ -164,6 +189,7 @@
         ? String(target).split('::').pop().replace(/^\*+\s*/, '')
         : target;
     }
+    if (/^file:(?!\/\/).+\.(png|jpe?g|gif|svg|webp)$/i.test(target)) target = target.slice(5);
     if (/\.(png|jpe?g|gif|svg|webp)$/i.test(target) && !isExternal(target)) {
       return '<img class="org-image" data-asset="' + escapeHtml(target) + '" alt="' + escapeHtml(label) + '" src="' + escapeHtml(target) + '">';
     }
@@ -681,10 +707,18 @@
       var para = [line]; i++;
       while (i < lines.length && !/^\s*$/.test(lines[i]) && !isSpecial(lines[i])) { para.push(lines[i]); i++; }
       // Paragraf care e doar o imagine [[cale.png]] → figură, cu legendă (#+CAPTION) și lățime (#+ATTR_ORG: :width 300)
-      var fig = para.length === 1 && /^\s*\[\[([^\]]+\.(?:png|jpe?g|gif|svg|webp))\](?:\[([^\]]*)\])?\]\s*$/i.exec(para[0]);
+      // un link video singur pe rând devine player / previzualizare
+      var only = para.length === 1 && /^\s*!?(?:\[\[([^\]]+)\](?:\[([^\]]*)\])?\]|(https?:\/\/\S+))\s*$/.exec(para[0]);
+      if (only && videoInfo(only[1] || only[3])) {
+        html.push(videoHtml(only[1] || only[3], only[2] || '', rng(lineNo, i)));
+        continue;
+      }
+      var fig = para.length === 1 && /^\s*\[\[(?:file:(?!\/\/))?([^\]]+\.(?:png|jpe?g|gif|svg|webp))\](?:\[([^\]]*)\])?\]\s*$/i.exec(para[0]);
       if (fig && !isExternal(fig[1])) {
+        var obsidianWidth = /^\d{2,4}$/.test(fig[2] || '') ? fig[2] : ''; // [[poza.png][300]], ca ![[poza.png|300]]
+        if (obsidianWidth) fig[2] = '';
         caption('figure', lineNo);
-        var wd = /:width\s+(\d{2,4})/.exec(taken.img || '');
+        var wd = /:width\s+(\d{2,4})/.exec(taken.img || '') || (obsidianWidth ? [0, obsidianWidth] : null);
         html.push('<figure class="org-figure"' + rng(lineNo, i) + '><img class="org-image" data-asset="' + escapeHtml(fig[1]) + '" alt="' + escapeHtml(fig[2] || fig[1]) + '" src="' + escapeHtml(fig[1]) + '"' + (wd ? ' style="width:' + wd[1] + 'px"' : '') + '>' +
           (taken.caption ? '<figcaption>' + ri(taken.caption) + '</figcaption>' : '') + '</figure>');
         continue;
@@ -703,7 +737,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    planTask: planTask, parseLink: parseLink, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, parseLink: parseLink, videoInfo: videoInfo, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),
