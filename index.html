@@ -6,7 +6,7 @@
   <title>OrgVault — note Org Mode, randate modern</title>
   <link rel="icon" type="image/svg+xml" href="electron/icon.svg">
   <script>
-    try { var __th = localStorage.getItem('orgvault.theme'); if (__th) document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
+    try { var __th = localStorage.getItem('orgvault.theme') || 'nord-night'; document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
   </script>
   <link rel="stylesheet" href="styles.css">
   <script src="appearance.js"></script>
@@ -32,37 +32,40 @@
       <!-- Ribbon vertical, ca în Obsidian -->
       <nav id="ribbon" aria-label="OrgVault ribbon">
         <button class="ribbon-btn" id="ribbonFiles" title="Explorator / File explorer">
-          <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 9v11"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" /><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonSearch" title="Căutare / Search (Ctrl+Shift+F)">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+          <svg viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonPalette" title="Schimbare rapidă notă / Quick switcher (Ctrl+O)">
-          <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6"/><path d="M12 18h8"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></svg>
         </button>
         <span class="ribbon-div"></span>
         <button class="ribbon-btn" id="ribbonDaily" title="Jurnal zilnic / Daily note + calendar">
-          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonKanban" title="Kanban — sarcini pe coloane / tasks by column">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/></svg>
+          <svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M8 7v7" /><path d="M12 7v4" /><path d="M16 7v9" /></svg>
+        </button>
+        <button class="ribbon-btn" id="ribbonPlan" title="Planificare / Planning">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonAgenda" title="Agendă / Agenda">
-          <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L6.8 5.8"/><path d="m3.5 12 1.5 1.5L6.8 11.8"/><path d="m3.5 18 1.5 1.5L6.8 17.8"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><rect x="3" y="4" width="6" height="6" rx="1" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonGraph" title="Graf / Graph">
-          <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="9" r="2.6"/><circle cx="9" cy="18" r="2.6"/><path d="M8.3 7.2 15.5 8.5M7.2 8.5l1 7M16.4 11.3l-5.2 5"/></svg>
+          <svg viewBox="0 0 24 24"><path d="m10.586 5.414-5.172 5.172" /><path d="m18.586 13.414-5.172 5.172" /><path d="M6 12h12" /><circle cx="12" cy="20" r="2" /><circle cx="12" cy="4" r="2" /><circle cx="20" cy="12" r="2" /><circle cx="4" cy="12" r="2" /></svg>
         </button>
         <span class="ribbon-div"></span>
         <button class="ribbon-btn" id="ribbonSticky" title="Sticky notes pe ecran / On-screen sticky notes">
-          <svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v16l-5-4H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 16h5M8 8h8M8 12h5"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" /><path d="M15 3v5a1 1 0 0 0 1 1h5" /></svg>
         </button>
         <button class="ribbon-btn" id="ribbonScm" title="Source Control / Git — GitHub Sync">
-          <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="8" r="2.6"/><path d="M6 8.6v6.8M18 10.6c0 4-6 3.2-9.4 5"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /></svg>
           <span id="scmBadge" class="ribbon-badge" hidden>0</span>
         </button>
         <button class="ribbon-btn" id="ribbonCapture" title="Captură rapidă / Quick capture (Ctrl+Alt+N)">
-          <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>
         </button>
         <div class="ribbon-bottom">
             <button id="themeBtn" class="ribbon-btn" type="button" title="Temă / Theme" aria-label="Theme" aria-haspopup="true" aria-expanded="false" aria-controls="themePop">
@@ -70,10 +73,10 @@
             </button>
           <button class="ribbon-btn ribbon-lang" id="ribbonLang" title="RO / EN">RO</button>
           <button class="ribbon-btn" id="ribbonSettings" title="Setări / Settings" aria-label="Settings">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
           </button>
           <button class="ribbon-btn" id="ribbonAbout" title="Despre / About OrgVault" aria-label="About OrgVault">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
           </button>
         </div>
       </nav>
@@ -81,6 +84,7 @@
           <div id="themePop" class="theme-pop" role="dialog" aria-labelledby="themeLabel" hidden>
             <div class="theme-pop-head"><span id="themeLabel">Temă</span></div>
             <div class="theme-list" role="radiogroup" aria-labelledby="themeLabel">
+              <button type="button" class="theme-opt" data-theme-opt="nord-night" role="radio" aria-checked="false"><span class="theme-swatch sw-nord-night"></span><span class="theme-opt-name">Nord Night</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="default" role="radio" aria-checked="true"><span class="theme-swatch sw-default"></span><span class="theme-opt-name">OrgVault Dark</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="tokyo-night" role="radio" aria-checked="false"><span class="theme-swatch sw-tokyo-night"></span><span class="theme-opt-name">Tokyo Night</span><span class="theme-check">✓</span></button>
               <button type="button" class="theme-opt" data-theme-opt="tokyo-storm" role="radio" aria-checked="false"><span class="theme-swatch sw-tokyo-storm"></span><span class="theme-opt-name">Tokyo Night Storm</span><span class="theme-check">✓</span></button>
@@ -107,6 +111,9 @@
           <button id="foldAllBtn" class="side-mini-btn" type="button" title="Pliază folderele / Collapse folders" aria-label="Collapse folders" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-4 5 4"/><path d="m7 15 5 4 5-4"/></svg>
           </button>
+          <button id="newFolderBtn" class="side-mini-btn" type="button" title="Folder nou / New folder" aria-label="New folder">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10v6" /><path d="M9 13h6" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+          </button>
           <div class="menu-wrap">
             <button id="fileMenuBtn" class="side-mini-btn" type="button" title="Importă / Deschide" aria-label="Importă / Deschide" aria-haspopup="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
@@ -120,6 +127,7 @@
           </div>
         </div>
         <nav id="fileList" aria-label="Fișiere Org"></nav>
+        <div id="vaultStats" class="vault-stats"></div>
 
         <input id="importFiles" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" multiple hidden>
         <input id="importFolder" type="file" accept=".org,.md,.markdown,.mkd,.txt,text/plain,text/markdown" webkitdirectory multiple hidden>

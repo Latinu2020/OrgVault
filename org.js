@@ -140,8 +140,24 @@
     return out;
   }
 
+  // Desface ținta unui link intern: fișier, titlu sau :ID:.
+  function parseLink(target) {
+    var t = String(target || '').trim(), out = { file: '', heading: '', id: '' };
+    var id = /^id:(.+)$/i.exec(t);
+    if (id) { out.id = id[1].trim(); return out; }
+    t = t.replace(/^file:/i, '').replace(/^(\.{1,2}\/)+/, '').split('|')[0];
+    if (t.charAt(0) === '*') { out.heading = t; return out; }
+    var sep = t.indexOf('::'), hash = t.indexOf('#');
+    if (sep > -1) { out.file = t.slice(0, sep); out.heading = t.slice(sep + 2); }
+    else if (hash > 0) { out.file = t.slice(0, hash); out.heading = t.slice(hash + 1); }
+    else out.file = t;
+    return out;
+  }
+
   function linkHtml(target, desc, depth, options) {
     var label = desc;
+    var bar = String(target).indexOf('|');
+    if (label == null && bar > 0 && !isExternal(target)) { label = String(target).slice(bar + 1); }
     if (label == null) {
       // [[fișier.org::*Titlu]] → eticheta este titlul
       label = String(target).indexOf('::') > -1
@@ -336,6 +352,27 @@
       var item = 'SCHEDULED: <' + stamp + (rep ? ' ' + rep[0] : '') + '>';
       lines[h + 1] = old ? next.replace(re, item) : next + ' ' + item;
     } else lines.splice(h + 1, 0, 'SCHEDULED: <' + stamp + '>');
+    return lines.join('\n');
+  }
+
+  // Data planificată (fără oră impusă): păstrează ora și repetarea existente; iso = null o scoate.
+  function planTask(text, lineIndex, iso) {
+    var lines = String(text || '').split('\n'), h = lineIndex;
+    var next = lines[h + 1] || '';
+    var has = /^\s*(SCHEDULED|DEADLINE|CLOSED):/.test(next);
+    var re = /SCHEDULED:\s*<([^>]*)>/, old = has ? re.exec(next) : null;
+    if (!iso) {
+      if (!old) return lines.join('\n');
+      var left = next.replace(re, '').replace(/ {2,}/g, ' ').trim();
+      if (left) lines[h + 1] = left; else lines.splice(h + 1, 1);
+      return lines.join('\n');
+    }
+    var p = iso.split('-').map(Number);
+    var keep = old ? (old[1].match(/\d{1,2}:\d{2}(-\d{1,2}:\d{2})?|(\+\+|\.\+|\+|--?)\d+[hdwmy]/g) || []) : [];
+    var item = 'SCHEDULED: <' + [iso, dowOf(p)].concat(keep).join(' ') + '>';
+    if (old) lines[h + 1] = next.replace(re, item);
+    else if (has) lines[h + 1] = next + ' ' + item;
+    else lines.splice(h + 1, 0, item);
     return lines.join('\n');
   }
 
@@ -666,7 +703,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, parseLink: parseLink, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),

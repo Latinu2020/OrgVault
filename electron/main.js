@@ -107,6 +107,20 @@ function sendToMain(channel, payload) {
 
 /* ---------------- controale de fereastră ---------------- */
 ipcMain.on('window:show', () => showMain());
+// Memento ca notificare de sistem: rămâne în centrul de notificări; click deschide nota.
+const liveReminders = new Set(); // referință, altfel click-ul se pierde
+ipcMain.on('reminder:notify', (event, data) => {
+  if (!Notification.isSupported() || !data) return;
+  const n = new Notification({
+    title: String(data.title || 'OrgVault').slice(0, 120),
+    body: String(data.body || '').slice(0, 300),
+    icon: ICON, silent: !!data.silent, timeoutType: 'never'
+  });
+  liveReminders.add(n);
+  n.on('click', () => { showMain(); if (!event.sender.isDestroyed()) event.sender.send('reminder:open', data.id); liveReminders.delete(n); });
+  n.on('failed', () => liveReminders.delete(n));
+  n.show();
+});
 ipcMain.on('window:minimize', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) win.minimize();
@@ -134,13 +148,14 @@ function safeVaultPath(rel) {
 
 async function scanVault(root) {
   const files = [];
+  const folders = [];
   async function walk(dir) {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (entry.name === '.git' || entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
+      if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
       else if (entry.isFile() && /\.org$/i.test(entry.name)) {
         const content = await fs.promises.readFile(full, 'utf8');
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
@@ -148,7 +163,7 @@ async function scanVault(root) {
     }
   }
   await walk(root);
-  return { root, files };
+  return { root, files, folders };
 }
 
 function syncLinkedStickies(data) {
@@ -222,6 +237,25 @@ ipcMain.handle('vault:open', async (event, payload) => {
   } catch (e) { return null; }
   await setVaultRoot(root);
   return scanVault(vaultRoot);
+});
+
+ipcMain.handle('vault:mkdir', async (event, payload) => {
+  await fs.promises.mkdir(safeVaultPath(payload.relPath), { recursive: true });
+  return true;
+});
+
+// Șterge doar foldere goale; orice fișier rămas (ex. atașament) păstrează folderul.
+ipcMain.handle('vault:rmdir', async (event, payload) => {
+  const top = safeVaultPath(payload.relPath);
+  if (top === path.resolve(vaultRoot)) return false;
+  async function prune(dir) {
+    for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) await prune(path.join(dir, entry.name));
+    }
+    await fs.promises.rmdir(dir).catch((e) => { if (e.code !== 'ENOTEMPTY' && e.code !== 'EEXIST') throw e; });
+  }
+  await prune(top).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+  return true;
 });
 
 ipcMain.handle('vault:write', async (event, payload) => {
@@ -798,20 +832,27 @@ ipcMain.handle('export:pdf', async (event, payload) => {
     show: false,
     width: 900,
     height: 1200,
-    webPreferences: { offscreen: true, sandbox: true }
+    webPreferences: { offscreen: true, sandbox: true, javascript: false }
   });
+  // fișier temporar, nu URL data: (acela e limitat la 2 MB, iar imaginile îl depășesc)
+  const dir = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'orgvault-pdf-'));
   try {
-    const url = 'data:text/html;charset=utf-8,' + encodeURIComponent(payload.html || '');
-    await pdfWindow.loadURL(url);
+    const page = path.join(dir, 'export.html');
+    await fs.promises.writeFile(page, (payload && payload.html) || '', 'utf8');
+    await pdfWindow.loadFile(page);
     const data = await pdfWindow.webContents.printToPDF({
       printBackground: true,
       pageSize: 'A4',
-      margins: { marginType: 'default' }
+      margins: { top: 0.7, bottom: 0.8, left: 0.65, right: 0.65 },
+      displayHeaderFooter: true,
+      headerTemplate: '<span></span>',
+      footerTemplate: '<div style="width:100%;font-size:8px;color:#8a90a0;padding:0 0.65in;display:flex;justify-content:space-between"><span class="title"></span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>'
     });
     await fs.promises.writeFile(result.filePath, data);
     return true;
   } finally {
     pdfWindow.destroy();
+    fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 });
 

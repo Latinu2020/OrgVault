@@ -6,7 +6,7 @@
   <title>OrgVault Sticky</title>
   <link rel="icon" href="data:,">
   <script>
-    try { var __th = localStorage.getItem('orgvault.theme'); if (__th) document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
+    try { var __th = localStorage.getItem('orgvault.theme') || 'nord-night'; document.documentElement.setAttribute('data-theme', __th); } catch (e) {}
   </script>
   <link rel="stylesheet" href="styles.css">
   <script src="appearance.js"></script>

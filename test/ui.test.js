@@ -272,6 +272,169 @@ const URL_APP = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
     assert((await page.textContent('#toasts')).includes('Istoric'));
     check('Typing during a sync loses neither version');
 
+    // ---- temă, fonturi, sunet și notificare ----
+    page = await open(() => {
+      window.__tones = 0;
+      window.AudioContext = class { constructor() { this.currentTime = 0; this.destination = {}; } resume() {}
+        createOscillator() { return { frequency: {}, connect() {}, start() { window.__tones++; }, stop() {} }; }
+        createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } };
+      window.__sent = [];
+      window.orgvaultElectron = { notify: (d) => window.__sent.push(d), onReminderOpen: (cb) => { window.__open = cb; }, showWindow() {}, minimize() {}, toggleMaximize() {}, close() {} };
+    });
+    await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
+    await page.reload();
+    await page.evaluate(() => { const w = document.getElementById('welcome'); if (!w.hidden) document.getElementById('welcomeExample').click(); });
+    assert.strictEqual(await page.getAttribute('html', 'data-theme'), 'nord-night');
+    const fontOk = () => page.evaluate(async () => (await document.fonts.load('14px "Inter Variable"', 'șț')).length > 0);
+    assert(await fontOk(), 'bundled font loads, with Romanian letters');
+    assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Inter Variable'));
+    await page.click('#ribbonSettings');
+    await page.selectOption('#fontSelect', 'nunito');
+    assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Nunito Sans Variable'));
+    await page.click('#testNotifyBtn');
+    assert(await page.evaluate(() => window.__tones) > 0, 'chime');
+    assert.strictEqual(await page.evaluate(() => window.__sent.length), 1);
+    assert.strictEqual(await page.evaluate(() => window.__sent[0].silent), true, 'no second system sound');
+    await page.uncheck('#soundChk');
+    await page.evaluate(() => { window.__tones = 0; });
+    await page.click('#testNotifyBtn');
+    assert.strictEqual(await page.evaluate(() => window.__tones), 0);
+    await page.click('#modalClose');
+    check('New theme, bundled fonts, reminder sound and system notification');
+
+    // ---- planificare și kanban ----
+    const tasks = '* TODO veche\nSCHEDULED: <2026-12-20 Sun>\n* TODO de azi :lucru:\nSCHEDULED: <2026-12-22 Tue 16:00>\n* TODO [#A] liberă\n- [X] x\n- [ ] y\n* DONE gata\n';
+    const s2 = { files: { 'T.org': tasks }, active: 'T.org', panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(s2)) + ')');
+    await page.clock.install({ time: new Date(2026, 11, 22, 9, 0) });
+    await page.reload();
+    const text = () => page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['T.org']);
+    const col = (id) => page.locator('#modalBody .plan-col[data-bucket="' + id + '"] .kb-title').allTextContents();
+    await page.click('#ribbonPlan');
+    assert.deepStrictEqual(await col('late'), ['veche']);
+    assert.deepStrictEqual(await col('today'), ['de azi']);
+    assert.deepStrictEqual(await col('none'), ['liberă']);
+    await page.locator('.plan-col[data-bucket="none"] .kb-card').getByRole('button', { name: 'Mâine' }).click();
+    assert((await text()).includes('* TODO [#A] liberă\nSCHEDULED: <2026-12-23 Wed>'));
+    assert.deepStrictEqual(await col('tomorrow'), ['liberă']);
+    await page.locator('.plan-col[data-bucket="late"] .kb-card').dragTo(page.locator('.plan-col[data-bucket="today"]'));
+    assert((await text()).includes('* TODO veche\nSCHEDULED: <2026-12-22 Tue>'));
+    check('Planning view schedules tasks by button and drag');
+
+    await page.click('#modalClose');
+    await page.click('#ribbonKanban');
+    await page.fill('#kbSearch', 'lucru');
+    assert.deepStrictEqual(await page.locator('#modalBody .kb-card .kb-title').allTextContents(), ['de azi']);
+    await page.fill('#kbSearch', '');
+    const card = page.locator('.kb-card', { hasText: 'liberă' });
+    assert((await card.textContent()).includes('1/2'), 'checklist progress');
+    await card.getByRole('button', { name: 'Mută la dreapta' }).click();
+    assert((await text()).includes('* DOING [#A] liberă'));
+    check('Kanban can search, shows progress and moves cards with buttons');
+
+    // ---- export ----
+    page = await open();
+    await page.evaluate(() => { document.getElementById('welcomeExample').click(); });
+    await page.click('#ribbonFiles').catch(() => {});
+    const exportVia = async (label) => {
+      const [dl] = await Promise.all([page.waitForEvent('download'), (async () => {
+        await page.click('#noteMenuBtn'); await page.click(label);
+      })()]);
+      return require('fs').readFileSync(await dl.path()).toString('latin1');
+    };
+    const html = await exportVia('#menuExportHtmlBtn');
+    assert(html.includes('@page{size:A4}') && html.includes('break-after:avoid'));
+    const docx = await exportVia('#menuExportWordBtn');
+    assert(docx.includes('word/footer1.xml') && docx.includes('NUMPAGES'));
+    check('HTML and Word exports carry page layout and numbering');
+
+    // ---- linkuri, foldere, numărătoare ----
+    const lf = { files: { 'A.org': '- [[id:abc-123]]\n- [[Tinta#Capitol]]\n- [[Tinta|alias]]\n- [[*Local]]\n- [[file:Proiecte/Tinta.org]]\n* Local\n', 'Proiecte/Tinta.org': '* Capitol\n:PROPERTIES:\n:ID: abc-123\n:END:\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(lf)) + ')');
+    const openA = () => page.locator('#fileList .file-item[title="A.org"]').click();
+    for (const [i, want] of [[0, 'Tinta'], [1, 'Tinta'], [2, 'Tinta'], [3, 'A'], [4, 'Tinta']]) {
+      await openA();
+      await page.locator('#preview a.org-link').nth(i).click();
+      await page.waitForTimeout(80);
+      assert.strictEqual(await page.title(), 'OrgVault — ' + want, 'link ' + i);
+      assert(await page.locator('#promptOverlay').isHidden(), 'link ' + i + ' does not offer to create a note');
+    }
+    await openA();
+    await page.keyboard.press('Control+e');
+    const at = await page.evaluate(() => { const e = document.getElementById('editor'); const i = e.value.indexOf('Tinta|'); e.focus(); e.setSelectionRange(i, i); return i; });
+    assert(at > 0);
+    await page.dispatchEvent('#editor', 'click', { ctrlKey: true });
+    assert.strictEqual(await page.title(), 'OrgVault — Tinta');
+    check('Every link form opens its note, also with Ctrl+click in the editor');
+
+    assert.strictEqual(await page.textContent('#vaultStats'), '2 notițe · 1 folder');
+    await page.click('#newFolderBtn');
+    await page.fill('#promptInput', 'Arhivă/2027');
+    await page.click('#promptOk');
+    assert.strictEqual(await page.locator('#fileList summary[data-path="Arhivă/2027/"]').count(), 1);
+    assert.strictEqual(await page.textContent('#vaultStats'), '2 notițe · 3 foldere');
+    assert((await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).folders)).includes('Arhivă/2027/'), 'empty folder is saved');
+    await page.reload();
+    await page.locator('#fileList summary[data-path="Arhivă/"]').waitFor({ state: 'attached', timeout: 5000 });
+    await page.locator('#fileList summary[data-path="Arhivă/"]').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Șterge folderul' }).click();
+    await page.click('#promptOk');
+    await page.waitForFunction(() => document.getElementById('vaultStats').textContent === '2 notițe · 1 folder');
+    check('Empty folders can be created, persist and be deleted; notes are counted');
+
+    // ---- dataview și graf ----
+    const gv = { files: { 'A.org': '#+BEGIN_DATAVIEW\nTASK\nFROM "B"\n#+END_DATAVIEW\n#+BEGIN_DATAVIEW\nTABLE tasks\n#+END_DATAVIEW\n[[B]]\n', 'p/B.org': '* TODO unu\n* TODO doi\n', 'C.org': '* c\n', 'D.org': '* d\n', 'E.org': '* e\n', 'F.org': '* f\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(gv)) + ')');
+    await page.locator('#preview .dv-check').first().click();
+    assert((await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['p/B.org'])).includes('* DONE unu'));
+    const names = () => page.locator('#preview .dv-table tbody tr:visible td:first-child').allTextContents();
+    await page.locator('#preview .dv-table th', { hasText: 'Deschise' }).click();
+    await page.locator('#preview .dv-table th', { hasText: 'Deschise' }).click();
+    assert.strictEqual((await names())[0], 'B', 'sorted by column, descending');
+    await page.fill('#preview .dv-filter', 'C');
+    assert.deepStrictEqual(await names(), ['C']);
+    assert.strictEqual(await page.locator('.table-toolbar:visible').count(), 0);
+    check('Dataview tasks can be ticked and tables sorted and filtered');
+
+    await page.click('#ribbonGraph');
+    const nodes = () => page.locator('#modalBody .graph-node:visible').count();
+    assert.strictEqual(await nodes(), 6);
+    await page.check('#graphLocal');
+    assert.strictEqual(await nodes(), 2);
+    await page.uncheck('#graphLocal');
+    await page.uncheck('#graphOrphans');
+    assert.strictEqual(await nodes(), 2);
+    await page.check('#graphOrphans');
+    await page.fill('#graphSearch', 'C');
+    assert.strictEqual(await page.locator('#modalBody .graph-node.dim').count(), 5);
+    await page.fill('#graphSearch', '');
+    const circle = page.locator('#modalBody .graph-node[data-name="C.org"] circle');
+    const before = await circle.getAttribute('cx');
+    const box = await circle.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + 40, { steps: 4 }); await page.mouse.up();
+    assert.notStrictEqual(await circle.getAttribute('cx'), before, 'node dragged');
+    assert(!(await page.locator('#modalOverlay').isHidden()), 'dragging does not open the note');
+    await page.locator('#modalBody .graph-node[data-name="C.org"] circle').click();
+    assert.strictEqual(await page.title(), 'OrgVault — C');
+    check('Graph filters, searches, drags and opens notes');
+
+    await page.click('#ribbonGraph');
+    const dotColors = await page.locator('#modalBody .graph-legend i').evaluateAll((l) => l.map((d) => d.style.backgroundColor || d.style.background));
+    const fill = (n) => page.locator('#modalBody .graph-node[data-name="' + n + '"] circle').evaluate((c) => c.style.fill);
+    assert.strictEqual(await fill('D.org'), dotColors[0], 'root colour matches the legend');
+    assert.strictEqual(await fill('p/B.org'), dotColors[1], 'folder colour matches the legend');
+    await page.keyboard.press('Escape');
+
+    const rn = { files: { 'A.org': '[[file:p/B.org]] [[B::*unu][x]] [[B#unu]] [[B|y]]', 'p/B.org': '* unu\n' }, active: 'p/B.org', tabs: ['p/B.org'] };
+    page = await open('if (!localStorage.getItem("orgvault.v1")) localStorage.setItem("orgvault.v1", ' + JSON.stringify(JSON.stringify(rn)) + ')');
+    await page.keyboard.press('F2');
+    await page.fill('#promptInput', 'p/Z');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['p/Z.org'] != null);
+    assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['A.org']), '[[file:p/Z.org]] [[Z::*unu][x]] [[Z#unu]] [[Z|y]]');
+    check('Renaming a note keeps every link form pointing to it');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

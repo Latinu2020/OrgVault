@@ -7,10 +7,14 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
   close: () => ipcRenderer.send('window:close'),
   showWindow: () => ipcRenderer.send('window:show'),
+  notify: (data) => ipcRenderer.send('reminder:notify', data),
+  onReminderOpen: (cb) => ipcRenderer.on('reminder:open', (event, id) => cb(id)),
   exportPDF: (html, defaultName) => ipcRenderer.invoke('export:pdf', { html, defaultName }),
 
   // Vault pe folder real
   selectVault: () => ipcRenderer.invoke('vault:select'),
+  makeFolder: (relPath) => ipcRenderer.invoke('vault:mkdir', { relPath }),
+  removeEmptyFolder: (relPath) => ipcRenderer.invoke('vault:rmdir', { relPath }),
   createVault: (name) => ipcRenderer.invoke('vault:create', { name }),
   openVault: (root) => ipcRenderer.invoke('vault:open', { root }),
   writeVaultFile: (relPath, content) => ipcRenderer.invoke('vault:write', { relPath, content }),

@@ -178,6 +178,24 @@ async function waitUntil(fn, message, timeout = 10000) {
     await stickyClosePromise;
     check('Sticky window closes cleanly');
 
+    // ---- foldere reale pe disc ----
+    await mainPage.click('#newFolderBtn');
+    await mainPage.fill('#promptInput', 'Proiecte/Gol');
+    await mainPage.click('#promptOk');
+    await waitUntil(() => fs.existsSync(path.join(vaultDir, 'Proiecte', 'Gol')), 'folder is created on disk');
+    await mainPage.reload();
+    await waitUntil(async () => (await mainPage.locator('#fileList summary[data-path="Proiecte/Gol/"]').count()) === 1, 'empty folder is listed after reload');
+    check('Folders are created on disk and listed even when empty');
+
+    // ---- export PDF al unei note mari (peste limita unui URL de 2 MB) ----
+    const pdfPath = path.join(tmpDir, 'mare.pdf');
+    await electronApp.evaluate(({ dialog }, target) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: target }); }, pdfPath);
+    const exported = await mainPage.evaluate(() => window.orgvaultElectron.exportPDF(
+      '<!doctype html><meta charset="utf-8"><title>Mare</title><body><p>start</p><!--' + 'x'.repeat(3 * 1024 * 1024) + '--></body>', 'mare'));
+    assert.strictEqual(exported, true);
+    assert.strictEqual(fs.readFileSync(pdfPath).slice(0, 5).toString(), '%PDF-');
+    check('PDF export works for a note larger than 2 MB');
+
     // ---- sincronizare automată cu un depozit Git real ----
     const remote = path.join(tmpDir, 'remote.git');
     const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();

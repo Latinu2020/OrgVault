@@ -4,7 +4,7 @@
   var Org = window.OrgModern;
   var MdImport = window.MdImport;
   var FindReplace = window.FindReplace;
-  var APP_VERSION = '3.9.0';
+  var APP_VERSION = '3.10.0';
   var STORE_KEY = 'orgvault.v1';
   var LANG_KEY = 'orgvault.lang';
 
@@ -129,6 +129,20 @@
     '×': '<path d="M6 6l12 12M18 6 6 18"/>', '—': '<path d="M4 12h16"/>', '›': '<path d="m9 6 6 6-6 6"/>'
   };
   GLYPH_SVG['⧉'] = GLYPH_SVG['⎘']; GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
+  // Iconițe Lucide (ISC, vezi THIRD-PARTY-NOTICES.txt) pentru meniuri și paletă.
+  Object.assign(GLYPH_SVG, {
+    '↗': '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
+    '⧉': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
+    '＋': '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 15h6" /><path d="M12 18v-6" />',
+    '⎘': '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /><path d="m9 15 6-6" />',
+    '⇩': '<path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" />',
+    '✎': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+    '🗑': '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />',
+    '▸': '<path d="M12 10v6" /><path d="M9 13h6" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />',
+    '▤': '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />',
+    '×': '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+    '⊟': '<path d="M16 5H3" /><path d="M11 12H3" /><path d="M16 19H3" /><path d="m15.5 9.5 5 5" /><path d="m20.5 9.5-5 5" />'
+  });
   function icoSpan(cls, g) {
     var s = el('span', cls, ''), p = GLYPH_SVG[g];
     if (p) s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
@@ -301,7 +315,7 @@
   var stickies = [];
   var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
-  var currentTheme = 'default';
+  var currentTheme = 'nord-night';
   try { var __th0 = localStorage.getItem('orgvault.theme'); if (__th0) currentTheme = __th0; } catch (e) { /* noop */ }
   try {
     var raw = localStorage.getItem(STORE_KEY);
@@ -328,7 +342,7 @@
       overlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalBody = $('modalBody');
 
   function saveStore() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ files: files, active: active, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) { /* spațiu plin */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, active: active, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) { /* spațiu plin */ }
     var now = new Date();
     saveStatus.textContent = t('saved') + ' ' + now.toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
   }
@@ -343,11 +357,9 @@
       .filter(function (seg) { return seg && seg !== '.' && seg !== '..'; });
     return parts.length ? parts.join('/') + '.org' : null;
   }
-  function resolveLink(target) {
-    if (!target) return null;
-    var t1 = String(target).trim();
+  function findNote(t1) {
     var cands = [t1, t1 + '.org', baseName(t1) + '.org', t1.split('/').pop(), t1.split('/').pop() + '.org'];
-    for (var i = 0; i < cands.length; i++) if (files[cands[i]]) return cands[i];
+    for (var i = 0; i < cands.length; i++) if (files[cands[i]] != null) return cands[i];
     var keys = Object.keys(files);
     for (var j = 0; j < keys.length; j++) {
       for (var k = 0; k < cands.length; k++) {
@@ -355,6 +367,17 @@
       }
     }
     return null;
+  }
+  function resolveLink(target) {
+    if (!target) return null;
+    var whole = findNote(String(target).trim());
+    if (whole) return whole;
+    var link = Org.parseLink(target);
+    if (link.id) {
+      var re = new RegExp('^\\s*:ID:\\s+' + escRe(link.id) + '\\s*$', 'mi');
+      return Object.keys(files).filter(function (n) { return re.test(files[n]); })[0] || null;
+    }
+    return link.file ? findNote(link.file) : null;
   }
   function linkTargets(text) {
     var out = [], re = /\[\[([^\]]+)\]\[[^\]]+\]\]|\[\[([^\]]+)\]\]/g, m;
@@ -561,7 +584,53 @@
     fb.title = label; fb.setAttribute('aria-label', label);
     fb.classList.toggle('is-collapsed', !anyClosed);
   }
+  var folders = {}; // foldere cunoscute ('a/b/'), inclusiv cele goale
+  try { ((JSON.parse(localStorage.getItem('orgvault.v1')) || {}).folders || []).forEach(function (f) { folders[f] = true; }); } catch (e) { /* noop */ }
+  function allFolders() {
+    var set = {};
+    Object.keys(folders).concat(Object.keys(files).filter(function (n) { return n.indexOf('/') > -1; })).forEach(function (p) {
+      var parts = p.split('/'); parts.pop();
+      for (var i = 1; i <= parts.length; i++) set[parts.slice(0, i).join('/')] = true;
+    });
+    return Object.keys(set);
+  }
+  function updateVaultStats() {
+    var node = $('vaultStats'); if (!node) return;
+    var ro = lang === 'ro', n = Object.keys(files).filter(function (f) { return !/^data:/.test(String(files[f]).slice(0, 5)); }).length, d = allFolders().length;
+    node.textContent = n + (ro ? (n === 1 ? ' notiță' : ' notițe') : (n === 1 ? ' note' : ' notes')) + ' · ' + d + (ro ? (d === 1 ? ' folder' : ' foldere') : (d === 1 ? ' folder' : ' folders'));
+  }
+  async function createFolder(path) {
+    folders[path] = true;
+    var parts = path.split('/');
+    for (var i = 1; i < parts.length; i++) openFolders[parts.slice(0, i).join('/') + '/'] = true;
+    try {
+      if (vaultMode === 'electron' && bridge()) await bridge().makeFolder(path);
+      else if (vaultMode === 'browser' && vaultHandle) {
+        var dir = vaultHandle, segs = path.split('/').filter(Boolean);
+        for (var s = 0; s < segs.length; s++) dir = await dir.getDirectoryHandle(segs[s], { create: true });
+      }
+    } catch (e) { showToast(String(e && e.message || e), 'err'); }
+    saveStore(); renderFileList(searchEl.value || '');
+  }
+  // Scoate folderele rămase goale (notițele au fost mutate sau șterse înainte).
+  async function removeFolder(path) {
+    var gone = allFolders().map(function (d) { return d + '/'; }).filter(function (d) { return d.indexOf(path) === 0 && !filesIn(d).length; });
+    gone.sort(function (a, b) { return b.length - a.length; });
+    gone.concat(path).forEach(function (d) { delete folders[d]; });
+    try {
+      if (vaultMode === 'electron' && bridge()) await bridge().removeEmptyFolder(path);
+      else if (vaultMode === 'browser' && vaultHandle) {
+        for (var i = 0; i < gone.length; i++) {
+          var segs = gone[i].split('/').filter(Boolean), dir = vaultHandle;
+          for (var s = 0; s < segs.length - 1; s++) dir = await dir.getDirectoryHandle(segs[s]);
+          await dir.removeEntry(segs[segs.length - 1]);
+        }
+      }
+    } catch (e) { /* folderul mai conține alte fișiere: rămâne pe disc */ }
+    saveStore(); renderFileList(searchEl.value || '');
+  }
   function updateExplorerMeta(count) {
+    updateVaultStats();
     var ce = $('explorerCount');
     if (ce) { ce.textContent = String(count); ce.hidden = false; }
     refreshFoldAllBtn();
@@ -600,6 +669,11 @@
     }
     // Arbore de foldere, ca exploratorul din VS Code / Obsidian
     var tree = { folders: {}, files: [] };
+    // și folderele goale apar în arbore
+    Object.keys(folders).sort().forEach(function (dir) {
+      var node = tree;
+      dir.split('/').filter(Boolean).forEach(function (part) { node = node.folders[part] || (node.folders[part] = { folders: {}, files: [] }); });
+    });
     names.forEach(function (name) {
       var parts = name.split('/');
       var node = tree;
@@ -786,7 +860,7 @@
     previewTimer = setTimeout(updatePreview, Math.min(700, 120 + (editor.value.length >> 7)));
   }
 
-  function dataviewRunner(src) { return OrgDataview.run(src, files, isoOfDate(new Date())); }
+  function dataviewRunner(src) { return OrgDataview.run(src, files, isoOfDate(new Date()), lang); }
   function embedResolver(target) {
     var r = resolveLink(String(target).split('::')[0]);
     return r ? files[r] : null;
@@ -1006,22 +1080,25 @@
     return -1;
   }
   async function openOrCreate(target) {
-    var sepIdx = String(target).indexOf('::');
-    var filePart = sepIdx > -1 ? String(target).slice(0, sepIdx) : String(target);
-    var headPart = sepIdx > -1 ? String(target).slice(sepIdx + 2) : null;
-    var resolved = filePart ? resolveLink(filePart) : active;
+    var link = Org.parseLink(target), filePart = link.file;
+    var resolved = !filePart && !link.id ? active : resolveLink(target);
     if (resolved) {
-      openFile(resolved);
-      if (headPart) {
-        var ln = findHeadingLine(resolved, headPart);
-        if (ln > -1) setTimeout(function () {
-          var elx = preview.querySelector('#line-' + ln);
-          if (elx) elx.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          focusLine(ln);
-        }, 60);
-      }
+      if (resolved !== active) openFile(resolved);
+      var ln = -1;
+      if (link.id) {
+        var lines = files[resolved].split('\n');
+        for (var i = 0; i < lines.length && ln < 0; i++) if (lines[i].trim().toLowerCase() === ':id: ' + link.id.toLowerCase()) {
+          for (var h = i; h >= 0; h--) if (/^\*+\s/.test(lines[h])) { ln = h; break; }
+        }
+      } else if (link.heading) ln = findHeadingLine(resolved, link.heading);
+      if (ln > -1) setTimeout(function () {
+        var elx = preview.querySelector('#line-' + ln);
+        if (elx) elx.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        focusLine(ln);
+      }, 60);
       return;
     }
+    if (link.id) { showToast((lang === 'ro' ? 'Nu am găsit nicio notă cu ID ' : 'No note has the ID ') + link.id, 'err'); return; }
     var name = normalizeName(filePart);
     if (!name) return;
     var ok = await confirmText(
@@ -1432,9 +1509,36 @@
     editor.value = lines.join('\n');
     onContentChanged();
   });
+  function toggleQueryTask(box) {
+    var name = box.getAttribute('data-file'), line = Number(box.getAttribute('data-line'));
+    if (files[name] == null) return;
+    var isAct = name === active, lines = String(isAct ? editor.value : files[name]).split('\n');
+    if (box.getAttribute('data-kind') === 'checkbox') lines[line] = lines[line].replace(/\[([ xX-])\]/, box.checked ? '[X]' : '[ ]');
+    else if (!setTodoInLines(lines, line, box.checked ? 'DONE' : 'TODO')) return;
+    var text = lines.join('\n');
+    if (isAct) { editor.value = text; onContentChanged(); }
+    else { files[name] = text; writeVaultFile(name, text); saveStore(); updatePreview(); }
+  }
+  function sortQueryTable(th) {
+    var table = th.closest('table'), body = table.tBodies[0], at = th.cellIndex, desc = th.getAttribute('data-sort') === 'asc';
+    Array.prototype.forEach.call(th.parentNode.cells, function (c) { c.removeAttribute('data-sort'); });
+    th.setAttribute('data-sort', desc ? 'desc' : 'asc');
+    Array.prototype.slice.call(body.rows).sort(function (a, b) {
+      var c = a.cells[at].textContent.localeCompare(b.cells[at].textContent, lang, { numeric: true });
+      return desc ? -c : c;
+    }).forEach(function (row) { body.appendChild(row); });
+  }
+  preview.addEventListener('input', function (ev) {
+    if (!ev.target.classList.contains('dv-filter')) return;
+    var q = fold(ev.target.value), wrap = ev.target.nextElementSibling;
+    if (wrap) Array.prototype.forEach.call(wrap.querySelectorAll('tbody tr'), function (row) { row.hidden = fold(row.textContent).indexOf(q) === -1; });
+  });
   preview.addEventListener('click', function (ev) {
     var a = ev.target.closest ? ev.target.closest('a.org-link.internal') : null;
     if (a) { ev.preventDefault(); openOrCreate(a.getAttribute('data-target')); return; }
+    if (ev.target.classList && ev.target.classList.contains('dv-check')) { toggleQueryTask(ev.target); return; }
+    // tabelele generate de interogări se sortează, nu se editează
+    if (ev.target.closest && ev.target.closest('.dv-table,.dv-filter')) { var th = ev.target.closest('.dv-table th'); if (th) sortQueryTable(th); return; }
     var todoEl = ev.target.closest ? ev.target.closest('.org-todo[data-line]') : null;
     if (todoEl) { ev.preventDefault(); cycleTodoAtLine(parseInt(todoEl.getAttribute('data-line'), 10)); return; }
     if (ev.target.closest && ev.target.closest('.live-block-editor,.table-toolbar')) return;
@@ -1481,6 +1585,7 @@
     if (kind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
     if (kind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
     if (kind === 'kanban') { modalTitle.textContent = 'Kanban'; renderKanban(); }
+    if (kind === 'plan') { modalTitle.textContent = lang === 'ro' ? 'Planificare' : 'Planning'; renderPlan(); }
     if (kind === 'shortcuts') { modalTitle.textContent = lang === 'ro' ? 'Comenzi rapide' : 'Keyboard shortcuts'; renderShortcuts(); }
     if (kind === 'history') { modalTitle.textContent = lang === 'ro' ? 'Istoric versiuni' : 'Version history'; renderHistory(); }
     if (kind === 'replace') {
@@ -1773,7 +1878,12 @@
         if (tm) { tags = tm[1].split(':').filter(Boolean); rest = rest.slice(0, tm.index); }
         var pm = /^\[#([A-Z])\]\s*/.exec(rest); if (pm) { pri = pm[1]; rest = rest.slice(pm[0].length); }
         var plan = /(DEADLINE|SCHEDULED):\s*<(\d{4}-\d{2}-\d{2})/.exec(lines[i + 1] || '');
-        cards.push({ name: name, line: i, kw: m[2], title: Org.plainText(rest.replace(/\[\d*\/\d*\]|\[\d*%\]/g, '')).trim(), tags: tags, pri: pri, plan: plan ? { k: plan[1], d: plan[2] } : null });
+        var done = 0, total = 0;
+        for (var k = i + 1; k < lines.length && !/^\*+\s/.test(lines[k]); k++) {
+          var box = /^\s*[-+]\s+\[([ xX-])\]/.exec(lines[k]);
+          if (box) { total++; if (/x/i.test(box[1])) done++; }
+        }
+        cards.push({ progress: total ? done + '/' + total : '', name: name, line: i, kw: m[2], title: Org.plainText(rest.replace(/\[\d*\/\d*\]|\[\d*%\]/g, '')).trim(), tags: tags, pri: pri, plan: plan ? { k: plan[1], d: plan[2] } : null });
       });
     });
     return cards;
@@ -1787,6 +1897,17 @@
     else { files[c.name] = txt; writeVaultFile(c.name, txt); saveStore(); }
     renderKanban();
   }
+  var kanbanQuery = '';
+  function cardMatches(c) {
+    var q = fold(kanbanQuery.trim());
+    return !q || fold([c.title, c.tags.join(' '), displayName(c.name), c.pri].join(' ')).indexOf(q) > -1;
+  }
+  // întâi cele cu dată (cea mai apropiată), apoi după prioritate
+  function cardOrder(a, b) {
+    var da = a.plan ? a.plan.d : '9999', db = b.plan ? b.plan.d : '9999';
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.pri || 'Z').localeCompare(b.pri || 'Z');
+  }
   function renderKanban() {
     modalBody.innerHTML = '';
     var ro = lang === 'ro', cards = kanbanCards(), today = isoOfDate(new Date());
@@ -1797,13 +1918,20 @@
       seg.appendChild(b);
     });
     bar.appendChild(seg);
+    var find = el('input', 'kb-search', ''); find.type = 'search'; find.id = 'kbSearch'; find.value = kanbanQuery;
+    find.placeholder = ro ? 'Caută sarcină, etichetă, notiță…' : 'Search task, tag, note…';
+    find.addEventListener('input', function () {
+      kanbanQuery = find.value; renderKanban();
+      var again = $('kbSearch'); again.focus(); again.setSelectionRange(again.value.length, again.value.length);
+    });
+    bar.appendChild(find);
     bar.appendChild(el('span', 'kb-hint', ro ? 'Trage cardurile între coloane · click deschide sarcina' : 'Drag cards between columns · click opens the task'));
     modalBody.appendChild(bar);
     var cols = ['TODO', 'DOING', 'DONE'];
     ['NEXT', 'WAITING', 'WAIT', 'MAYBE', 'CANCELLED', 'CANCELED'].forEach(function (k) { if (cards.some(function (c) { return c.kw === k; })) cols.splice(isDoneKw(k) ? cols.length : cols.length - 1, 0, k); });
     var board = el('div', 'kb-board', ''), dragged = null;
     cols.forEach(function (kw) {
-      var mine = cards.filter(function (c) { return c.kw === kw; });
+      var mine = cards.filter(function (c) { return c.kw === kw && cardMatches(c); }).sort(cardOrder);
       var col = el('section', 'kb-col kb-' + kw.toLowerCase(), '');
       var head = el('header', '', '');
       head.appendChild(el('span', 'org-todo org-todo-' + kw.toLowerCase(), kw));
@@ -1826,8 +1954,15 @@
         var meta = el('div', 'kb-meta', '');
         if (c.plan) meta.appendChild(el('span', 'kb-date' + (c.plan.d < today && !isDoneKw(c.kw) ? ' overdue' : ''), (c.plan.k === 'DEADLINE' ? '⏰ ' : '▶ ') + c.plan.d));
         c.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
+        if (c.progress) meta.appendChild(el('span', 'kb-progress', '☑ ' + c.progress));
         if (kanbanScope === 'vault') meta.appendChild(el('small', 'kb-file', displayName(c.name)));
         if (meta.childNodes.length) card.appendChild(meta);
+        var acts = el('div', 'kb-acts', ''), at = cols.indexOf(kw);
+        [[-1, '◀', ro ? 'Mută la stânga' : 'Move left'], [1, '▶', ro ? 'Mută la dreapta' : 'Move right']].forEach(function (d) {
+          var to = cols[at + d[0]];
+          if (to) acts.appendChild(cardButton(d[1], d[2], function () { moveKanbanCard(c, to); }));
+        });
+        card.appendChild(acts);
         card.addEventListener('click', function () { closeModal(); openFile(c.name, c.line); });
         card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') card.click(); });
         card.addEventListener('dragstart', function (ev) { dragged = c; card.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.title); });
@@ -1843,6 +1978,85 @@
     });
     modalBody.appendChild(board);
     if (!cards.length) modalBody.appendChild(el('p', 'empty', ro ? 'Nicio sarcină. Scrie „* TODO …” într-o notiță sau folosește ＋.' : 'No tasks. Write "* TODO …" in a note or use ＋.'));
+  }
+
+  /* ---------------- planificare ---------------- */
+  function cardButton(text, label, fn) {
+    var b = el('button', 'kb-act', text); b.type = 'button';
+    b.title = label; b.setAttribute('aria-label', label);
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
+    b.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+    return b;
+  }
+  function planItems() {
+    var out = [];
+    taskNames().sort().forEach(function (name) {
+      var tx = name === active ? editor.value : files[name];
+      Org.parseAgendaItems(tx).forEach(function (it) {
+        if (!it.keyword || isDoneKw(it.keyword)) return;
+        var d = /\d{4}-\d{2}-\d{2}/.exec(it.scheduled || it.deadline || '');
+        out.push({ name: name, line: it.line, title: it.title, kw: it.keyword, pri: it.priority || '', tags: it.tags || [], date: d ? d[0] : '', deadline: !it.scheduled && !!it.deadline });
+      });
+    });
+    return out;
+  }
+  function dayFromNow(n) { var d = new Date(); d.setDate(d.getDate() + n); return isoOfDate(d); }
+  function planTo(item, iso) {
+    var isAct = item.name === active, before = isAct ? editor.value : files[item.name];
+    var after = Org.planTask(before, item.line, iso);
+    if (after === before) return;
+    if (isAct) { editor.value = after; onContentChanged(); }
+    else { files[item.name] = after; writeVaultFile(item.name, after); saveStore(); }
+    renderPlan();
+  }
+  function renderPlan() {
+    modalBody.innerHTML = '';
+    var ro = lang === 'ro', today = dayFromNow(0), tomorrow = dayFromNow(1), week = dayFromNow(6), items = planItems(), dragged = null;
+    var buckets = [
+      { id: 'late', label: ro ? 'Restante' : 'Overdue', has: function (d) { return d && d < today; } },
+      { id: 'today', label: ro ? 'Azi' : 'Today', set: today, has: function (d) { return d === today; } },
+      { id: 'tomorrow', label: ro ? 'Mâine' : 'Tomorrow', set: tomorrow, has: function (d) { return d === tomorrow; } },
+      { id: 'week', label: ro ? 'Zilele următoare' : 'Coming days', set: dayFromNow(2), has: function (d) { return d > tomorrow && d <= week; } },
+      { id: 'later', label: ro ? 'Mai târziu' : 'Later', set: dayFromNow(7), has: function (d) { return d > week; } },
+      { id: 'none', label: ro ? 'Fără dată' : 'No date', set: null, has: function (d) { return !d; } }
+    ];
+    var todayCount = items.filter(function (i) { return i.date && i.date <= today; }).length;
+    modalBody.appendChild(el('p', 'kb-hint', ro ? 'De făcut azi (cu restanțe): ' + todayCount + ' · Trage o sarcină sau folosește butoanele de pe card.' : 'Due today (incl. overdue): ' + todayCount + ' · Drag a task or use the card buttons.'));
+    var board = el('div', 'kb-board plan-board', '');
+    buckets.forEach(function (b) {
+      var mine = items.filter(function (i) { return b.has(i.date); }).sort(function (x, y) { return (x.date || '9999').localeCompare(y.date || '9999') || (x.pri || 'Z').localeCompare(y.pri || 'Z'); });
+      var col = el('section', 'kb-col plan-col', ''); col.setAttribute('data-bucket', b.id);
+      var head = el('header', '', ''); head.appendChild(el('strong', '', b.label)); head.appendChild(el('span', 'kb-count', String(mine.length))); col.appendChild(head);
+      var list = el('div', 'kb-list', '');
+      mine.forEach(function (i) {
+        var card = el('article', 'kb-card' + (i.pri ? ' pri-' + i.pri.toLowerCase() : ''), ''); card.draggable = true; card.tabIndex = 0;
+        card.appendChild(el('div', 'kb-title', i.title || t('untitled')));
+        var meta = el('div', 'kb-meta', '');
+        if (i.date) meta.appendChild(el('span', 'kb-date' + (i.date < today ? ' overdue' : ''), (i.deadline ? '⏰ ' : '▶ ') + i.date));
+        i.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
+        meta.appendChild(el('small', 'kb-file', displayName(i.name)));
+        card.appendChild(meta);
+        var acts = el('div', 'kb-acts', '');
+        [[ro ? 'Azi' : 'Today', today], [ro ? 'Mâine' : 'Tomorrow', tomorrow], ['+7', dayFromNow(7)]].forEach(function (d) {
+          if (i.date !== d[1]) acts.appendChild(cardButton(d[0], d[0], function () { planTo(i, d[1]); }));
+        });
+        if (i.date && !i.deadline) acts.appendChild(cardButton('✕', ro ? 'Scoate data' : 'Remove date', function () { planTo(i, null); }));
+        card.appendChild(acts);
+        card.addEventListener('click', function () { closeModal(); openFile(i.name, i.line); });
+        card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') card.click(); });
+        card.addEventListener('dragstart', function (ev) { dragged = i; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', i.title); });
+        list.appendChild(card);
+      });
+      col.appendChild(list);
+      if (b.set !== undefined) {
+        col.addEventListener('dragover', function (ev) { if (dragged) { ev.preventDefault(); col.classList.add('over'); } });
+        col.addEventListener('dragleave', function (ev) { if (!col.contains(ev.relatedTarget)) col.classList.remove('over'); });
+        col.addEventListener('drop', function (ev) { ev.preventDefault(); if (dragged) { var i = dragged; dragged = null; planTo(i, b.set); } });
+      }
+      board.appendChild(col);
+    });
+    modalBody.appendChild(board);
+    if (!items.length) modalBody.appendChild(el('p', 'empty', ro ? 'Nicio sarcină deschisă. Scrie „* TODO …” într-o notiță.' : 'No open tasks. Write "* TODO …" in a note.'));
   }
 
   function renderAbout() {
@@ -1924,14 +2138,15 @@
     function c(icon, roL, enL, roH, enH, keys, run) {
       return { icon: icon, label: ro ? roL : enL, hint: ro ? roH : enH, keys: keys || '', run: run };
     }
-    var themes = ['default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
-    var themeNames = { 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
+    var themes = ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
+    var themeNames = { 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
     return [
       c('＋', 'Notă nouă', 'New note', 'Creează o notiță (cu șablon)', 'Create a note (with template)', '', function () { openModal('newnote'); }),
       c('⚡', 'Captură rapidă', 'Quick capture', 'Adaugă o idee în Inbox', 'Add an idea to Inbox', 'Ctrl+Alt+N', function () { openModal('capture'); }),
       c('📅', 'Jurnalul zilei', 'Today daily note', 'Deschide sau creează notița de azi', 'Open or create today note', '', function () { openDailyNote(new Date()); }),
       c('▦', 'Calendar', 'Calendar', 'Notițe și sarcini pe zile', 'Notes and tasks by day', '', function () { openModal('calendar'); }),
       c('☰', 'Agendă', 'Agenda', 'Următoarele 14 zile și restanțe', 'Next 14 days and overdue', '', function () { openModal('agenda'); }),
+      c('◎', 'Planificare', 'Planning', 'Restanțe, azi, mâine, săptămâna', 'Overdue, today, tomorrow, week', '', function () { openModal('plan'); }),
       c('▥', 'Kanban', 'Kanban', 'Sarcini pe coloane', 'Tasks by column', '', function () { openModal('kanban'); }),
       c('◎', 'Graf de linkuri', 'Link graph', 'Relațiile dintre notițe', 'Connections between notes', '', function () { openModal('graph'); }),
       c('🔍', 'Caută în vault', 'Search vault', 'Filtre: tag: · todo: · path:', 'Filters: tag: · todo: · path:', 'Ctrl+Shift+F', focusSearch),
@@ -2466,71 +2681,160 @@
     });
   }
 
+  var graphOpts = { local: false, orphans: true };
   function renderGraph() {
     modalBody.innerHTML = '';
-    var names = Object.keys(files).sort();
-    var hint = el('p', 'empty', t('graphHint')); modalBody.appendChild(hint);
-    if (!names.length) return;
+    var ro = lang === 'ro';
+    var names = Object.keys(files).filter(function (n) { return !/^data:/.test(String(files[n]).slice(0, 5)); }).sort();
     var idx = {}; names.forEach(function (n, i) { idx[n] = i; });
-    var edges = [], seenEdge = {};
+    var edges = [], seenEdge = {}, near = names.map(function () { return {}; });
     names.forEach(function (src) {
       linkTargets(files[src]).forEach(function (tg) {
         var dst = resolveLink(tg);
-        if (!dst || dst === src) return;
-        var k = src + '>' + dst; if (seenEdge[k]) return; seenEdge[k] = true;
-        edges.push([idx[src], idx[dst]]);
+        if (!dst || dst === src || idx[dst] == null) return;
+        var s = idx[src], d = idx[dst], k = Math.min(s, d) + '>' + Math.max(s, d);
+        near[s][d] = near[d][s] = true;
+        if (!seenEdge[k]) { seenEdge[k] = true; edges.push([s, d]); }
       });
     });
-    var W = 820, H = 500, n = names.length;
+    var n = names.length, W = 1200, H = 720;
+    var deg = near.map(function (o) { return Object.keys(o).length; });
+    // culoare după folderul de la primul nivel
+    var folderList = [];
+    names.forEach(function (nm) { var f = nm.indexOf('/') > -1 ? nm.split('/')[0] : ''; if (folderList.indexOf(f) === -1) folderList.push(f); });
+    folderList.sort(); // aceeași ordine pentru noduri și legendă
+    var palette = ['var(--c3)', 'var(--c2)', 'var(--c5)', 'var(--c4)', 'var(--c6)', 'var(--c1)'];
+    function colorOf(nm) { return palette[folderList.indexOf(nm.indexOf('/') > -1 ? nm.split('/')[0] : '') % palette.length]; }
     var pos = names.map(function (_, i) {
       var a = (i / Math.max(1, n)) * Math.PI * 2;
-      return { x: W / 2 + Math.cos(a) * Math.min(W, H) * 0.34, y: H / 2 + Math.sin(a) * Math.min(W, H) * 0.34, vx: 0, vy: 0 };
+      return { x: W / 2 + Math.cos(a) * H * 0.36, y: H / 2 + Math.sin(a) * H * 0.36 };
     });
-    for (var iter = 0; iter < 140; iter++) {
+    for (var iter = 0; iter < 220 && n < 600; iter++) {
+      var cool = 1 - iter / 260;
       for (var i2 = 0; i2 < n; i2++) for (var j2 = i2 + 1; j2 < n; j2++) {
         var dx = pos[i2].x - pos[j2].x, dy = pos[i2].y - pos[j2].y;
-        var d2 = dx * dx + dy * dy + 1, d = Math.sqrt(d2), f = 2600 / d2;
+        var d2 = dx * dx + dy * dy + 1, d = Math.sqrt(d2), f = Math.min(30, 5200 / d2) * cool;
         pos[i2].x += dx / d * f; pos[i2].y += dy / d * f;
         pos[j2].x -= dx / d * f; pos[j2].y -= dy / d * f;
       }
       edges.forEach(function (e) {
         var aP = pos[e[0]], bP = pos[e[1]];
         var dx = bP.x - aP.x, dy = bP.y - aP.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var f = (d - 190) * 0.012;
+        var f = (d - 150) * 0.02 * cool;
         aP.x += dx / d * f; aP.y += dy / d * f; bP.x -= dx / d * f; bP.y -= dy / d * f;
       });
-      pos.forEach(function (p) {
-        p.x += (W / 2 - p.x) * 0.002; p.y += (H / 2 - p.y) * 0.002;
-        p.x = Math.max(50, Math.min(W - 50, p.x)); p.y = Math.max(40, Math.min(H - 40, p.y));
+      pos.forEach(function (p) { p.x += (W / 2 - p.x) * 0.012; p.y += (H / 2 - p.y) * 0.016; });
+    }
+
+    var bar = el('div', 'kb-bar graph-bar', '');
+    var find = el('input', 'kb-search', ''); find.type = 'search'; find.id = 'graphSearch'; find.placeholder = ro ? 'Caută o notă în graf…' : 'Find a note in the graph…';
+    bar.appendChild(find);
+    [['local', 'graphLocal', ro ? 'Doar nota curentă și vecinii' : 'Current note and neighbours'], ['orphans', 'graphOrphans', ro ? 'Arată notele fără linkuri' : 'Show unlinked notes']].forEach(function (o) {
+      var lab = el('label', 'graph-opt', ''), box = el('input', '', ''); box.type = 'checkbox'; box.id = o[1]; box.checked = graphOpts[o[0]];
+      box.addEventListener('change', function () { graphOpts[o[0]] = box.checked; paint(); });
+      lab.appendChild(box); lab.appendChild(document.createTextNode(' ' + o[2])); bar.appendChild(lab);
+    });
+    var fit = el('button', 'btn small', ro ? 'Încadrează' : 'Fit'); fit.type = 'button'; bar.appendChild(fit);
+    bar.appendChild(el('span', 'kb-hint', n + (ro ? ' note · ' : ' notes · ') + edges.length + (ro ? ' legături · trage, rotița = zoom' : ' links · drag, wheel to zoom')));
+    modalBody.appendChild(bar);
+
+    var svgNs = 'http://www.w3.org/2000/svg';
+    function make(tag, attrs) { var e = document.createElementNS(svgNs, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
+    var svg = make('svg', { 'class': 'graph-svg' }), view = { x: 0, y: 0, w: W, h: H };
+    function applyView() { svg.setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h); }
+    var lines = edges.map(function (e) { var ln = make('line', { 'class': 'graph-edge' }); svg.appendChild(ln); return ln; });
+    var groups = names.map(function (name, i) {
+      var g = make('g', { 'class': 'graph-node' + (name === active ? ' active' : ''), 'data-name': name, tabindex: '0', role: 'button', 'aria-label': displayName(name) });
+      var title = make('title'); title.textContent = name + ' · ' + deg[i] + (ro ? ' legături' : ' links'); g.appendChild(title);
+      var c = make('circle', { r: Math.min(22, 7 + deg[i] * 2.5) }); c.style.fill = name === active ? 'var(--accent)' : colorOf(name); g.appendChild(c);
+      var tx = make('text'); tx.textContent = baseName(name).split('/').pop().slice(0, 28); g.appendChild(tx);
+      g.addEventListener('mouseenter', function () { focusOn(function (k) { return k === i || near[i][k]; }, i); });
+      g.addEventListener('mouseleave', function () { search(); });
+      g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { closeModal(); openFile(name); } });
+      g.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); startDrag(ev, i); });
+      svg.appendChild(g); return g;
+    });
+    function place(i) {
+      var p = pos[i], c = groups[i].querySelector('circle'), tx = groups[i].querySelector('text');
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+      tx.setAttribute('x', p.x); tx.setAttribute('y', p.y + Number(c.getAttribute('r')) + 14);
+      edges.forEach(function (e, k) {
+        if (e[0] !== i && e[1] !== i) return;
+        lines[k].setAttribute('x1', pos[e[0]].x); lines[k].setAttribute('y1', pos[e[0]].y);
+        lines[k].setAttribute('x2', pos[e[1]].x); lines[k].setAttribute('y2', pos[e[1]].y);
       });
     }
-    var deg = names.map(function () { return 0; });
-    edges.forEach(function (e) { deg[e[0]]++; deg[e[1]]++; });
-    var svgNs = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(svgNs, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'graph-svg');
-    edges.forEach(function (e) {
-      var ln = document.createElementNS(svgNs, 'line');
-      ln.setAttribute('x1', pos[e[0]].x); ln.setAttribute('y1', pos[e[0]].y);
-      ln.setAttribute('x2', pos[e[1]].x); ln.setAttribute('y2', pos[e[1]].y);
-      ln.setAttribute('class', 'graph-edge'); svg.appendChild(ln);
-    });
-    names.forEach(function (name, i) {
-      var g = document.createElementNS(svgNs, 'g'); g.setAttribute('class', 'graph-node' + (name === active ? ' active' : ''));
-      var titleEl = document.createElementNS(svgNs, 'title'); titleEl.textContent = name; g.appendChild(titleEl);
-      var c = document.createElementNS(svgNs, 'circle');
-      c.setAttribute('cx', pos[i].x); c.setAttribute('cy', pos[i].y);
-      c.setAttribute('r', Math.min(24, 9 + deg[i] * 3));
-      c.setAttribute('fill-opacity', '0.85');
-      var tx = document.createElementNS(svgNs, 'text');
-      tx.setAttribute('x', pos[i].x + 12); tx.setAttribute('y', pos[i].y + 4);
-      tx.textContent = baseName(name).slice(0, 26);
-      g.appendChild(c); g.appendChild(tx);
-      g.addEventListener('click', function () { closeModal(); openFile(name); });
-      svg.appendChild(g);
-    });
+    function visible(i) {
+      var at = idx[active];
+      if (graphOpts.local && at != null && i !== at && !near[at][i]) return false;
+      return graphOpts.orphans || deg[i] > 0;
+    }
+    function fitView() {
+      var shown = pos.filter(function (_, i) { return visible(i); });
+      if (!shown.length) { view = { x: 0, y: 0, w: W, h: H }; return applyView(); }
+      var xs = shown.map(function (p) { return p.x; }), ys = shown.map(function (p) { return p.y; });
+      var x0 = Math.min.apply(null, xs) - 90, x1 = Math.max.apply(null, xs) + 90, y0 = Math.min.apply(null, ys) - 60, y1 = Math.max.apply(null, ys) + 70;
+      var w = Math.max(x1 - x0, 500), h = Math.max(y1 - y0, 320);
+      view = { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w: w, h: h }; applyView();
+    }
+    function focusOn(keep, hot) {
+      groups.forEach(function (g, i) { g.classList.toggle('dim', !keep(i)); });
+      lines.forEach(function (ln, k) {
+        var e = edges[k], on = hot == null ? keep(e[0]) && keep(e[1]) : e[0] === hot || e[1] === hot;
+        ln.classList.toggle('dim', !on); ln.classList.toggle('hot', hot != null && on);
+      });
+    }
+    function search() {
+      var q = fold(find.value.trim());
+      focusOn(function (i) { return !q || fold(names[i]).indexOf(q) > -1; });
+    }
+    function paint() {
+      groups.forEach(function (g, i) { g.style.display = visible(i) ? '' : 'none'; });
+      lines.forEach(function (ln, k) { ln.style.display = visible(edges[k][0]) && visible(edges[k][1]) ? '' : 'none'; });
+      fitView(); search();
+    }
+    // coordonate în graf pentru o poziție a mouse-ului
+    function at(ev) {
+      var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    function startDrag(ev, i) {
+      var from = { x: ev.clientX, y: ev.clientY }, moved = false;
+      var move = function (e) {
+        if (!moved && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) < 4) return;
+        moved = true;
+        if (i == null) {
+          var k = view.w / svg.clientWidth; view.x -= (e.clientX - from.x) * k; view.y -= (e.clientY - from.y) * k; from = { x: e.clientX, y: e.clientY }; applyView();
+        } else { var p = at(e); pos[i] = { x: p.x, y: p.y }; place(i); }
+      };
+      var up = function () {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        if (!moved && i != null) { closeModal(); openFile(names[i]); }
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    }
+    svg.addEventListener('pointerdown', function (ev) { startDrag(ev, null); });
+    svg.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      var p = at(ev), k = ev.deltaY > 0 ? 1.12 : 1 / 1.12;
+      if (view.w * k < 200 || view.w * k > 8000) return;
+      view = { x: p.x - (p.x - view.x) * k, y: p.y - (p.y - view.y) * k, w: view.w * k, h: view.h * k }; applyView();
+    }, { passive: false });
+    fit.addEventListener('click', fitView);
+    find.addEventListener('input', search);
     modalBody.appendChild(svg);
+    if (folderList.length > 1) {
+      var legend = el('div', 'graph-legend', '');
+      folderList.forEach(function (f) {
+        var item = el('span', '', f || (ro ? 'rădăcină' : 'root')), dot = el('i', '', '');
+        dot.style.background = palette[folderList.indexOf(f) % palette.length]; item.insertBefore(dot, item.firstChild); legend.appendChild(item);
+      });
+      modalBody.appendChild(legend);
+    }
+    names.forEach(function (_, i) { place(i); });
+    paint();
   }
+
 
   /* ---------------- export HTML / PDF ---------------- */
   var EXPORT_CSS = [
@@ -2574,15 +2878,43 @@
     '@media print{body{margin:0}.org-preview.export{padding:0}}'
   ].join('\n');
 
+  var PRINT_CSS = [
+    'body{font-family:"Inter Variable","Segoe UI",system-ui,sans-serif;line-height:1.65;color:#232834}',
+    'code,pre,.org-src-block code,.org-example code,.org-tag,.org-timestamp,.org-planning,.org-src-header,.org-cookie{font-family:"JetBrains Mono Variable",Consolas,monospace!important}',
+    '.org-title{color:#1f2a44;letter-spacing:-.01em}.org-headline{color:#2b3a5c}a{color:#3f5f94}',
+    '.org-priority{margin-right:8px;font-size:.75em;color:#b03a43}',
+    '@page{size:A4}',
+    '@media print{.org-headline,.org-title{break-after:avoid}.org-src-block,.org-table-wrap,.org-example,.org-quote,.org-callout,img,tr{break-inside:avoid}p{orphans:3;widows:3}.org-preview.export{max-width:none;margin:0}}'
+  ].join('\n');
+  // Fonturile incluse în aplicație intră în fișier, ca exportul să arate la fel peste tot.
+  function fontDataUrl(path) {
+    return new Promise(function (res) {
+      try {
+        var x = new XMLHttpRequest(); x.open('GET', path); x.responseType = 'blob';
+        x.onload = function () { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = function () { res(''); }; r.readAsDataURL(x.response); };
+        x.onerror = function () { res(''); };
+        x.send();
+      } catch (e) { res(''); }
+    });
+  }
+  async function exportFontCss() {
+    var out = '', faces = [['Inter Variable', 'inter'], ['JetBrains Mono Variable', 'jetbrains-mono']], ranges = [['latin', 'U+0000-00FF,U+2000-206F,U+20AC,U+2122'], ['latin-ext', 'U+0100-02FF,U+1E00-1EFF']];
+    for (var i = 0; i < faces.length; i++) for (var k = 0; k < ranges.length; k++) {
+      var url = await fontDataUrl('fonts/' + faces[i][1] + '-' + ranges[k][0] + '-wght-normal.woff2');
+      if (url) out += '@font-face{font-family:"' + faces[i][0] + '";font-weight:100 900;src:url(' + url + ') format("woff2");unicode-range:' + ranges[k][1] + '}\n';
+    }
+    return out;
+  }
   async function buildExportHTML() {
     var bodyHtml = (await inlineImages(Org.render(editor.value, { embed: embedResolver, dataview: dataviewRunner })))
       .replace(/<input type="checkbox" class="org-checkbox"([^>]*)>/g, '<input type="checkbox" disabled$1>')
       .replace(/href="#" class="org-link internal" data-target="([^"]+)"/g, function (m, tg) {
         return 'href="' + tg.replace(/\.org$/i, '.html') + '" class="org-link internal"';
       })
-      .replace(/ data-target="[^"]+"/g, '');
+      .replace(/ data-target="[^"]+"/g, '')
+      .replace(/<input type="search" class="dv-filter"[^>]*>/g, '').replace(/<input type="checkbox" class="dv-check"/g, '<input type="checkbox" disabled class="dv-check"');
     return '<!doctype html>\n<html lang="' + lang + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' +
-      Org.escapeHtml(baseName(active)) + '</title>\n<style>\n' + EXPORT_CSS + '\n</style>\n</head>\n<body>\n<article class="org-preview export">\n' +
+      Org.escapeHtml(baseName(active)) + '</title>\n<style>\n' + (await exportFontCss()) + EXPORT_CSS + '\n' + PRINT_CSS + '\n</style>\n</head>\n<body>\n<article class="org-preview export">\n' +
       bodyHtml + '\n</article>\n</body>\n</html>\n';
   }
   function downloadText(filename, content, type) {
@@ -2796,17 +3128,21 @@
     var name = baseName(active) + '.docx';
     await prepareDocImages();
     var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    var field = function (name) { return '<w:fldSimple w:instr=" ' + name + ' "><w:r><w:t>1</w:t></w:r></w:fldSimple>'; };
+    var footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + W + '>' +
+      docPara(docRun(baseName(active) + '  ·  ', { color: '8A90A0', sz: 16 }) + field('PAGE') + docRun(' / ', { color: '8A90A0', sz: 16 }) + field('NUMPAGES'), { jc: 'right' }) + '</w:ftr>';
     var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + W + '><w:body>' + docBlocks(preview, {}) +
-      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
     var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     var imgRels = docImgs.map(function (im, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image' + (i + 1) + '.' + im.ext + '"/>'; }).join('');
     var mediaParts = docImgs.map(function (im, i) { return { name: 'word/media/image' + (i + 1) + '.' + im.ext, data: im.bytes }; });
     var bytes = OrgZip.zip([
-      { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>' },
+      { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>' },
       { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
-      { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + imgRels + '</Relationships>' },
+      { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' + imgRels + '</Relationships>' },
       { name: 'word/document.xml', data: doc },
-      { name: 'word/styles.xml', data: DOCX_STYLES }
+      { name: 'word/styles.xml', data: DOCX_STYLES },
+      { name: 'word/footer1.xml', data: footer }
     ].concat(mediaParts));
     try {
       if (bridge() && bridge().saveBinary) {
@@ -2900,6 +3236,7 @@
   $('ribbonScm').addEventListener('click', function () { showSidebarView('scm'); refreshGitStatus(); });
   $('ribbonCapture').addEventListener('click', function () { openModal('capture'); });
   $('ribbonDaily').addEventListener('click', function () { openModal('calendar'); });
+  $('ribbonPlan').addEventListener('click', function () { openModal('plan'); });
   $('ribbonKanban').addEventListener('click', function () { openModal('kanban'); });
   $('foldAllBtn').addEventListener('click', function () {
     var nodes = Array.prototype.slice.call(fileList.querySelectorAll('details.folder-node'));
@@ -2974,6 +3311,10 @@
         .split('[[' + oldActive + '][').join('[[' + name + '][')
         .split('[[' + oldBase + '][').join('[[' + (name.indexOf('/') > -1 ? newDisp : newBase) + '][')
         .split('[[' + oldDisp + '][').join('[[' + newDisp + '][');
+      txt = txt.replace(new RegExp('\\[\\[(file:(?:\\./)?)?(' + [oldActive, oldBase, oldDisp].map(escRe).join('|') + ')(?=(::|\\||#)|\\])', 'g'), function (all, prefix, old, suffix) {
+        if (!prefix && !suffix) return all;
+        return '[[' + (prefix || '') + (old === oldActive ? name : old === oldBase ? newBase : newDisp);
+      });
       files[fn] = txt;
     });
     Object.keys(files).forEach(function (fn) {
@@ -3089,6 +3430,10 @@
         showToast((ok ? (ro ? 'Link copiat: ' : 'Link copied: ') : (ro ? 'Nu am putut copia: ' : 'Could not copy: ')) + txt, ok ? 'ok' : 'err');
       } },
       '-',
+      { icon: '⇩', label: 'Export HTML', fn: function () { openFile(name); exportHTML(); } },
+      { icon: '⇩', label: 'Export Word (.docx)', fn: function () { openFile(name); exportWord(); } },
+      { icon: '⇩', label: 'Export PDF', fn: function () { openFile(name); exportPDF(); } },
+      '-',
       { icon: '✎', label: ro ? 'Redenumește / mută…' : 'Rename / move…', key: 'F2', fn: function () { askRename(name); } },
       { icon: '🗑', label: ro ? 'Șterge' : 'Delete', danger: true, fn: function () { deleteNote(name); } }
     ];
@@ -3099,10 +3444,10 @@
   }
   async function askNewFolder(parent) {
     var ro = lang === 'ro';
-    var raw = await promptText(ro ? 'Folder nou' : 'New folder', ro ? 'Numele folderului (se creează cu o primă notiță)' : 'Folder name (created with a first note)', '');
+    var raw = await promptText(ro ? 'Folder nou' : 'New folder', ro ? 'Numele folderului (ex. Proiecte/2027)' : 'Folder name (e.g. Projects/2027)', '');
     if (!raw) return;
-    var dir = String(raw).replace(/[\\/]+$/, '').trim();
-    if (dir) createNoteAt(normalizeName(parent + dir + '/' + (ro ? 'Index' : 'Index')));
+    var probe = normalizeName(parent + String(raw).replace(/[\\/]+$/, '') + '/x');
+    if (probe && probe.indexOf('/') > -1) createFolder(probe.slice(0, probe.lastIndexOf('/') + 1));
   }
   function folderCtxItems(path) {
     var ro = lang === 'ro';
@@ -3113,10 +3458,15 @@
       { icon: '✎', label: ro ? 'Redenumește folderul…' : 'Rename folder…', fn: async function () {
         var raw = await promptText(ro ? 'Redenumește folderul' : 'Rename folder', ro ? 'Cale nouă (ex. Proiecte/2027)' : 'New path (e.g. Projects/2027)', path.replace(/\/$/, ''));
         var np = raw && String(raw).trim().replace(/\\/g, '/').replace(/\/+$/, '');
-        if (!np || np + '/' === path) return;
+        if (!np || np + '/' === path || (np + '/').indexOf(path) === 0) return;
         var fail = 0, list = filesIn(path);
+        var subfolders = Object.keys(folders).filter(function (d) { return d.indexOf(path) === 0; });
         for (var i = 0; i < list.length; i++) if (!(await renameNote(list[i], np + '/' + list[i].slice(path.length).replace(/\.org$/i, ''), true))) fail++;
-        delete openFolders[path]; openFolders[np + '/'] = true; renderFileList(searchEl.value || '');
+        await createFolder(np + '/');
+        for (var s = 0; s < subfolders.length; s++) await createFolder(np + '/' + subfolders[s].slice(path.length));
+        delete openFolders[path]; openFolders[np + '/'] = true;
+        if (!fail) await removeFolder(path);
+        renderFileList(searchEl.value || '');
         if (fail) await confirmText(t('exists'), (ro ? 'Nu s-au mutat ' : 'Not moved: ') + fail, t('ok'));
       } },
       { icon: '🗑', label: ro ? 'Șterge folderul' : 'Delete folder', danger: true, fn: async function () {
@@ -3125,9 +3475,11 @@
           (vaultMode === 'electron' ? (ro ? '\nVor fi mutate în coș.' : '\nThey will be moved to the trash.') : ''), t('delete'));
         if (!ok) return;
         for (var i = 0; i < list.length; i++) await deleteNote(list[i], true);
+        await removeFolder(path);
       } }
     ];
   }
+  $('newFolderBtn').addEventListener('click', function () { askNewFolder(''); });
   fileList.addEventListener('contextmenu', function (ev) {
     var f = ev.target.closest('.file-item'), s = ev.target.closest('summary[data-path]');
     var ro = lang === 'ro';
@@ -3145,7 +3497,7 @@
       { icon: '×', label: ro ? 'Închide' : 'Close', fn: function () { closeTab(name); } },
       { icon: '⊟', label: ro ? 'Închide celelalte' : 'Close others', fn: function () { tabs = [name]; if (active !== name) openFile(name); else { renderTabs(); saveStore(); } } },
       '-'
-    ].concat(noteCtxItems(name).slice(5)));
+    ].concat(noteCtxItems(name).slice(-2)));
   });
   // Tragere cu mouse-ul: notiță -> folder (mută), notiță -> editor (inserează link)
   fileList.addEventListener('dragstart', function (ev) {
@@ -3508,6 +3860,14 @@
   });
 
   editor.addEventListener('input', function () { onContentChanged(); updateSlashMenu(); });
+  editor.addEventListener('click', function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    var pos = editor.selectionStart, re = /\[\[([^\]\n]+)\](?:\[[^\]\n]*\])?\]/g, m;
+    while ((m = re.exec(editor.value)) !== null) if (pos >= m.index && pos <= re.lastIndex) {
+      if (!/^(https?|mailto):/i.test(m[1])) openOrCreate(m[1]);
+      return;
+    }
+  });
   ['keyup', 'click', 'select', 'focus'].forEach(function (evt) { editor.addEventListener(evt, updateCursorPos); });
 
   // Bara de formatare: inserează sintaxă Org cu execCommand ca Ctrl+Z să meargă.
@@ -3953,6 +4313,7 @@
       var rel = prefix ? prefix + '/' + entry.name : entry.name;
       if (entry.kind === 'directory') {
         if (entry.name.charAt(0) === '.' || entry.name === 'node_modules') continue;
+        (out.folders = out.folders || []).push(rel);
         await scanBrowserDir(entry, rel, out);
       } else if (entry.kind === 'file' && /\.org$/i.test(entry.name)) {
         out.push({ path: rel, content: await (await entry.getFile()).text() });
@@ -4030,6 +4391,8 @@
       dirtyText = editor.value; dirtyActive = active; incomingActive = nf[active];
     }
     files = nf;
+    folders = {};
+    (data.folders || []).forEach(function (d) { folders[d.replace(/\/?$/, '/')] = true; });
     vaultMode = mode; vaultRoot = rootLabel;
     if (!Object.keys(files).length) {
       files['Welcome.org'] = SEED['Welcome.org'];
@@ -4068,7 +4431,7 @@
       var handle = await window.showDirectoryPicker({ mode: 'readwrite' });
       vaultHandle = handle;
       var arr = await scanBrowserDir(handle, '', []);
-      applyFolderData({ files: arr }, 'browser', handle.name, false);
+      applyFolderData({ files: arr, folders: arr.folders }, 'browser', handle.name, false);
       return true;
     } catch (e) { if (e && e.name !== 'AbortError') saveStatus.textContent = '✕ ' + String(e && e.message || e).slice(0, 70); }
   }
@@ -4080,7 +4443,7 @@
     }
     if (vaultMode === 'browser' && vaultHandle) {
       var arr = await scanBrowserDir(vaultHandle, '', []);
-      applyFolderData({ files: arr }, 'browser', vaultRoot, true);
+      applyFolderData({ files: arr, folders: arr.folders }, 'browser', vaultRoot, true);
       return;
     }
     refreshGitStatus();
@@ -4485,16 +4848,43 @@
     var rowTheme = el('div', 'settings-row', '');
     var lt = el('div', '', '');
     lt.appendChild(el('strong', '', t('theme')));
-    lt.appendChild(el('div', 'desc', 'Tokyo Night · Storm · Day · City Lights · Midnight'));
+    lt.appendChild(el('div', 'desc', 'Nord Night · Tokyo Night · City Lights · Midnight'));
     var sel = el('select', 'theme-select-settings', '');
-    ['default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
-      var o = el('option', '', ({ 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
+    ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
+      var o = el('option', '', ({ 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
       o.value = v; if (v === currentTheme) o.selected = true; sel.appendChild(o);
     });
     sel.addEventListener('change', function () { applyTheme(sel.value); });
     rowTheme.appendChild(lt); rowTheme.appendChild(sel);
     modalBody.appendChild(rowTheme);
     renderAppearanceRows(modalBody, ro2);
+
+    var rowFont = el('div', 'settings-row', ''), lf = el('div', 'grow', '');
+    lf.appendChild(el('strong', '', ro2 ? 'Font' : 'Font'));
+    lf.appendChild(el('div', 'desc', ro2 ? 'Fontul interfeței și al notițelor.' : 'Interface and note font.'));
+    var selFont = el('select', '', ''); selFont.id = 'fontSelect';
+    [['inter', 'Inter'], ['nunito', 'Nunito Sans'], ['system', ro2 ? 'Sistem (Segoe UI)' : 'System (Segoe UI)']].forEach(function (d) {
+      var o = el('option', '', d[1]); o.value = d[0]; selFont.appendChild(o);
+    });
+    selFont.value = window.OVAppearance.get().font;
+    selFont.addEventListener('change', function () { window.OVAppearance.set({ font: selFont.value }); });
+    rowFont.appendChild(lf); rowFont.appendChild(selFont);
+    modalBody.appendChild(rowFont);
+
+    var rowSound = el('div', 'settings-row', ''), lsn = el('div', 'grow', '');
+    lsn.appendChild(el('strong', '', ro2 ? 'Sunet la memento' : 'Reminder sound'));
+    lsn.appendChild(el('div', 'desc', ro2 ? 'Un clopoțel scurt, pe lângă notificarea Windows.' : 'A short chime along with the system notification.'));
+    var bTest = el('button', 'btn small', ro2 ? 'Testează' : 'Test'); bTest.type = 'button'; bTest.id = 'testNotifyBtn';
+    bTest.addEventListener('click', function () {
+      var go = function () { if (bridge() && bridge().showWindow) bridge().showWindow(); };
+      if (soundOn()) chime();
+      if (window.Notification && window.Notification.permission === 'default') window.Notification.requestPermission();
+      systemNotify('OrgVault', ro2 ? 'Așa arată un memento.' : 'This is what a reminder looks like.', go);
+    });
+    var chkSound = el('input', '', ''); chkSound.type = 'checkbox'; chkSound.id = 'soundChk'; chkSound.checked = soundOn();
+    chkSound.addEventListener('change', function () { try { localStorage.setItem(SOUND_KEY, chkSound.checked ? '1' : '0'); } catch (e) { /* noop */ } });
+    rowSound.appendChild(lsn); rowSound.appendChild(bTest); rowSound.appendChild(chkSound);
+    modalBody.appendChild(rowSound);
 
     var rowLive = el('div', 'settings-row', '');
     var ll = el('div', 'grow', '');
@@ -4830,6 +5220,7 @@
     $('ribbonPalette').title = lang === 'ro' ? 'Schimbare rapidă notă (Ctrl+O)' : 'Quick switcher (Ctrl+O)';
     $('ribbonAgenda').title = t('agendaTitle');
     $('ribbonGraph').title = t('graphTitle');
+    $('ribbonPlan').title = lang === 'ro' ? 'Planificare — ce faci și când' : 'Planning — what and when';
     $('ribbonKanban').title = lang === 'ro' ? 'Kanban — sarcini pe coloane' : 'Kanban — tasks by column';
     $('ribbonSettings').title = lang === 'ro' ? 'Setări' : 'Settings';
     $('ribbonAbout').title = t('aboutTitle');
@@ -4847,6 +5238,9 @@
       var f = fmt[b.getAttribute('data-fmt')]; if (f) { b.title = f[lang === 'ro' ? 0 : 1]; b.setAttribute('aria-label', b.title); }
     });
     $('newNoteBtn').title = t('newNote');
+    $('newFolderBtn').title = lang === 'ro' ? 'Folder nou' : 'New folder';
+    $('newFolderBtn').setAttribute('aria-label', $('newFolderBtn').title);
+    updateVaultStats();
     $('menuArchiveBtn').textContent = lang === 'ro' ? 'Arhivează sarcinile terminate' : 'Archive finished tasks';
     $('reminderBtn').title = lang === 'ro' ? 'Memento: dată și oră' : 'Reminder: date and time';
     $('reminderBtn').setAttribute('aria-label', $('reminderBtn').title);
@@ -4883,6 +5277,7 @@
     if (modalKind === 'shortcuts') { modalTitle.textContent = lang === 'ro' ? 'Comenzi rapide' : 'Keyboard shortcuts'; renderShortcuts(); }
     if (modalKind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
     if (modalKind === 'kanban') renderKanban();
+    if (modalKind === 'plan') renderPlan();
     if (modalKind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
     if (modalKind === 'newnote') { modalTitle.textContent = t('newNote').replace('＋ ', ''); renderNewNote(); }
     if (modalKind === 'replace') { modalTitle.textContent = t('replaceTitle'); renderReplace(); }
@@ -5069,9 +5464,39 @@
       { label: '+10 min', fn: function () { snooze(item, name, noteTitle, Date.now() + 10 * 60000); } },
       { label: ro ? 'Mâine' : 'Tomorrow', fn: function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); snooze(item, name, noteTitle, d.getTime()); } }
     ] });
+    if (soundOn()) chime();
+    systemNotify(title, body, go);
+  }
+  var SOUND_KEY = 'orgvault.sound';
+  function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; } }
+  var audioCtx = null;
+  // Clopoțel scurt și blând, generat (fără fișier audio).
+  function chime() {
     try {
-      if (window.Notification && window.Notification.permission === 'granted') {
-        var n = new window.Notification(title, { body: body, icon: 'electron/icon.png' });
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      audioCtx.resume();
+      [[659.25, 0], [880, 0.18], [1318.5, 0.36]].forEach(function (tone) {
+        var osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), at = audioCtx.currentTime + tone[1];
+        osc.type = 'sine'; osc.frequency.value = tone[0];
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.18, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(at); osc.stop(at + 1);
+      });
+    } catch (e) { /* fără sunet */ }
+  }
+  var notifyOpeners = {}, notifyCount = 0;
+  if (bridge() && bridge().onReminderOpen) bridge().onReminderOpen(function (id) { if (notifyOpeners[id]) notifyOpeners[id](); });
+  function systemNotify(title, body, go) {
+    try {
+      if (bridge() && bridge().notify) {
+        var id = String(++notifyCount); notifyOpeners[id] = go;
+        bridge().notify({ id: id, title: title, body: body, silent: soundOn() });
+      } else if (window.Notification && window.Notification.permission === 'granted') {
+        var n = new window.Notification(title, { body: body, icon: 'electron/icon.png', silent: soundOn() });
         n.onclick = go;
       }
     } catch (e) { /* notificările pot fi dezactivate */ }
@@ -5142,7 +5567,7 @@
       var handle = await parent.getDirectoryHandle(name, { create: true });
       var arr = await scanBrowserDir(handle, '', []);
       vaultHandle = handle;
-      applyFolderData({ files: arr }, 'browser', handle.name, false);
+      applyFolderData({ files: arr, folders: arr.folders }, 'browser', handle.name, false);
       return true;
     } catch (e) {
       if (e && e.name !== 'AbortError') showToast(String(e && e.message || e).slice(0, 120), 'err');

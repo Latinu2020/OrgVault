@@ -2,9 +2,7 @@
 
 # OrgVault
 
-**An Obsidian-style notes app for [Org Mode](https://orgmode.org), with modern rendering and Git sync.**
-
-Notițe Org Mode cu interfață tip Obsidian, randare modernă și sincronizare Git.
+**An Org Mode alternative to Obsidian: your notes stay plain `.org` files, with a modern interface on top.**
 
 [![Release](https://img.shields.io/github/v/release/Latinu2020/OrgVault?label=release)](https://github.com/Latinu2020/OrgVault/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Latinu2020/OrgVault/total)](https://github.com/Latinu2020/OrgVault/releases)
@@ -13,164 +11,148 @@ Notițe Org Mode cu interfață tip Obsidian, randare modernă și sincronizare 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/Latinu2020/OrgVault/actions/workflows/ci.yml/badge.svg)](https://github.com/Latinu2020/OrgVault/actions/workflows/ci.yml)
 
-[**Download**](https://github.com/Latinu2020/OrgVault/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Shortcuts](#keyboard-shortcuts) · [Build](#building-from-source) · [Română](#română)
+[**Download**](https://github.com/Latinu2020/OrgVault/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Sync](#sync-between-computers) · [Shortcuts](#keyboard-shortcuts) · [Build](#building-from-source) · [Română](docs/README.ro.md)
 
 </div>
 
----
+![OrgVault showing a rendered Org note, the file tree and the outline](docs/screenshots/main.png)
 
-![OrgVault — rendered note, folder tree and calendar](docs/screenshots/main.png)
+## Why OrgVault
 
-OrgVault keeps your notes as plain `.org` files in a folder you own, and gives them the interface you know from Obsidian: a file tree, tabs, backlinks, a graph, a calendar, Kanban and a command palette. Notes render in the clean [org-modern](https://github.com/minad/org-modern) style, so headlines, TODO states, tags, tables and code blocks look good without leaving Org syntax.
+[Org Mode](https://orgmode.org) is a superb format for notes and tasks, but outside Emacs there are few comfortable ways to use it. OrgVault gives a folder of `.org` files the experience people like in Obsidian: a file tree, tabs, wiki links, backlinks, a graph, a calendar and a command palette, without converting your notes to another format.
 
-Everything stays text. Every change — ticking a task, moving a Kanban card, renaming a note — is written back to the `.org` source, so it works with Emacs, diffs cleanly and syncs through Git.
+- **Plain text you own.** Ticking a task, moving a card or renaming a note is written back to the `.org` source. No database, no lock-in.
+- **Works next to Emacs.** Open the same folder in both.
+- **Tasks are first class.** TODO states, schedules, deadlines and reminders, not just checkboxes.
+- **Offline, no account.** Sync is optional and goes through your own Git repository.
+
+| | OrgVault | Obsidian |
+| --- | --- | --- |
+| Note format | Org Mode (`.org`) | Markdown (`.md`) |
+| Source code | Open (MIT) | Closed |
+| Kanban, planning, agenda | Built in | Mostly through plugins |
+| Sync | Your Git repository | Obsidian Sync (paid) or plugins |
+| Plugin ecosystem | None | Large |
+| Platforms | Windows | Windows, macOS, Linux, Android, iOS |
+
+Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org Mode.
 
 ## Screenshots
 
 | Editor and live render | Kanban board |
 | --- | --- |
-| ![Split view: Org source next to the rendered note](docs/screenshots/split.png) | ![Kanban board with TODO, DOING, NEXT, WAITING and DONE columns](docs/screenshots/kanban.png) |
-| **Calendar** | **Find & replace** |
-| ![Month calendar with daily notes and scheduled tasks](docs/screenshots/calendar.png) | ![Find and replace dialog with live match preview](docs/screenshots/replace.png) |
+| ![Org source next to the rendered note](docs/screenshots/split.png) | ![Kanban board across the whole vault](docs/screenshots/kanban.png) |
+| **Planning** | **Calendar** |
+| ![Planning view with overdue, today, tomorrow and later](docs/screenshots/planning.png) | ![Month calendar with daily notes and scheduled tasks](docs/screenshots/calendar.png) |
 
 ## Features
 
 ### Writing
-- **Live editor and renderer** — Read, Edit and Split modes, plus block-level Live Preview.
-- **Slash menu** (`/`) for headings, tasks, tables, code blocks, callouts, dates, Dataview queries and more.
-- **Wiki links** — type `[[` to pick a note; heading links `[[note::*Heading]]`, block refs and embeds `![[note]]`.
-- **Formatting toolbar** above the editor (headings, bold, italic, lists, tasks, quote, link, table, code).
-- **Tables** that realign on <kbd>Tab</kbd>/<kbd>Enter</kbd>, with a toolbar for rows, columns, alignment, sorting and styles (`#+ATTR_TABLE: striped compact accent`).
-- **Images** — paste or drop into the editor; captions and widths via `#+CAPTION:` / `#+ATTR_ORG: :width 300`.
+- Read, Edit and Split modes, plus block-level Live Preview.
+- Slash menu (`/`) for headings, tasks, tables, code blocks, callouts, dates and queries.
+- Wiki links with `[[`, heading, `id:` and `file:` links, aliases, block references and embeds (`![[note]]`). <kbd>Ctrl</kbd>+click follows a link while editing.
+- Tables that realign on <kbd>Tab</kbd>, with rows, columns, alignment, sorting and styles.
+- Paste or drop images; captions and widths through `#+CAPTION:` and `#+ATTR_ORG:`.
 
 ### Org Mode rendering
-- Headlines with progress cookies, TODO keywords, priorities and tags.
-- `SCHEDULED` / `DEADLINE` / `CLOSED`, property and logbook drawers.
-- Source blocks with syntax highlighting, quotes, verse, center and callouts (`NOTE`, `TIP`, `WARNING`, …).
-- Footnotes, description lists, checkboxes (including `[-]`), entities, sub/superscript and LaTeX-style math.
+- Headlines with TODO keywords, priorities, tags and progress cookies.
+- `SCHEDULED`, `DEADLINE`, `CLOSED`, property and logbook drawers.
+- Source blocks with highlighting, quotes, verse, center and callouts.
+- Footnotes, description lists, checkboxes, entities and LaTeX-style math.
 
-### Organising
-- **Vault folder** on disk, with a file tree, drag-and-drop moves and right-click menus (rename, duplicate, delete, new note/folder).
-- **Kanban board** for the current note or the whole vault — drag a card to change its TODO state.
-- **Calendar** in the side panel and a full month view, with daily notes, dated notes and scheduled tasks.
-- **Reminders** — the clock button sets `SCHEDULED: <date time>`; OrgVault notifies you at that moment while it is running (also from the tray).
-- **Agenda** for the next 14 days with overdue items and repeaters (`+1w`, `++1m`, `.+1d`).
-- **Dataview-style queries** in `#+BEGIN_DATAVIEW` blocks (`TABLE`, `LIST`, `TASK`, `FROM`, `WHERE`, `SORT`, `LIMIT`).
-- **Search** with filters — `tag:work`, `todo:next`, `path:Projects`, `"exact phrase"`.
-- **Find & replace** in the current note (<kbd>Ctrl</kbd>+<kbd>H</kbd>) or the whole vault (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>) — plain text or regex, match case, whole word, live match preview and confirmation before a vault-wide replace.
-- **Markdown / Obsidian import** — `.md` files and folders are converted to Org on import (YAML front matter, headings, tasks, tables, code blocks, `[[wiki links]]`, embeds, callouts, footnotes and emphasis).
-- **Local version history** — up to 25 snapshots per note, captured while editing and before replace, delete, rename or restore. Preview and restore any version from the note menu (`⋯` → Version history) or the command palette. Deleted notes and replace operations can be undone right from the toast.
-- Backlinks, outline, tag cloud, link graph and a quick switcher (<kbd>Ctrl</kbd>+<kbd>O</kbd>).
+### Tasks and planning
+- **Kanban** for one note or the whole vault: drag or use the arrows, search by task, tag or note.
+- **Planning**: overdue, today, tomorrow, coming days, later and undated tasks; reschedule by dragging.
+- **Calendar** and a 14-day **agenda** with repeaters (`+1w`, `++1m`, `.+1d`).
+- **Reminders** for tasks with a time: chime, system notification, snooze 10 minutes or until tomorrow. OrgVault must be running (the tray is enough).
+- **Archive and move** headlines between notes; archive all finished tasks in one step.
+
+### Finding and organising
+- Folders as in Obsidian, with drag-and-drop, right-click menus and a note and folder count.
+- Search with filters: `tag:work`, `todo:next`, `path:Projects`, `"exact phrase"`.
+- Find and replace in a note or the whole vault, with plain text or regular expressions.
+- Backlinks, outline, tags, quick switcher and command palette.
+- Link graph with drag, zoom, search, neighbours only and folder colours.
+- Dataview-style queries (`TABLE`, `LIST`, `TASK`, `GROUP BY`): sort and filter tables, tick tasks in place.
+- Import Markdown and Obsidian folders, converted to Org.
 
 ### Sync, safety and export
-- **Auto-sync** (optional, Settings) — commits, pulls and pushes at start, after a minute of quiet and every 5 minutes; stops on conflicts.
-- **Archive and move** — right-click a headline to move it to another note or to `Arhiva.org`; archive all finished tasks from the note menu.
-- **Git panel** — status, pull, commit & push, conflict resolution (keep local, remote or both), optional auto-commit.
-- **Trash** for deleted notes and one-click **zip backup** of the vault.
-- **Export** to HTML, PDF and Word (`.docx`), with images embedded.
+- Optional automatic Git sync, plus a Git panel with conflict resolution.
+- Local version history, trash for deleted notes and zip backup of the vault.
+- Export to HTML, PDF and Word (`.docx`) with images and page numbers.
 
-### Desktop extras
-- **Sticky notes** on the desktop — always on top, 8 colour themes, opacity, font zoom, rendered Org, task progress, deadline badge and notification, read-only lock, right-click menu, promote to vault (`Stickies/`), send to `Inbox.org` or link an existing file, with two-way sync for vault files. The tray lists open stickies and the global shortcut is configurable in Settings (default <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>).
-- **Quick capture** to `Inbox.org` from anywhere with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd>.
-- Themes: OrgVault Dark, Tokyo Night, Tokyo Night Storm, Tokyo Night Day and City Lights.
-- Resizable side panels and a bilingual interface (Română / English).
+### Desktop
+- Sticky notes that stay on top, with colours, opacity, task progress and reminders.
+- Global quick capture and tray icon.
+- Themes: Nord Night, OrgVault Dark, Tokyo Night (three variants), City Lights and Midnight.
+- Bundled fonts (Inter, Nunito Sans, JetBrains Mono) and an English / Romanian interface.
 
 ## Getting started
 
 1. Download from the [latest release](https://github.com/Latinu2020/OrgVault/releases/latest):
-   - **`OrgVault-Setup-x.y.z.exe`** — installer, per user, **no administrator rights needed**.
-   - **`OrgVault-Portable.exe`** — runs directly, nothing to install.
-2. Start OrgVault and choose **Open vault folder** — any folder with (or for) your `.org` files.
-3. Optional: in the Git panel, initialise a repository or point the folder at an existing one to sync.
+   - `OrgVault-Setup-x.y.z.exe`: per-user installer, no administrator rights needed. Recommended, because Windows may not show notifications from the portable build.
+   - `OrgVault-Portable.exe`: runs without installing.
+2. Start OrgVault and choose **Open vault folder** (Settings, or the button under the file list).
+3. Write. Files are saved automatically.
 
 > [!NOTE]
-> The executables are not code-signed yet. On first launch Windows SmartScreen may warn you: choose **More info → Run anyway**.
+> The executables are not code-signed. Windows SmartScreen may warn on first launch: choose **More info → Run anyway**.
+
+## Sync between computers
+
+Use a **private** Git repository for your notes. In the vault folder:
+
+```bash
+git init -b main
+git remote add origin https://github.com/<you>/<notes-repo>.git
+git add -A
+git commit -m "First sync"
+git push -u origin main
+```
+
+Then enable **Settings → Automatic GitHub sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
 
 ## Keyboard shortcuts
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>/</kbd> | Keyboard shortcuts |
+| <kbd>F1</kbd> | All shortcuts |
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Switch between reading and editing |
-| <kbd>Ctrl</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>P</kbd> | Quick switcher |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Command palette (or type <kbd>&gt;</kbd> in the switcher) |
+| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Quick switcher |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Command palette |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Search the vault |
-| <kbd>Ctrl</kbd>+<kbd>H</kbd> | Find and replace in the current note |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | Find and replace in the whole vault |
-| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Save |
+| <kbd>Ctrl</kbd>+<kbd>H</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | Replace in note / vault |
 | <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd> | Bold / italic |
-| <kbd>F2</kbd> | Rename or move the current note |
-| <kbd>/</kbd> | Slash menu (in the editor) |
-| <kbd>[</kbd><kbd>[</kbd> | Link to another note |
-| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Next / previous table cell (realigns the table) |
+| <kbd>F2</kbd> | Rename or move the note |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> | Quick capture (global) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | New sticky note (global) |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd> | Sticky note: tick task / bold / italic |
-
-## Dataview example
-
-```org
-#+BEGIN_DATAVIEW
-TABLE HEADLINES todo, deadline, file
-WHERE todo = "TODO" AND deadline <= today+7
-SORT deadline ASC
-#+END_DATAVIEW
-```
-
-Renders a live table of open tasks due in the next week, across the whole vault.
 
 ## Building from source
 
-Requirements: [Node.js](https://nodejs.org) 20+ on Windows.
+Requires [Node.js](https://nodejs.org) 20 or newer.
 
-```powershell
+```bash
 npm install
-npm start                 # run the app without packaging
-npm test                  # all Node unit tests (org + md + replace)
-npm run test:ui           # interface tests in a headless browser
-npm run test:e2e          # Electron smoke tests (Playwright, isolated profile)
-npm run build:all         # dist/OrgVault-Setup-<version>.exe + dist/OrgVault-Portable.exe
+npm start            # run the app
+npm test             # unit tests
+npm run test:ui      # interface tests in a headless browser
+npm run test:e2e     # Electron end-to-end tests
+npm run build:all    # installer and portable build in dist/ (on Windows)
 ```
 
-`build:win` builds only the portable exe and `build:installer` only the installer.
+The interface also runs in a browser (`python -m http.server 8000`); Git, sticky notes and native dialogs need the desktop app.
 
-Unit tests run from Node without dependencies (`node test/org.test.js`, `node test/md.test.js`, `node test/replace.test.js`). The E2E suite launches the real Electron app through `playwright-core` with a temporary user profile and vault, then covers find & replace + undo, delete undo, version history, sticky notes (localization, lock, progress, promote, two-way vault sync and collapse/expand). GitHub Actions runs unit tests on Ubuntu and Electron E2E on Windows (`ci.yml`); pushing a `v*` tag builds both Windows executables, writes `SHA256SUMS.txt` and creates a GitHub Release (`release.yml`).
-
-The renderer also runs in a browser: serve the folder (for example `python -m http.server 8000`) and open `http://localhost:8000`. Notes are then kept in local storage or in a folder opened with the File System Access API; Git, sticky notes and native dialogs need the desktop app.
-
-### Project layout
-
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `org.js` | Org Mode parser and renderer (no dependencies) |
-| `dataview.js` | Dataview-style query engine |
-| `zip.js` | Minimal ZIP writer used for `.docx` export and backups |
-| `md.js` | Markdown / Obsidian to Org Mode converter used by import |
-| `searchreplace.js` | Find & replace engine (text, whole word, regex) |
+| `org.js` | Org Mode parser and renderer, no dependencies |
 | `app.js`, `index.html`, `styles.css` | Main interface |
+| `dataview.js`, `md.js`, `searchreplace.js`, `zip.js` | Queries, Markdown import, find and replace, archives |
 | `sticky.*` | Sticky note windows |
-| `electron/` | Desktop shell: vault access, Git, tray, hotkeys, sticky sync |
-| `test/` | Node unit tests (Org, Markdown, find & replace) and Electron E2E tests |
-| `.github/workflows/` | CI (unit + Electron E2E) and tagged Windows release build |
+| `electron/` | Desktop shell: files, Git sync, tray, notifications |
+| `test/` | Unit, interface and end-to-end tests |
 
 ## License
 
-[MIT](LICENSE) © 2026 Latinu2020
+[MIT](LICENSE) © 2026 Latinu2020. Bundled fonts are under the [SIL Open Font License](fonts/).
 
-## Changelog
-
-See the [releases page](https://github.com/Latinu2020/OrgVault/releases) and [CHANGELOG.org](CHANGELOG.org).
-
----
-
-## Română
-
-**OrgVault** este o aplicație de notițe în stilul Obsidian, dar pe fișiere **Org Mode** (`.org`), cu randare modernă și sincronizare Git. Notițele rămân text simplu într-un folder al tău: orice modificare din interfață (bifarea unei sarcini, mutarea unui card Kanban, redenumirea) se scrie înapoi în fișier.
-
-**Ce poate face:** editor cu randare live și meniu `/`, link-uri `[[…]]`, bară de formatare, tabele cu stiluri și sortare, imagini lipite, Kanban, calendar, agendă cu repetări, interogări Dataview, căutare cu filtre, căutare și înlocuire în notă sau în tot vaultul (text sau expresie regulată, previzualizare, confirmare pentru vault, cu **Anulează** în notificare), **istoric local de versiuni** cu previzualizare și restaurare, import Markdown / Obsidian convertit în Org, panou Git cu rezolvare de conflicte, coș și backup, export HTML / PDF / Word, **sticky notes** pe ecran (8 culori, opacitate, zoom, progres sarcini, termene și notificări, blocare doar-citire, promovare în vault / Inbox.org, sincronizare bidirecțională cu fișierele din vault, meniu tray) și captură rapidă.
-
-**Instalare:** descarcă din [ultimul release](https://github.com/Latinu2020/OrgVault/releases/latest) fie `OrgVault-Setup-x.y.z.exe` (instalare per utilizator, **fără drepturi de administrator**), fie `OrgVault-Portable.exe` (fără instalare). Pornește aplicația și alege **Deschide folder vault**.
-
-Licență: [MIT](LICENSE).
-
-Executabilele nu sunt încă semnate digital: la prima pornire, Windows SmartScreen poate afișa un avertisment — alege **Mai multe informații → Rulează oricum**.
+See the [releases page](https://github.com/Latinu2020/OrgVault/releases) and [CHANGELOG.org](CHANGELOG.org) for what changed.
