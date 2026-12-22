@@ -356,7 +356,7 @@ inner headlines.
 - Iconițe Lucide / Lucide icons.
 - Graf: tragere, zoom, căutare, vecini, culori pe foldere / Better graph view.
 - Dataview: sarcini bifabile, sortare și filtru în tabele, GROUP BY / Better queries.
-* Nelansat / Unreleased
+* OrgVault 3.11.0 — Imagini, video, import Obsidian și viteză / Pictures, video, Obsidian import and speed
 - Imagini: inserare, lipire, tragere, mărire la clic / Pictures: insert, paste, drop, click to enlarge.
 - Previzualizare video (YouTube, Vimeo, fișiere) / Video previews.
 - Import de folder Obsidian cu subfoldere și atașamente / Obsidian folder import with folders and attachments.
