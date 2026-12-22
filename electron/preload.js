@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   createVault: (name) => ipcRenderer.invoke('vault:create', { name }),
   openVault: (root) => ipcRenderer.invoke('vault:open', { root }),
   writeVaultFile: (relPath, content) => ipcRenderer.invoke('vault:write', { relPath, content }),
+  setLanguage: (lang) => ipcRenderer.send('app:language', lang),
   findAsset: (candidates) => ipcRenderer.invoke('vault:find-asset', { candidates }),
   openAttachment: (relPath) => ipcRenderer.invoke('vault:open-attachment', { relPath }),
   writeBinary: (relPath, base64) => ipcRenderer.invoke('vault:write-binary', { relPath, base64 }),

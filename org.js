@@ -504,7 +504,7 @@
         }
         if (HIDDEN.test(key)) { if (pending.end === lineNo - 1) pending.end = lineNo; i++; continue; }
         if (key === 'RESULTS') { html.push('<div class="org-results-label"' + rng(lineNo, lineNo + 1) + '>results</div>'); i++; continue; }
-        if (key === 'TITLE') html.push('<h1 class="org-title"' + rng(lineNo, lineNo + 1) + '>' + ri(val || 'Fără titlu') + '</h1>');
+        if (key === 'TITLE') html.push('<h1 class="org-title"' + rng(lineNo, lineNo + 1) + '>' + ri(val || (options && options.untitled) || 'Fără titlu') + '</h1>');
         else if (key === 'AUTHOR' || key === 'DATE' || key === 'SUBTITLE') html.push('<div class="org-meta-line"' + rng(lineNo, lineNo + 1) + '>' + ri(val) + '</div>');
         else html.push('<div class="org-keyword"' + rng(lineNo, lineNo + 1) + '><span>#' + escapeHtml(kw[1]) + '</span> ' + ri(val) + '</div>');
         i++; continue;

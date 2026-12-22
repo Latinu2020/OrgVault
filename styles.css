@@ -1301,3 +1301,6 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 .org-video-play:hover .org-video-icon{background:#c4302b}
 .org-video figcaption{margin-top:6px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .plan-ics{margin-bottom:8px;align-self:flex-start}
+
+/* bara de sus: fără butoane duble sau fără efect */
+#alignTablesBtn[hidden]{display:none}
