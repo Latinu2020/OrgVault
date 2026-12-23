@@ -651,6 +651,82 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }
     check('Canvas cards are moved, resized, grouped, zoomed and fitted with the mouse');
 
+    // ---- canvas: editare ----
+    await page.evaluate(() => localStorage.setItem('orgvault.lang', 'en'));
+    await openBoard({ nodes: [], edges: [] });
+    for (const label of ['Text', 'Note', 'Link', 'Group', 'Fit']) assert.strictEqual(await page.locator('.cv-toolbar button:text-is("' + label + '")').count(), 1, label);
+    let area2 = await page.locator('.cv').boundingBox();
+    await page.mouse.dblclick(area2.x + 150, area2.y + 150);
+    await page.keyboard.type('unu doi');
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.locator('.cv textarea').count(), 0);
+    let made = (await saved()).nodes;
+    assert.deepStrictEqual([made.length, made[0].type, made[0].text], [1, 'text', 'unu doi']);
+    const idOne = made[0].id;
+    // în editare, tragerea selectează text și nu mută cardul
+    await cvCard(idOne).dblclick();
+    let t = await page.locator('.cv textarea').boundingBox();
+    await dragBy(t.x + 5, t.y + 12, 60, 0);
+    assert((await page.evaluate(() => document.activeElement.selectionEnd - document.activeElement.selectionStart)) > 0);
+    await page.keyboard.press('Escape');
+    assert.strictEqual((await nodeOf(idOne)).x, made[0].x);
+    await page.mouse.dblclick(area2.x + 600, area2.y + 150);
+    await page.keyboard.type('trei');
+    await page.mouse.click(area2.x + 450, area2.y + 450);
+    const idTwo = (await saved()).nodes[1].id;
+    check('Canvas text cards are written with a double click');
+
+    // săgeată trasă din punctul de pe margine
+    await cvCard(idOne).hover();
+    t = await cvCard(idOne).locator('.cv-port-right').boundingBox();
+    let dest = await cvCard(idTwo).boundingBox();
+    await page.mouse.move(t.x + 6, t.y + 6); await page.mouse.down();
+    await page.mouse.move(dest.x + 10, dest.y + dest.height / 2, { steps: 8 }); await page.mouse.up();
+    let edge = (await saved()).edges[0];
+    assert.deepStrictEqual([edge.fromNode, edge.fromSide, edge.toNode, edge.toSide], [idOne, 'right', idTwo, 'left']);
+    const hit = await page.evaluate(() => { const p = document.querySelector('.cv-edge'); const q = p.getPointAtLength(p.getTotalLength() / 2); const m = p.getScreenCTM(); return { x: q.x * m.a + m.e, y: q.y * m.d + m.f }; });
+    await page.mouse.dblclick(hit.x, hit.y);
+    await page.fill('#promptInput', 'duce la');
+    await page.click('#promptOk');
+    await page.waitForSelector('.cv-edge-label');
+    assert.strictEqual((await saved()).edges[0].label, 'duce la');
+    await cvCard(idOne).click({ position: { x: 20, y: 20 } });
+    await page.click('.cv-color[data-color="3"]');
+    assert.strictEqual((await nodeOf(idOne)).color, '3');
+    check('Canvas arrows are drawn, labelled and cards coloured');
+
+    // alte carduri: notă, link, grup, notă trasă din explorator
+    await page.click('.cv-toolbar button:text-is("Note")');
+    await page.fill('#promptInput', 'A'); await page.click('#promptOk');
+    await page.click('.cv-toolbar button:text-is("Link")');
+    await page.fill('#promptInput', 'https://example.com'); await page.click('#promptOk');
+    await page.click('.cv-toolbar button:text-is("Group")');
+    await page.waitForFunction(() => document.querySelectorAll('.cv-node').length === 5);
+    assert.deepStrictEqual((await saved()).nodes.map((n) => n.type).sort(), ['file', 'group', 'link', 'text', 'text']);
+    assert.strictEqual((await saved()).nodes.find((n) => n.type === 'file').file, 'A.org');
+    await page.locator('.file-item[title="A.org"]').dragTo(page.locator('.cv'), { targetPosition: { x: 80, y: 80 } });
+    assert.strictEqual((await saved()).nodes.filter((n) => n.file === 'A.org').length, 2);
+    // imagine trasă din calculator: copiată în vault și pusă pe tablă
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'poza.png', { type: 'image/png' }));
+      const cv = document.querySelector('.cv'), r = cv.getBoundingClientRect();
+      cv.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + 100, clientY: r.y + 300 }));
+    });
+    await page.waitForFunction(() => /assets\/[^"]*poza\.png/.test(localStorage.getItem('orgvault.v1')) && document.querySelectorAll('.cv-node').length === 7);
+    check('Canvas takes notes, links, groups and pictures');
+
+    // selecție cu dreptunghi și ștergere
+    await openBoard({ nodes: [
+      { id: 'a', type: 'text', text: 'a', ...rect(0, 0, 160, 100) }, { id: 'b', type: 'text', text: 'b', ...rect(220, 0, 160, 100) },
+      { id: 'c', type: 'text', text: 'c', ...rect(0, 300, 160, 100) }], edges: [{ id: 'e', fromNode: 'a', toNode: 'c' }] });
+    const first = await cvCard('a').boundingBox(), second = await cvCard('b').boundingBox();
+    await dragBy(first.x - 30, first.y - 30, second.x + second.width - first.x + 40, 80);
+    assert.strictEqual(await page.locator('.cv-node.cv-selected').count(), 2);
+    await page.keyboard.press('Delete');
+    assert.deepStrictEqual([(await saved()).nodes.map((n) => n.id), (await saved()).edges], [['c'], []]);
+    check('Canvas selects with a rectangle and deletes');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

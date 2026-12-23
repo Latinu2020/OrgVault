@@ -26,7 +26,8 @@
   function mount(host, opts) {
     var doc = { nodes: [], edges: [] };
     var view = { x: 40, y: 40, k: 1 };
-    var drag = null;
+    var drag = null, editing = null, spaceDown = false;
+    var selected = {};
 
     function L(ro, en) { return opts.lang === 'ro' ? ro : en; }
 
@@ -45,6 +46,23 @@
       bar.appendChild(b);
       return b;
     }
+    button('cv-add', L('Text', 'Text'), function () { newText(center()); });
+    button('cv-add', L('Notă', 'Note'), function () {
+      opts.pickNote().then(function (path) { if (path) addFile(path, center()); });
+    });
+    button('cv-add', L('Link', 'Link'), function () {
+      opts.prompt(L('Link', 'Link'), L('Adresa web (https://…)', 'Web address (https://…)'), '').then(function (url) {
+        url = String(url || '').trim();
+        if (url) add({ type: 'link', url: url, height: 100 }, center());
+      });
+    });
+    button('cv-add', L('Grup', 'Group'), addGroup);
+    ['', '1', '2', '3', '4', '5', '6'].forEach(function (c) {
+      var b = button('cv-color', c ? '' : '∅', function () { setColor(c); });
+      b.setAttribute('data-color', c);
+      b.title = c ? L('Culoarea ', 'Colour ') + c : L('Fără culoare', 'No colour');
+      b.setAttribute('aria-label', b.title);
+    });
     button('cv-fit', L('Încadrează', 'Fit'), function () { fit(); });
 
     function byId() {
@@ -156,11 +174,97 @@
         cards.appendChild(card);
       });
       drawEdges();
+      markSelected();
     }
     function cardOf(id) {
       return Array.prototype.filter.call(cards.children, function (c) { return c.getAttribute('data-id') === id; })[0];
     }
     function commit() { opts.onChange(doc); }
+
+    /* ---- selecție și editare ---- */
+    function markSelected() {
+      [cards, lines].forEach(function (layer) {
+        layer.querySelectorAll('.cv-node, .cv-link').forEach(function (n) { n.classList.toggle('cv-selected', !!selected[n.getAttribute('data-id')]); });
+      });
+    }
+    function select(ids, keep) {
+      if (!keep) selected = {};
+      ids.forEach(function (id) { selected[id] = true; });
+      markSelected();
+    }
+    function setColor(color) {
+      var hit = false;
+      doc.nodes.concat(doc.edges).forEach(function (x) {
+        if (!selected[x.id]) return;
+        hit = true;
+        if (color) x.color = color; else delete x.color;
+      });
+      if (hit) { render(); commit(); }
+    }
+    function removeSelected() {
+      var ids = Object.keys(selected);
+      if (!ids.length) return;
+      selected = {};
+      M.remove(doc, ids);
+      render(); commit();
+    }
+    function toWorld(cx, cy) {
+      var r = root.getBoundingClientRect();
+      return { x: (cx - r.left - view.x) / view.k, y: (cy - r.top - view.y) / view.k };
+    }
+    function center() {
+      var r = root.getBoundingClientRect();
+      return toWorld(r.left + r.width / 2, r.top + r.height / 2);
+    }
+    // Card nou centrat în punctul dat; puțin decalat dacă locul e ocupat.
+    function add(props, at) {
+      var w = props.width || 260, h = props.height || 140;
+      var x = Math.round(at.x - w / 2), y = Math.round(at.y - h / 2);
+      while (doc.nodes.some(function (n) { return n.x === x && n.y === y; })) { x += 30; y += 30; }
+      var node = M.addNode(doc, Object.assign({}, props, { x: x, y: y, width: w, height: h }));
+      selected = {}; selected[node.id] = true;
+      render(); commit();
+      return node;
+    }
+    function addFile(path, at) { add({ type: 'file', file: path, width: 320, height: 240 }, at); }
+    function newText(at) { edit(add({ type: 'text', text: '' }, at)); }
+    function addGroup() {
+      var inside = doc.nodes.filter(function (n) { return selected[n.id]; }), b = M.bounds(inside), c = center();
+      var node = M.addNode(doc, Object.assign({ type: 'group', label: L('Grup', 'Group') },
+        b ? { x: b.x - 20, y: b.y - 40, width: b.width + 40, height: b.height + 60 } : { x: Math.round(c.x - 200), y: Math.round(c.y - 150), width: 400, height: 300 }));
+      doc.nodes.unshift(doc.nodes.pop()); // grupurile stau sub carduri
+      selected = {}; selected[node.id] = true;
+      render(); commit();
+    }
+    function edit(node) {
+      finishEdit();
+      var card = cardOf(node.id), body = card && card.querySelector('.cv-body');
+      if (!body) return;
+      var ta = el('textarea', 'cv-editor');
+      ta.value = node.text || ''; ta.spellcheck = false;
+      card.replaceChild(ta, body);
+      editing = { node: node };
+      ta.addEventListener('input', function () { node.text = ta.value; commit(); });
+      ta.addEventListener('blur', finishEdit);
+      ta.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finishEdit(); root.focus(); } });
+      ta.focus();
+    }
+    function finishEdit() {
+      if (!editing) return;
+      editing = null;
+      render();
+    }
+    function label(item, title) {
+      opts.prompt(title, L('Etichetă', 'Label'), item.label || '').then(function (text) {
+        if (text == null) return;
+        if (String(text).trim()) item.label = String(text).trim(); else delete item.label;
+        render(); commit();
+      });
+    }
+    function edgeAt(target) {
+      var g = target.closest && target.closest('.cv-link');
+      return g ? doc.edges.filter(function (e) { return e.id === g.getAttribute('data-id'); })[0] : null;
+    }
 
     /* ---- mouse ---- */
     function nodeAt(target) {
@@ -168,16 +272,30 @@
       return card ? byId()[card.getAttribute('data-id')] : null;
     }
     function onDown(ev) {
-      if (ev.button > 1 || ev.target.closest('.cv-toolbar')) return;
-      var node = nodeAt(ev.target);
-      if (node && ev.button === 0) {
-        if (ev.target.classList.contains('cv-resize')) drag = { kind: 'resize', node: node, w: node.width, h: node.height };
-        else if (ev.target.closest('a,input,button,textarea')) return;
-        else {
-          var moving = [node].concat(node.type === 'group' ? M.groupMembers(doc, node.id) : []);
-          drag = { kind: 'move', items: moving.map(function (n) { return { node: n, x: n.x, y: n.y }; }) };
-        }
-      } else drag = { kind: 'pan', x: view.x, y: view.y };
+      if (ev.button > 1 || ev.target.closest('.cv-toolbar, textarea')) return;
+      finishEdit();
+      root.focus({ preventScroll: true });
+      var node = nodeAt(ev.target), edge = edgeAt(ev.target), keep = ev.shiftKey;
+      if (ev.button === 1 || spaceDown) drag = { kind: 'pan', x: view.x, y: view.y };
+      else if (node && ev.target.classList.contains('cv-port')) {
+        drag = { kind: 'connect', node: node, side: ev.target.getAttribute('data-side'), line: svg('path', 'cv-edge cv-temp') };
+        lines.appendChild(drag.line);
+      } else if (node && ev.target.classList.contains('cv-resize')) drag = { kind: 'resize', node: node, w: node.width, h: node.height };
+      else if (node) {
+        if (ev.target.closest('a,input,button')) return;
+        if (keep && selected[node.id]) { delete selected[node.id]; markSelected(); return; }
+        if (!selected[node.id]) select([node.id], keep);
+        var moving = {};
+        doc.nodes.forEach(function (n) {
+          if (!selected[n.id]) return;
+          [n].concat(n.type === 'group' ? M.groupMembers(doc, n.id) : []).forEach(function (m) { moving[m.id] = m; });
+        });
+        drag = { kind: 'move', items: Object.keys(moving).map(function (id) { return { node: moving[id], x: moving[id].x, y: moving[id].y }; }) };
+      } else if (edge) { select([edge.id], keep); ev.preventDefault(); return; }
+      else {
+        if (!keep) select([]);
+        drag = { kind: 'marquee', box: el('div', 'cv-marquee'), base: Object.assign({}, selected) };
+      }
       drag.sx = ev.clientX; drag.sy = ev.clientY;
       ev.preventDefault();
       global.addEventListener('pointermove', onMove);
@@ -188,6 +306,26 @@
       if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
       if (!drag.moved) return;
       if (drag.kind === 'pan') { view.x = drag.x + dx; view.y = drag.y + dy; applyView(); return; }
+      if (drag.kind === 'connect') {
+        var from = M.anchor(drag.node, drag.side), to = toWorld(ev.clientX, ev.clientY);
+        drag.line.setAttribute('d', 'M ' + from.x + ' ' + from.y + ' L ' + to.x + ' ' + to.y);
+        return;
+      }
+      if (drag.kind === 'marquee') {
+        var a = toWorld(drag.sx, drag.sy), b = toWorld(ev.clientX, ev.clientY);
+        var box = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+        if (!drag.box.parentNode) world.appendChild(drag.box);
+        place(drag.box, box);
+        selected = Object.assign({}, drag.base);
+        doc.nodes.forEach(function (n) {
+          var touches = n.x < box.x + box.width && n.x + n.width > box.x && n.y < box.y + box.height && n.y + n.height > box.y;
+          // un grup se selectează doar dacă e cuprins întreg
+          var whole = n.x >= box.x && n.y >= box.y && n.x + n.width <= box.x + box.width && n.y + n.height <= box.y + box.height;
+          if (n.type === 'group' ? whole : touches) selected[n.id] = true;
+        });
+        markSelected();
+        return;
+      }
       var wx = dx / view.k, wy = dy / view.k;
       if (drag.kind === 'resize') {
         drag.node.width = Math.max(80, Math.round(drag.w + wx));
@@ -197,13 +335,52 @@
         it.node.x = Math.round(it.x + wx); it.node.y = Math.round(it.y + wy);
         place(cardOf(it.node.id), it.node);
       });
-      drawEdges();
+      drawEdges(); markSelected();
     }
-    function onUp() {
+    function onUp(ev) {
       global.removeEventListener('pointermove', onMove);
       global.removeEventListener('pointerup', onUp);
       var done = drag; drag = null;
-      if (done && done.moved && done.kind !== 'pan') commit();
+      if (!done) return;
+      if (done.box) done.box.remove();
+      if (done.line) {
+        done.line.remove();
+        var target = nodeAt(document.elementFromPoint(ev.clientX, ev.clientY) || root), at = toWorld(ev.clientX, ev.clientY);
+        if (done.moved && target && M.addEdge(doc, done.node.id, done.side, target.id, M.nearestSide(target, at.x, at.y))) { render(); commit(); }
+        return;
+      }
+      if (done.moved && (done.kind === 'move' || done.kind === 'resize')) commit();
+    }
+    function onDblClick(ev) {
+      if (ev.target.closest('.cv-toolbar, textarea, a, input')) return;
+      var node = nodeAt(ev.target), edge = edgeAt(ev.target);
+      if (edge) label(edge, L('Eticheta săgeții', 'Arrow label'));
+      else if (!node) newText(toWorld(ev.clientX, ev.clientY));
+      else if (node.type === 'text') edit(node);
+      else if (node.type === 'group') label(node, L('Numele grupului', 'Group name'));
+      else if (node.type === 'file') opts.openFile(node.file);
+      else if (node.type === 'link' && safeUrl(node.url)) global.open(node.url, '_blank', 'noopener');
+    }
+    function typing(target) { return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable); }
+    function onKeyDown(ev) {
+      if (opts.blocked() || typing(ev.target)) return;
+      if (ev.key === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); spaceDown = true; }
+      else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); removeSelected(); }
+      else if (ev.key === 'Escape') select([]);
+    }
+    function onKeyUp(ev) { if (ev.key === ' ') spaceDown = false; }
+    function onDragOver(ev) {
+      var types = Array.prototype.slice.call(ev.dataTransfer.types);
+      if (types.indexOf('text/orgvault-note') === -1 && types.indexOf('Files') === -1) return;
+      ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy';
+    }
+    function onDrop(ev) {
+      ev.preventDefault();
+      var at = toWorld(ev.clientX, ev.clientY), note = ev.dataTransfer.getData('text/orgvault-note');
+      if (note) { addFile(note, at); return; }
+      Array.prototype.slice.call(ev.dataTransfer.files).forEach(function (file) {
+        opts.attach(file).then(function (path) { if (path && root.isConnected) addFile(path, at); });
+      });
     }
     function scrollable(target, dy) {
       var body = target.closest && target.closest('.cv-body, textarea');
@@ -227,12 +404,20 @@
     root.addEventListener('pointerdown', onDown);
     root.addEventListener('wheel', onWheel, { passive: false });
     root.addEventListener('click', onClick);
+    root.addEventListener('dblclick', onDblClick);
+    root.addEventListener('dragover', onDragOver);
+    root.addEventListener('drop', onDrop);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
 
     return {
-      load: function (next, keepView) { doc = next; render(); if (!keepView) fit(); },
+      load: function (next, keepView) { editing = null; doc = next; render(); if (!keepView) fit(); },
       fit: fit,
-      isEditing: function () { return false; },
+      isEditing: function () { return !!editing; },
       destroy: function () {
+        editing = null;
+        document.removeEventListener('keydown', onKeyDown);
+        document.removeEventListener('keyup', onKeyUp);
         global.removeEventListener('pointermove', onMove);
         global.removeEventListener('pointerup', onUp);
         root.remove();

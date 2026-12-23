@@ -812,6 +812,23 @@
       resolveFile: canvasFile,
       openLink: function (target) { var n = resolveLink(String(target).split('::')[0]); if (n) openFile(n); },
       openFile: function (name) { if (isDoc(name)) openFile(name); },
+      prompt: promptText,
+      pickNote: async function () {
+        var ro = lang === 'ro';
+        var raw = await promptText(ro ? 'Adaugă o notă' : 'Add a note', ro ? 'Numele notei sau calea imaginii' : 'Note name or picture path', '');
+        if (!raw) return null;
+        var found = resolveLink(raw.trim());
+        if (found) return found;
+        if (/\.(png|jpe?g|gif|svg|webp|bmp|pdf)$/i.test(raw.trim())) return raw.trim();
+        showToast((ro ? 'Nu există nota: ' : 'No such note: ') + raw, 'err');
+        return null;
+      },
+      attach: async function (file) {
+        if (!isMedia(file)) return null;
+        try { return await attachImageFile(file); }
+        catch (e) { if (e.message !== 'too large') showToast(String(e && e.message || e), 'err'); return null; }
+      },
+      blocked: function () { return !$('modalOverlay').hidden || !$('promptOverlay').hidden; },
       onChange: function (next) { saveCanvas(path, window.CanvasModel.serialize(next)); }
     });
     canvasView.load(doc);

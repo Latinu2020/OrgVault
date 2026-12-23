@@ -31,3 +31,12 @@
 .cv-port-left { top: calc(50% - 6px); left: -7px; } .cv-port-right { top: calc(50% - 6px); right: -7px; }
 .cv-toolbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: default; white-space: nowrap; }
+.cv-node.cv-selected { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cv-link.cv-selected .cv-edge { stroke-width: 4; }
+.cv-temp { stroke: var(--accent); stroke-dasharray: 6 4; }
+.cv-marquee { position: absolute; z-index: 2; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
+.cv-editor { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent; color: var(--text);
+  font: 13px/1.5 var(--mono-font); padding: 8px 12px; cursor: text; user-select: text; }
+.cv-color { width: 20px; height: 20px; padding: 0; border-radius: 50%; }
+.cv-toolbar .cv-color[data-color="1"], .cv-toolbar .cv-color[data-color="2"], .cv-toolbar .cv-color[data-color="3"],
+.cv-toolbar .cv-color[data-color="4"], .cv-toolbar .cv-color[data-color="5"], .cv-toolbar .cv-color[data-color="6"] { background: var(--cv-color); border-color: var(--cv-color); }
