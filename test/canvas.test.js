@@ -107,4 +107,24 @@ test('copierea ia și săgețile dintre carduri și dă identificatori noi', () 
   assert.deepStrictEqual([a2.x, a2.y, a2.color, e.label, doc.nodes.find((n) => n.id === 'a').x], [30, 40, '2', 'x', 0]);
   assert(doc.nodes.indexOf(doc.nodes.find((n) => n.type === 'group' && n.id !== 'g')) < doc.nodes.findIndex((n) => n.id === 'a'), 'grupul rămâne sub carduri');
 });
+test('pagina de export: cât tabla, sau A4/A3 cu tabla încadrată', () => {
+  assert.deepStrictEqual(C.paper({ width: 960, height: 480 }, 'board'), { width: 960, height: 480, scale: 1, left: 0, top: 0 });
+  const huge = C.paper({ width: 40000, height: 400 }, 'board'); // un PDF nu poate depăși 200 inch
+  assert(huge.width <= 19200 && Math.abs(huge.scale - 0.48) < 0.01);
+  const wide = C.paper({ width: 3000, height: 1000 }, 'A4'), tall = C.paper({ width: 500, height: 3000 }, 'A3');
+  assert(wide.width > wide.height && tall.height > tall.width, 'orientarea urmează tabla');
+  assert(tall.height > wide.width, 'A3 e mai mare');
+  for (const [p, w, h] of [[wide, 3000, 1000], [tall, 500, 3000]]) {
+    assert(p.left >= 30 && p.top >= 30, 'rămâne margine');
+    assert(Math.abs(p.left * 2 + w * p.scale - p.width) < 0.01 && Math.abs(p.top * 2 + h * p.scale - p.height) < 0.01, 'centrat');
+  }
+  assert.strictEqual(C.paper({ width: 100, height: 50 }, 'A4').scale, 1, 'o tablă mică nu se umflă');
+});
+test('imaginea PNG e dublă, dar nu depășește limitele browserului', () => {
+  assert.strictEqual(C.pngScale(800, 600), 2);
+  for (const [w, h] of [[30000, 500], [9000, 9000]]) {
+    const k = C.pngScale(w, h);
+    assert(w * k <= 16000 && h * k <= 16000 && w * h * k * k <= 100e6 * 1.001);
+  }
+});
 console.log('\nToate cele ' + passed + ' teste canvas au trecut.');

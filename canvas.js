@@ -202,7 +202,22 @@
     return fresh.nodes.map(function (n) { return n.id; });
   }
 
-  var api = { align: align, snap: snap, resize: resize, copy: copy, paste: paste,
+  /* ---- export ---- */
+  var SHEETS = { A4: [297, 210], A3: [420, 297] }, MM = 96 / 25.4, MAX_PDF = 19200; // 200 inch
+  // Pagina pe care încape tabla: dimensiuni în px, scara și poziția tablei.
+  function paper(box, kind) {
+    var sheet = SHEETS[kind];
+    if (!sheet) {
+      var k = Math.min(1, MAX_PDF / box.width, MAX_PDF / box.height);
+      return { width: Math.ceil(box.width * k), height: Math.ceil(box.height * k), scale: k, left: 0, top: 0 };
+    }
+    var wide = box.width >= box.height, w = sheet[wide ? 0 : 1] * MM, h = sheet[wide ? 1 : 0] * MM, margin = 10 * MM;
+    var s = Math.min(1, (w - 2 * margin) / box.width, (h - 2 * margin) / box.height);
+    return { width: w, height: h, scale: s, left: (w - box.width * s) / 2, top: (h - box.height * s) / 2 };
+  }
+  function pngScale(w, h) { return Math.min(2, 16000 / w, 16000 / h, Math.sqrt(100e6 / (w * h))); }
+
+  var api = { paper: paper, pngScale: pngScale, align: align, snap: snap, resize: resize, copy: copy, paste: paste,
     parse: parse, serialize: serialize, addNode: addNode, addEdge: addEdge, remove: remove, anchor: anchor,
     nearestSide: nearestSide, edgePath: edgePath, edgeMiddle: edgeMiddle, bounds: bounds, groupMembers: groupMembers, renameRefs: renameRefs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -243,6 +243,30 @@ async function waitUntil(fn, message, timeout = 10000) {
     await mainPage.locator('.cv-picker-row').first().click();
     await waitUntil(() => readBoard().nodes.some((n) => n.file === 'poze/mic.png' && n.width === n.height), 'the picture is on the board');
     await waitUntil(() => mainPage.locator('.cv-media img').count(), 'the picture is shown');
+    // toată tabla în PDF: o singură pagină, text adevărat, chiar dacă o parte nu se vede pe ecran
+    fs.writeFileSync(boardPath, JSON.stringify({ nodes: [card, { id: 'z', type: 'text', text: 'departe', x: 3000, y: 1200, width: 220, height: 120 },
+      { id: 'p', type: 'file', file: 'poze/mic.png', x: 400, y: 0, width: 200, height: 200 }], edges: [{ id: 'e', fromNode: 'a', toNode: 'z' }] }), 'utf8');
+    await waitUntil(() => mainPage.locator('.cv-node[data-id="z"]').count(), 'the far card is on the board');
+    const pdfBox = (file) => (fs.readFileSync(file).toString('latin1').match(/\/MediaBox\s*\[[^\]]*\]/g) || []).map((m) => m.match(/[\d.]+/g).map(Number));
+    for (const [paper, fits] of [['board', (w, h) => w > 3220 * 0.75 && w < 3500 * 0.75 && h > 1320 * 0.75], ['A4', (w, h) => Math.abs(w - 842) < 3 && Math.abs(h - 595) < 3]]) {
+      const target = path.join(tmpDir, 'tabla-' + paper + '.pdf');
+      await electronApp.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, target);
+      await mainPage.click('.cv-export');
+      await mainPage.check('input[name="boardPaper"][value="' + paper + '"]');
+      await mainPage.click('#boardExportGo');
+      await waitUntil(() => fs.existsSync(target) && fs.statSync(target).size > 1000 && mainPage.locator('#modalOverlay').isHidden(), 'the board PDF is written');
+      const boxes = pdfBox(target);
+      assert.strictEqual(boxes.length, 1, paper + ': one page');
+      assert(fits(boxes[0][2], boxes[0][3]), paper + ' ' + boxes[0]);
+    }
+    const png = path.join(tmpDir, 'tabla.png');
+    await electronApp.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, png);
+    await mainPage.click('.cv-export');
+    await mainPage.check('input[name="boardFormat"][value="png"]');
+    await mainPage.click('#boardExportGo');
+    await waitUntil(() => fs.existsSync(png) && fs.statSync(png).size > 1000, 'the board picture is written');
+    assert(fs.readFileSync(png).readUInt32BE(16) > 6400);
+    check('A whole board is exported to PDF and PNG');
     await findFile('Board').click({ button: 'right' });
     await mainPage.locator('.ctx-item.danger').click();
     await mainPage.click('#promptOk');

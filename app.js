@@ -850,6 +850,7 @@
       videoHtml: Org.videoHtml,
       playVideo: playVideo,
       listFiles: listVaultFiles,
+      exportBoard: function (part) { openModal('boardexport', part); },
       createNote: async function (raw, md) {
         var name = normalizeName(raw), base = name.replace(/\.org$/i, ''), k = 2;
         if (!name) return null;
@@ -1841,6 +1842,7 @@
     if (kind === 'plan') { modalTitle.textContent = lang === 'ro' ? 'Planificare' : 'Planning'; renderPlan(); }
     if (kind === 'shortcuts') { modalTitle.textContent = lang === 'ro' ? 'Comenzi rapide' : 'Keyboard shortcuts'; renderShortcuts(); }
     if (kind === 'history') { modalTitle.textContent = lang === 'ro' ? 'Istoric versiuni' : 'Version history'; renderHistory(); }
+    if (kind === 'boardexport') { modalTitle.textContent = lang === 'ro' ? 'Exportă tabla' : 'Export the board'; renderBoardExport(arg); }
     if (kind === 'replace') {
       if (arg === 'vault' || arg === 'note') replaceState.scope = arg;
       if (!replaceState.query && searchEl && searchEl.value.trim() && !/[:"]/.test(searchEl.value)) replaceState.query = searchEl.value.trim();
@@ -3183,8 +3185,9 @@
       } catch (e) { res(''); }
     });
   }
-  async function exportFontCss() {
+  async function exportFontCss(withNunito) {
     var out = '', faces = [['Inter Variable', 'inter'], ['JetBrains Mono Variable', 'jetbrains-mono']], ranges = [['latin', 'U+0000-00FF,U+2000-206F,U+20AC,U+2122'], ['latin-ext', 'U+0100-02FF,U+1E00-1EFF']];
+    if (withNunito) faces.push(['Nunito Sans Variable', 'nunito-sans']);
     for (var i = 0; i < faces.length; i++) for (var k = 0; k < ranges.length; k++) {
       var url = await fontDataUrl('fonts/' + faces[i][1] + '-' + ranges[k][0] + '-wght-normal.woff2');
       if (url) out += '@font-face{font-family:"' + faces[i][0] + '";font-weight:100 900;src:url(' + url + ') format("woff2");unicode-range:' + ranges[k][1] + '}\n';
@@ -3495,6 +3498,7 @@
   }
 
   async function exportPDF() {
+    if (canvases[currentDoc()] != null) { if (canvasView) openModal('boardexport'); return; }
     var name = baseName(active);
     if (window.orgvaultElectron && window.orgvaultElectron.exportPDF) {
       try {
@@ -3504,6 +3508,104 @@
       return;
     }
     window.print(); // browser: foaia de tipărire arată doar nota randată
+  }
+
+  /* ---- Export canvas: PDF, PNG, tipărire ---- */
+  var boardChoice = { format: 'pdf', paper: 'board', look: 'white' };
+  function renderBoardExport(part) {
+    modalBody.innerHTML = '';
+    var ro = lang === 'ro', what = part ? 'selection' : 'all', wrap = el('div', 'board-export', ''), paperRow, note, go;
+    function row(id, name, label, value, options, pick) {
+      var box = el('fieldset', 'be-row', ''); if (id) box.id = id;
+      box.appendChild(el('legend', '', label));
+      options.forEach(function (o) {
+        var lab = el('label', 'be-opt', ''), inp = el('input', '', '');
+        inp.type = 'radio'; inp.name = name; inp.value = o[0]; inp.checked = o[0] === value;
+        inp.addEventListener('change', function () { pick(o[0]); refresh(); });
+        lab.appendChild(inp); lab.appendChild(el('span', '', o[1])); box.appendChild(lab);
+      });
+      wrap.appendChild(box);
+      return box;
+    }
+    if (canvasView.hasSelection()) row('boardExportWhat', 'boardWhat', ro ? 'Ce' : 'What', what, [['all', ro ? 'Toată tabla' : 'Whole board'], ['selection', ro ? 'Doar selecția' : 'Selection only']], function (v) { what = v; });
+    row('', 'boardFormat', 'Format', boardChoice.format, [['pdf', 'PDF'], ['png', ro ? 'Imagine PNG' : 'PNG picture'], ['print', ro ? 'Imprimantă' : 'Printer']], function (v) { boardChoice.format = v; });
+    paperRow = row('boardExportPaper', 'boardPaper', ro ? 'Pagina' : 'Page', boardChoice.paper, [['board', ro ? 'Cât tabla' : 'Size of the board'], ['A4', 'A4'], ['A3', 'A3']], function (v) { boardChoice.paper = v; });
+    row('', 'boardLook', ro ? 'Fundal' : 'Background', boardChoice.look, [['white', ro ? 'Alb' : 'White'], ['theme', ro ? 'Culorile temei' : 'Theme colours']], function (v) { boardChoice.look = v; });
+    note = el('p', 'be-note', ''); wrap.appendChild(note);
+    go = el('button', 'btn primary', ''); go.id = 'boardExportGo'; go.type = 'button'; wrap.appendChild(go);
+    function refresh() {
+      var f = boardChoice.format, own = paperRow.querySelector('input[value="board"]');
+      paperRow.hidden = f === 'png';
+      own.parentNode.hidden = f === 'print';
+      if (f === 'print' && boardChoice.paper === 'board') { boardChoice.paper = 'A4'; paperRow.querySelector('input[value="A4"]').checked = true; }
+      note.textContent = f === 'pdf' && !(bridge() && bridge().exportPDF) ? (ro ? 'În fereastra care se deschide alege „Salvează ca PDF”.' : 'In the window that opens, choose “Save as PDF”.') : '';
+      go.textContent = f === 'print' ? (ro ? 'Printează' : 'Print') : (ro ? 'Exportă' : 'Export');
+    }
+    go.addEventListener('click', async function () {
+      go.disabled = true;
+      try { await exportBoard(what === 'selection'); }
+      catch (e) {
+        var why = String(e && e.message || e).replace(/^Error invoking remote method '[^']*': (Error: )?/, '').slice(0, 120);
+        showToast((boardChoice.format === 'print' ? (ro ? 'Printarea nu a pornit. Exportă ca PDF și printează-l de acolo. ' : 'Printing did not start. Export to PDF and print that. ') : (ro ? 'Exportul nu a reușit: ' : 'Export failed: ')) + why, 'err');
+      }
+      go.disabled = false;
+    });
+    refresh();
+    modalBody.appendChild(wrap);
+  }
+  function readText(path) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest(); x.open('GET', path);
+      x.onload = function () { if (x.responseText) res(x.responseText); else rej(new Error(path)); };
+      x.onerror = function () { rej(new Error(path)); };
+      x.send();
+    });
+  }
+  async function exportBoard(part) {
+    var shot = canvasView.snapshot(part), choice = Object.assign({}, boardChoice), name = currentDoc().split('/').pop().replace(/\.canvas$/i, ''), lost = 0;
+    if (!shot) return;
+    var pics = Array.prototype.slice.call(shot.node.querySelectorAll('img'));
+    for (var i = 0; i < pics.length; i++) {
+      var im = pics[i], src = im.getAttribute('src') || '', data = /^data:/.test(src) ? src : null;
+      if (!data && im.dataset.asset && !/^https?:/i.test(im.dataset.asset)) data = await assetDataUrl(im.dataset.asset);
+      if (!data && /^https?:/i.test(src)) { try { data = await blobToDataUrl(await (await fetch(src)).blob()); } catch (e) { /* site-ul nu permite copierea */ } }
+      if (data) im.setAttribute('src', data);
+      else if (choice.format === 'png' || !/^https?:/i.test(src)) { im.removeAttribute('src'); lost++; }
+    }
+    var html = document.documentElement, ui = html.style.getPropertyValue('--ui-font');
+    var o = { css: (await readText('styles.css')) + (await readText('canvas.css')), fonts: await exportFontCss(/Nunito/.test(ui)), title: name, paper: choice.paper,
+      theme: currentTheme, white: choice.look === 'white', vars: choice.look === 'white' ? (ui ? '--ui-font:' + ui : '') : html.getAttribute('style') || '' };
+    var done = '';
+    if (choice.format === 'png') {
+      var bytes = await window.CanvasExport.png(shot, o);
+      if (bridge() && bridge().saveBinary) { if (await bridge().saveBinary(bytes, name + '.png', [{ name: 'PNG', extensions: ['png'] }])) done = 'PNG ✓ ' + name; else return; }
+      else { downloadBytes(name + '.png', bytes, 'image/png'); done = 'PNG ✓ ' + name + '.png'; }
+    } else {
+      var page = window.CanvasExport.page(shot, o), size = { width: page.width / 96, height: page.height / 96 };
+      if (bridge() && bridge().exportPDF) {
+        if (choice.format === 'pdf') { if (await bridge().exportPDF(page.html, name, size)) done = 'PDF ✓ ' + name; else return; }
+        else if (!(await bridge().printPage(page.html, size, choice.paper))) return;
+      } else await printInFrame(page.html);
+    }
+    if (modalKind === 'boardexport') closeModal();
+    if (lost) showToast((lang === 'ro' ? 'Imagini care nu au putut fi incluse: ' : 'Pictures that could not be included: ') + lost, 'err');
+    else if (done) showToast(done);
+  }
+  // Pagina se tipărește dintr-un cadru ascuns, fără drept de a rula scripturi.
+  function printInFrame(html) {
+    return new Promise(function (res) {
+      var frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
+      frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:1200px;border:0';
+      frame.onload = async function () {
+        try { await frame.contentDocument.fonts.ready; } catch (e) { /* noop */ }
+        frame.contentWindow.print();
+        setTimeout(function () { frame.remove(); }, 60000);
+        res();
+      };
+      frame.srcdoc = html;
+      document.body.appendChild(frame);
+    });
   }
 
   /* ---------------- acțiuni sidebar / topbar / ribbon ---------------- */
@@ -3709,6 +3811,7 @@
     var ro = lang === 'ro', folder = name.indexOf('/') > -1 ? name.slice(0, name.lastIndexOf('/') + 1) : '';
     if (canvases[name] != null) return [
       { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
+      { icon: '⇩', label: ro ? 'Exportă / printează…' : 'Export / print…', fn: function () { openFile(name); exportPDF(); } },
       { icon: '✎', label: ro ? 'Redenumește / mută…' : 'Rename / move…', key: 'F2', fn: function () { askRename(name); } },
       { icon: '🗑', label: ro ? 'Șterge' : 'Delete', danger: true, fn: function () { deleteNote(name); } }
     ];

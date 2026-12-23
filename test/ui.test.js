@@ -797,6 +797,67 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert((await nodeOf('c')), 'Delete outside the board leaves cards alone');
     check('A text card becomes a note from the right-click menu');
 
+    // ---- export: toată tabla sau doar selecția ----
+    await openBoard({ nodes: [
+      { id: 'g', type: 'group', label: 'Grupul', ...rect(-40, -40, 300, 200), color: '5' }, { id: 'a', type: 'text', text: '**Primul** card', ...rect(0, 0, 200, 100), color: '1' },
+      { id: 'b', type: 'text', text: 'Al doilea', ...rect(2600, 900, 200, 100) }, { id: 'n', type: 'file', file: 'A.org', ...rect(500, 0, 200, 150) }],
+    edges: [{ id: 'e', fromNode: 'a', fromSide: 'right', toNode: 'b', toSide: 'left', label: 'drum' }] });
+    const pngOf = async () => {
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#boardExportGo')]);
+      const data = fs.readFileSync(await dl.path());
+      assert.strictEqual(data.slice(1, 4).toString(), 'PNG');
+      const size = [data.readUInt32BE(16), data.readUInt32BE(20)];
+      const ink = await page.evaluate(async ([b64, k]) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        const px = (a, b) => Array.from(x.getImageData(a, b, 1, 1).data);
+        const count = (l, t, w, h) => { const d = x.getImageData(l, t, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 300) n++; return n; };
+        return { corner: px(2, 2), end: px(im.width - 1, im.height - 1), last: count(im.width - 470 * k, im.height - 270 * k, 440 * k, 230 * k) };
+      }, [data.toString('base64'), 1]);
+      return { name: dl.suggestedFilename(), size, ink };
+    };
+    await page.click('.cv-export');
+    assert.strictEqual(await page.locator('#boardExportWhat').count(), 0, 'nothing selected: the whole board');
+    await page.check('input[name="boardFormat"][value="png"]');
+    assert(!(await visible(page, '#boardExportPaper')), 'a picture has no paper size');
+    const all = await pngOf();
+    assert.strictEqual(all.name, 'Board.png');
+    assert(all.size[0] >= 2840 * 2 && all.size[1] >= 1040 * 2, 'the whole board, also what is off screen: ' + all.size);
+    assert.deepStrictEqual([all.ink.corner, all.ink.end], [[255, 255, 255, 255], [255, 255, 255, 255]], 'white up to the edges');
+    assert(all.ink.last > 50, 'the last card has readable dark text');
+    // selecția: grupul vine cu cardurile lui
+    await cvCard('g').locator('.cv-group-label').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Export selection")');
+    assert(await page.locator('input[name="boardWhat"][value="selection"]').isChecked());
+    await page.check('input[name="boardFormat"][value="png"]');
+    await page.check('input[name="boardLook"][value="theme"]');
+    const part = await pngOf();
+    assert(part.size[0] < 900 && part.size[1] < 700, 'only the group: ' + part.size);
+    assert(part.ink.corner[0] < 80, 'theme background');
+    check('A board or a selection is exported as a picture');
+
+    // PDF în browser: foaia pregătită ajunge în fereastra de tipărire
+    await page.evaluate(() => { window.print = () => { window.__wrongPrint = true; }; window.__printed = null; document.addEventListener('load', (ev) => { const frame = ev.target; if (frame.tagName !== 'IFRAME') return; frame.contentWindow.print = () => {
+      const d = frame.contentDocument, w = d.querySelector('.cv-world').getBoundingClientRect(), cs = Array.from(d.querySelectorAll('.cv-node')).map((n) => n.getBoundingClientRect());
+      window.__printed = { page: Array.from(d.querySelectorAll('style')).map((s) => s.textContent).join('').match(/@page\{[^}]*\}/)[0], cards: cs.length, wires: d.querySelectorAll('.cv-edge').length, ports: d.querySelectorAll('.cv-port,.cv-handle').length,
+        scripts: d.querySelectorAll('script').length, left: Math.min(...cs.map((c) => c.left)), right: Math.max(...cs.map((c) => c.right)), text: d.body.innerText, w: d.body.getBoundingClientRect().width, h: d.body.getBoundingClientRect().height, world: w.width };
+    }; }, true); });
+    await page.keyboard.press('Escape'); await page.mouse.click(area2.x + 30, area2.y + area2.height - 30);
+    await page.click('.cv-export');
+    await page.check('input[name="boardFormat"][value="pdf"]');
+    await page.check('input[name="boardPaper"][value="A4"]');
+    await page.check('input[name="boardLook"][value="white"]');
+    await page.click('#boardExportGo');
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => window.__printed);
+    assert.deepStrictEqual([sheet.cards, sheet.wires, sheet.ports, sheet.scripts], [4, 1, 0, 0]);
+    assert(/297mm 210mm/.test(sheet.page), sheet.page);
+    assert(sheet.left > 30 && sheet.right < sheet.w - 30, 'the board fits inside the sheet');
+    assert(sheet.text.includes('Primul') && sheet.text.includes('Al doilea') && sheet.text.includes('Titlu din nota') && sheet.text.includes('Grupul'));
+    assert(!(await page.evaluate(() => window.__wrongPrint)), 'the note behind the board is not printed');
+    check('A board is laid out on one sheet for PDF and printing');
+
     // selecție cu dreptunghi și ștergere
     await openBoard({ nodes: [
       { id: 'a', type: 'text', text: 'a', ...rect(0, 0, 160, 100) }, { id: 'b', type: 'text', text: 'b', ...rect(220, 0, 160, 100) },

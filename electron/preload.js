@@ -9,7 +9,8 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   showWindow: () => ipcRenderer.send('window:show'),
   notify: (data) => ipcRenderer.send('reminder:notify', data),
   onReminderOpen: (cb) => ipcRenderer.on('reminder:open', (event, id) => cb(id)),
-  exportPDF: (html, defaultName) => ipcRenderer.invoke('export:pdf', { html, defaultName }),
+  exportPDF: (html, defaultName, pageSize) => ipcRenderer.invoke('export:pdf', { html, defaultName, pageSize }),
+  printPage: (html, pageSize, paper) => ipcRenderer.invoke('export:print', { html, pageSize, paper }),
 
   // Vault pe folder real
   selectVault: () => ipcRenderer.invoke('vault:select'),

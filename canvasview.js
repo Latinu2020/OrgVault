@@ -45,6 +45,7 @@
     at: '<path d="M2 3h20"/><rect x="5" y="7" width="4" height="14" rx="1"/><rect x="14" y="7" width="4" height="8" rx="1"/>',
     am: '<path d="M2 12h20"/><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="14" y="7" width="4" height="10" rx="1"/>',
     ab: '<path d="M2 21h20"/><rect x="5" y="3" width="4" height="14" rx="1"/><rect x="14" y="9" width="4" height="8" rx="1"/>',
+    export: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
     row: '<rect x="2" y="7" width="5" height="10" rx="1"/><rect x="9.500" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/>',
     column: '<rect x="6" y="2" width="12" height="5" rx="1"/><rect x="6" y="9.500" width="12" height="5" rx="1"/><rect x="6" y="17" width="12" height="5" rx="1"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
@@ -154,7 +155,7 @@
     /* ---- controalele din dreapta ---- */
     function section() { var s = el('div', 'cv-section'); controls.appendChild(s); return s; }
     function zoomBy(f) { var r = root.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
-    var zoomBox = section(), viewBox = section(), stepBox = section(), helpBox = section();
+    var zoomBox = section(), viewBox = section(), stepBox = section(), shareBox = section(), helpBox = section();
     button(zoomBox, 'cv-zoom-in', 'plus', L('Mărește', 'Zoom in'), function () { zoomBy(1.25); });
     var zoomLabel = button(zoomBox, 'cv-zoom', '', L('Zoom 100%', 'Zoom 100%'), function () { zoomBy(1 / view.k); });
     button(zoomBox, 'cv-zoom-out', 'minus', L('Micșorează', 'Zoom out'), function () { zoomBy(0.8); });
@@ -166,6 +167,7 @@
     showSnap();
     var undoBtn = button(stepBox, 'cv-undo', 'undo', L('Anulează', 'Undo'), function () { step(past, future); }, 'Ctrl+Z');
     var redoBtn = button(stepBox, 'cv-redo', 'redo', L('Refă', 'Redo'), function () { step(future, past); }, 'Ctrl+Y');
+    button(shareBox, 'cv-export', 'export', L('Exportă sau printează', 'Export or print'), function () { openExport(false); });
     button(helpBox, 'cv-help', 'help', L('Scurtături', 'Shortcuts'), function (b) {
       popover(b, 'cv-keys', function (pop) {
         [[L('Dublu-click', 'Double click'), L('Card nou / editează', 'New card / edit')], [L('Space + tragere', 'Space + drag'), L('Deplasează tabla', 'Pan')],
@@ -177,9 +179,11 @@
         });
       });
     }, '');
+    function openExport(part) { finishEdit(); closePopover(); if (doc.nodes.length) opts.exportBoard(part); }
     function refreshUi() {
       undoBtn.disabled = !past.length; redoBtn.disabled = !future.length;
       hint.hidden = !!doc.nodes.length;
+      shareBox.firstChild.disabled = !doc.nodes.length;
       var groups = doc.nodes.filter(function (n) { return n.type === 'group'; }).length;
       opts.onInfo({ cards: doc.nodes.length - groups, groups: groups, edges: doc.edges.length, selected: Object.keys(selected).length });
     }
@@ -797,6 +801,7 @@
         items.push('-');
         item('focus', L('Încadrează tot', 'Fit everything'), function () { fit(); }, 'Shift+1');
         item('grid', L('Selectează tot', 'Select all'), selectAll, 'Ctrl+A');
+        if (doc.nodes.length) item('export', L('Exportă tabla…', 'Export the board…'), function () { openExport(false); });
       } else {
         var nodes = chosenNodes(), one = nodes.length === 1 && !chosenEdges().length ? nodes[0] : null;
         if (one) item(one.type === 'text' || one.type === 'group' ? 'edit' : 'open', one.type === 'text' ? L('Editează', 'Edit') : one.type === 'group' ? L('Redenumește', 'Rename') : L('Deschide', 'Open'), function () { activate(one); }, 'Enter');
@@ -808,6 +813,7 @@
           item('group', L('Pune în grup', 'Put in a group'), function () { addGroup(); });
           item('front', L('Adu în față', 'Bring to front'), function () { restack(true); });
           item('back', L('Trimite în spate', 'Send to back'), function () { restack(false); });
+          item('export', L('Exportă selecția…', 'Export selection…'), function () { openExport(true); });
         }
         items.push('-');
         item('trash', L('Șterge', 'Delete'), removeSelected, 'Delete', true);
@@ -955,7 +961,30 @@
     document.addEventListener('cut', onCopy);
     document.addEventListener('paste', onPaste);
 
+    // Copie curată a tablei (fără mânere și selecție), cu dreptunghiul care cuprinde tot, inclusiv titlurile și săgețile.
+    function snapshot(part) {
+      var keep = {}, clip = part ? M.copy(doc, Object.keys(selected)) : doc, x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      if (!clip.nodes.length) return null;
+      clip.nodes.concat(clip.edges).forEach(function (x) { keep[x.id] = true; });
+      function grow(l, t, r, b) { x1 = Math.min(x1, l); y1 = Math.min(y1, t); x2 = Math.max(x2, r); y2 = Math.max(y2, b); }
+      clip.nodes.forEach(function (n) { grow(n.x, n.y - (n.type === 'group' ? (n.label ? 38 : 0) : n.type === 'text' ? 0 : 24), n.x + n.width, n.y + n.height); });
+      lines.querySelectorAll('.cv-wire').forEach(function (g) {
+        if (keep[g.getAttribute('data-id')]) g.querySelectorAll('.cv-edge, .cv-edge-back').forEach(function (p) { var b = p.getBBox(); grow(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8); });
+      });
+      var copy = world.cloneNode(true);
+      copy.querySelectorAll('.cv-node, .cv-wire').forEach(function (n) { if (!keep[n.getAttribute('data-id')]) n.remove(); });
+      copy.querySelectorAll('.cv-port, .cv-handle, .cv-guides, .cv-edge-hit, .cv-temp, .cv-marquee').forEach(function (n) { n.remove(); });
+      copy.querySelectorAll('.cv-selected').forEach(function (n) { n.classList.remove('cv-selected'); });
+      copy.querySelectorAll('video, iframe').forEach(function (v) { // un film nu se tipărește: rămâne un card cu numele lui
+        var card = v.closest('.cv-node'), name = card && card.querySelector('.cv-title span');
+        v.replaceWith(tile('▶', name ? name.textContent : 'Video', ''));
+      });
+      return { node: copy, box: { x: x1 - 32, y: y1 - 32, width: x2 - x1 + 64, height: y2 - y1 + 64 } };
+    }
+
     return {
+      snapshot: snapshot,
+      hasSelection: function () { return chosenNodes().length > 0; },
       load: function (next, keepView) { editing = null; doc = next; past = []; future = []; selected = {}; last = M.serialize(doc); render(); if (!keepView) fit(); },
       fit: fit,
       isEditing: function () { return !!editing; },
