@@ -376,7 +376,7 @@ inner headlines.
 - Textul din carduri își păstrează rândurile și fontul / Card text keeps its rows and font.
 - „a = b = c” nu mai devine cod în note / Spaced signs are no longer read as markup.
 
-* Nepublicat / Unreleased
+* OrgVault 3.14.0 — Export, căutare, hartă, prezentare și șabloane pentru canvas / Canvas export, search, map, presentation and templates
 - Export canvas: toată tabla sau doar selecția, în PDF (cât tabla, A4, A3), PNG sau la imprimantă / Canvas export: whole board or selection, to PDF, PNG or printer.
 - „Export PDF” cu o tablă deschisă nu mai exportă nota din spate / Export PDF on a board no longer exports the note behind it.
 - Căutare pe tablă (Ctrl+F) și filtru după culoare; căutarea din vault include tablele / Board search and colour filter; vault search covers boards.
