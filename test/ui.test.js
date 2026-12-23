@@ -798,6 +798,17 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert((await page.evaluate(() => window.__zipped)).includes('Board.canvas'), 'backup includes canvases');
     check('Browser backup includes canvases');
 
+    // textele de sincronizare numesc și GitLab, în ambele limbi
+    for (const lg of ['ro', 'en']) {
+      await page.evaluate((lg) => localStorage.setItem('orgvault.lang', lg), lg);
+      await page.reload();
+      const texts = await page.evaluate(() => [
+        document.getElementById('gitHeading').textContent, document.getElementById('gitRemoteBtn').textContent,
+        document.getElementById('ribbonScm').title, document.getElementById('gitStatusBar').title]);
+      for (const text of texts) assert(/GitLab/i.test(text), lg + ': ' + text);
+    }
+    check('Git sync texts mention GitLab as well as GitHub');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

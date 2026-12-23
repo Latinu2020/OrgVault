@@ -61,7 +61,7 @@
         <button class="ribbon-btn" id="ribbonSticky" title="Sticky notes pe ecran / On-screen sticky notes">
           <svg viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" /><path d="M15 3v5a1 1 0 0 0 1 1h5" /></svg>
         </button>
-        <button class="ribbon-btn" id="ribbonScm" title="Source Control / Git — GitHub Sync">
+        <button class="ribbon-btn" id="ribbonScm" title="Source Control / Git — GitHub / GitLab Sync">
           <svg viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /></svg>
           <span id="scmBadge" class="ribbon-badge" hidden>0</span>
         </button>
@@ -136,7 +136,7 @@
         </div><!-- /explorerView -->
 
         <div id="scmView" hidden>
-        <div class="side-heading" id="gitHeading">GIT — SINCRONIZARE GITHUB</div>
+        <div class="side-heading" id="gitHeading">GIT — SINCRONIZARE GITHUB / GITLAB</div>
         <div id="vaultPath" class="vault-path">—</div>
         <div class="file-actions git-actions">
           <button id="folderBtn" class="btn small primary">Deschide folder vault</button>
@@ -150,7 +150,7 @@
           <button id="gitSyncBtn" class="btn small primary" disabled>Commit &amp; Push</button>
           <button id="gitPullBtn" class="btn small" disabled>Pull</button>
           <button id="gitInitBtn" class="btn small" disabled>Inițializează git</button>
-          <button id="gitRemoteBtn" class="btn small" disabled>GitHub ↗</button>
+          <button id="gitRemoteBtn" class="btn small" disabled>GitHub / GitLab ↗</button>
         </div>
         </div><!-- /scmView -->
       </aside>
@@ -249,7 +249,7 @@
 
         <footer id="statusbar">
           <span class="footer-left">
-            <button id="gitStatusBar" class="gitbar" title="Git / GitHub">⑂ —</button>
+            <button id="gitStatusBar" class="gitbar" title="Git / GitHub / GitLab">⑂ —</button>
             <span id="stats">—</span>
             <span id="syncStatus" aria-live="polite"></span>
             <span id="cursorPos" class="status-pos" aria-live="off"></span>

@@ -29,9 +29,9 @@
       searchNo: 'Niciun rezultat pentru', untitled: 'Notă fără titlu', exists: 'Există deja o notă cu acest nume.',
       editorPh: '* TODO Scrie ceva…\n- [ ] o sarcină bifată modern\n[[link către altă notă]]',
       templateFirst: 'Primul pas', templateTask: 'Bifează această sarcină din randare',
-      theme: 'Temă', gitHeading: 'GIT — SINCRONIZARE GITHUB', openVaultFolder: 'Deschide folder vault',
+      theme: 'Temă', gitHeading: 'GIT — SINCRONIZARE GITHUB / GITLAB', openVaultFolder: 'Deschide folder vault',
       refreshFolder: 'Reîmprospătează', commitMsgPh: 'Mesaj commit (opțional)', gitSyncBtn: 'Commit & Push',
-      gitPull: 'Pull', gitInit: 'Inițializează git', gitHub: 'GitHub ↗', gitDesktopHint: 'Git sync funcționează în aplicația .exe (Electron).',
+      gitPull: 'Pull', gitInit: 'Inițializează git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync funcționează în aplicația .exe (Electron).',
       noFolder: 'Niciun folder deschis — notițele sunt doar în aplicație.', gitNotRepo: 'Nu este depozit git încă.',
       gitChangesWord: 'modificări', syncing: 'Se sincronizează…', ok: 'OK', cancel: 'Anulează',
       stickyNew: 'Sticky nou', stickySaveFile: 'Salvează în fișier…', stickyNoFile: 'fără fișier asociat',
@@ -75,9 +75,9 @@
       searchNo: 'No results for', untitled: 'Untitled note', exists: 'A note with this name already exists.',
       editorPh: '* TODO Write something…\n- [ ] a modern checkbox task\n[[link to another note]]',
       templateFirst: 'First step', templateTask: 'Tick this task from the rendered view',
-      theme: 'Theme', gitHeading: 'GIT — GITHUB SYNC', openVaultFolder: 'Open vault folder',
+      theme: 'Theme', gitHeading: 'GIT — GITHUB / GITLAB SYNC', openVaultFolder: 'Open vault folder',
       refreshFolder: 'Refresh', commitMsgPh: 'Commit message (optional)', gitSyncBtn: 'Commit & Push',
-      gitPull: 'Pull', gitInit: 'Initialize git', gitHub: 'GitHub ↗', gitDesktopHint: 'Git sync works in the .exe app (Electron).',
+      gitPull: 'Pull', gitInit: 'Initialize git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync works in the .exe app (Electron).',
       noFolder: 'No folder open — notes live only inside the app.', gitNotRepo: 'Not a git repository yet.',
       gitChangesWord: 'changes', syncing: 'Syncing…', ok: 'OK', cancel: 'Cancel',
       stickyNew: 'New sticky', stickySaveFile: 'Save to file…', stickyNoFile: 'no linked file',
@@ -5367,7 +5367,7 @@
     modalBody.appendChild(rowHot);
 
     var rowSync = el('div', 'settings-row', ''), ls = el('div', 'grow', '');
-    ls.appendChild(el('strong', '', ro2 ? 'Sincronizare automată cu GitHub' : 'Automatic GitHub sync'));
+    ls.appendChild(el('strong', '', ro2 ? 'Sincronizare automată cu GitHub / GitLab' : 'Automatic GitHub / GitLab sync'));
     ls.appendChild(el('div', 'desc', ro2
       ? 'La pornire, după un minut fără tastare și la 5 minute: salvează, aduce și trimite notițele. La conflict se oprește și alegi tu. Cere un folder git cu remote „origin” (folosește un depozit privat).'
       : 'At start, after a minute without typing and every 5 minutes: commit, pull and push. Stops on a conflict so you choose. Needs a git folder with an “origin” remote (use a private repository).'));
@@ -5647,7 +5647,7 @@
     $('winMin').title = lang === 'ro' ? 'Minimizează' : 'Minimize';
     $('winMax').title = lang === 'ro' ? 'Maximizează' : 'Maximize';
     $('winClose').title = lang === 'ro' ? 'Închide' : 'Close';
-    $('gitStatusBar').title = lang === 'ro' ? 'Git / GitHub — deschide Source Control' : 'Git / GitHub — open Source Control';
+    $('gitStatusBar').title = lang === 'ro' ? 'Git / GitHub / GitLab — deschide Source Control' : 'Git / GitHub / GitLab — open Source Control';
     var fmt = { h2: ['Titlu 2', 'Heading 2'], h3: ['Titlu 3', 'Heading 3'], bold: ['Aldin (Ctrl+B)', 'Bold (Ctrl+B)'], italic: ['Cursiv (Ctrl+I)', 'Italic (Ctrl+I)'],
       underline: ['Subliniat', 'Underline'], strike: ['Tăiat', 'Strikethrough'], code: ['Cod inline', 'Inline code'], ul: ['Listă', 'Bullet list'], ol: ['Listă numerotată', 'Numbered list'],
       check: ['Sarcină', 'Task'], quote: ['Citat', 'Quote'], link: ['Link către notiță [[…]]', 'Link to note [[…]]'], table: ['Tabel', 'Table'], src: ['Bloc de cod', 'Code block'] };
@@ -5674,7 +5674,7 @@
     $('outline').setAttribute('aria-label', t('structure'));
     document.querySelector('.rp-tabs').setAttribute('aria-label', ro ? 'Panou lateral' : 'Side panel');
     $('refreshFolderBtn').title = ro ? 'Reîncarcă folderul de pe disc' : 'Reload the folder from disk';
-    $('ribbonScm').title = ro ? 'Git — sincronizare GitHub' : 'Git — GitHub sync';
+    $('ribbonScm').title = ro ? 'Git — sincronizare GitHub / GitLab' : 'Git — GitHub / GitLab sync';
     if (bridge() && bridge().setLanguage) bridge().setLanguage(lang);
     label($('foldAllBtn'), 'Pliază folderele', 'Collapse folders');
     refreshFoldAllBtn();
@@ -5823,7 +5823,7 @@
     var time = new Date().toLocaleTimeString(ro ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
     var text = { ok: (ro ? '⇅ sincronizat ' : '⇅ synced ') + time, offline: ro ? '⇅ offline' : '⇅ offline',
       conflict: ro ? '⇅ conflict: deschide Source Control' : '⇅ conflict: open Source Control',
-      noremote: ro ? '⇅ fără depozit GitHub' : '⇅ no GitHub repository', norepo: ro ? '⇅ folderul nu are git' : '⇅ not a git folder',
+      noremote: ro ? '⇅ fără depozit la distanță' : '⇅ no remote repository', norepo: ro ? '⇅ folderul nu are git' : '⇅ not a git folder',
       error: ro ? '⇅ eroare la sincronizare' : '⇅ sync error' };
     node.textContent = state ? text[state] || '' : '';
   }

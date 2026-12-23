@@ -109,7 +109,7 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 
 ## Sync between computers
 
-Use a **private** Git repository for your notes. In the vault folder:
+Use a **private** Git repository for your notes, on GitHub, GitLab or any Git server. In the vault folder:
 
 ```bash
 git init -b main
@@ -119,7 +119,7 @@ git commit -m "First sync"
 git push -u origin main
 ```
 
-Then enable **Settings → Automatic GitHub sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
+Then enable **Settings → Automatic GitHub / GitLab sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
 
 ## Keyboard shortcuts
 
