@@ -818,6 +818,7 @@
   }
   function renderCanvas(path) {
     var host = $('canvasHost'), doc;
+    $('main').classList.add('canvas-mode');
     host.hidden = false;
     // aceeași tablă: păstrăm poziția și zoom-ul
     if (canvasView && canvasViewPath === path) {
@@ -6072,7 +6073,8 @@
         if (savedRoot) openedFolder = await openElectronVault(false, savedRoot);
       } catch (e) { /* folder indisponibil: rămânem pe vaultul local */ }
     }
-    if (!openedFolder) openFile(activeCanvas || active);
+    // întâi nota (o încarcă în editor), apoi tabla peste ea
+    if (!openedFolder) { var board = activeCanvas; openFile(active); if (board) openCanvas(board); }
     if (firstRun) setWelcome(true);
     checkReminders();
     applyAutoSync();

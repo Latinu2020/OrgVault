@@ -756,6 +756,25 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert(!(await cvCard('f').getAttribute('class')).includes('cv-missing'));
     check('Renaming a note updates the canvas cards that show it');
 
+    // pornire direct pe tablă: nota din spate rămâne întreagă
+    await openBoard({ nodes: [], edges: [] });
+    const behind = await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('orgvault.v1')); return { name: st.active, text: st.files[st.active] }; });
+    assert(behind.text.length > 0);
+    if (!(await visible(page, '.file-item[title="Board.canvas"]'))) await page.click('#ribbonFiles');
+    await page.locator('.file-item[title="Board.canvas"]').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Rename")');
+    await page.fill('#promptInput', 'Alta');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="Alta.canvas"]'));
+    const other = await page.evaluate((keep) => Object.keys(JSON.parse(localStorage.getItem('orgvault.v1')).files).find((n) => n !== keep), behind.name);
+    await page.locator('.file-item[title="' + other + '"]').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Rename")');
+    await page.fill('#promptInput', 'Redenumita');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="Redenumita.org"]'));
+    assert.strictEqual((await canvasData()).files[behind.name], behind.text, 'the note behind the board is not emptied');
+    check('Starting on a board keeps the note behind it intact');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {
