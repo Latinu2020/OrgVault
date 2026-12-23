@@ -120,6 +120,7 @@
             </button>
             <div id="fileMenu" class="note-menu" hidden>
               <button id="openFolderMenuBtn" type="button">Deschide folder vault</button>
+              <button id="newCanvasBtn" type="button">Canvas nou</button>
               <label id="importOrgLabel" for="importFiles" tabindex="0">Importă .org / .md</label>
               <label id="openFolderLabel" for="importFolder" tabindex="0">Importă folder</label>
               <p class="hint" id="hintText"></p>
@@ -216,6 +217,7 @@
           </div>
         </header>
 
+        <section id="canvasHost" hidden></section>
         <section id="workspace">
           <div id="editorPane" class="pane">
             <div id="fmtbar" role="toolbar" aria-label="Formatare">
@@ -372,6 +374,7 @@
   <script src="ics.js"></script>
   <script src="tables.js"></script>
   <script src="searchreplace.js"></script>
+  <script src="canvas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -313,6 +313,7 @@
   var tabs = [], currentView = 'preview'; // implicit: nota se deschide randată automat, ca în Obsidian
   var panels = { left: true, right: true }; // interfață curată la pornire: panouri închise, ca în Obsidian
   var stickies = [];
+  var canvases = {}, activeCanvas = null;
   var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
   var currentTheme = 'nord-night';
@@ -322,6 +323,7 @@
     if (raw) {
       var parsed = JSON.parse(raw);
       files = parsed.files || {}; active = parsed.active || null;
+      canvases = parsed.canvases || {}; activeCanvas = parsed.activeCanvas || null;
       if (Array.isArray(parsed.tabs)) tabs = parsed.tabs;
       if (Array.isArray(parsed.stickies)) stickies = parsed.stickies.filter(function (s) { return s && s.id; });
       if (parsed.panels && typeof parsed.panels === 'object') panels = { left: !!parsed.panels.left, right: !!parsed.panels.right };
@@ -330,7 +332,8 @@
   } catch (e) { files = {}; }
   if (!files || !Object.keys(files).length) files = JSON.parse(JSON.stringify(SEED));
   if (!active || !files[active]) active = Object.keys(files)[0];
-  tabs = tabs.filter(function (n) { return files[n]; });
+  if (activeCanvas && canvases[activeCanvas] == null) activeCanvas = null;
+  tabs = tabs.filter(isDoc);
   if (tabs.indexOf(active) === -1) tabs.push(active);
 
   /* ---------------- elemente ---------------- */
@@ -341,15 +344,18 @@
       tagCloudEl = $('tagCloud'), searchEl = $('search'), searchResultsEl = $('searchResults'),
       overlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalBody = $('modalBody');
 
+  function isCanvasPath(n) { return /\.canvas$/i.test(n); }
+  function isDoc(n) { return files[n] != null || canvases[n] != null; }
+  function currentDoc() { return activeCanvas || active; }
   function saveStore() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, active: active, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) { /* spațiu plin */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, canvases: canvases, active: active, activeCanvas: activeCanvas, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) { /* spațiu plin */ }
     var now = new Date();
     saveStatus.textContent = t('saved') + ' ' + now.toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
   }
   function fold(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function baseName(name) { return String(name || '').replace(/\.org$/i, ''); }
-  function displayName(name) { return baseName(String(name || '').split('/').pop()); }
+  function displayName(name) { return baseName(String(name || '').split('/').pop()).replace(/\.canvas$/i, ''); }
   function normalizeName(raw) {
     // Păstrează subfolderele: "Proiecte/Plan" -> "Proiecte/Plan.org"
     var parts = String(raw || '').trim().replace(/\\/g, '/').split('/')
@@ -653,13 +659,14 @@
   function renderFileList(filter) {
     fileList.innerHTML = '';
     var q = fold(filter || '');
-    var names = Object.keys(files).filter(function (n) { return !/^data:/.test(String(files[n]).slice(0, 5)); }).sort(function (a, b) { return a.localeCompare(b, lang === 'ro' ? 'ro' : 'en'); });
+    var names = Object.keys(files).filter(function (n) { return !/^data:/.test(String(files[n]).slice(0, 5)); }).concat(Object.keys(canvases)).sort(function (a, b) { return a.localeCompare(b, lang === 'ro' ? 'ro' : 'en'); });
     function fileButton(name, depth) {
       var row = el('div', 'file-row');
-      var b = el('button', 'file-item' + (name === active ? ' active' : ''));
+      var b = el('button', 'file-item' + (name === currentDoc() ? ' active' : ''));
       b.type = 'button';
       if (depth) b.style.paddingLeft = (9 + depth * 13) + 'px';
       b.appendChild(el('span', 'file-name', displayName(name)));
+      if (canvases[name] != null) b.appendChild(el('span', 'file-badge', 'canvas'));
       b.title = name; b.draggable = true;
       b.addEventListener('click', function () { openFile(name); });
       row.appendChild(b);
@@ -744,7 +751,9 @@
   }
 
   function openFile(name, lineNo) {
+    if (canvases[name] != null) { openCanvas(name); return; }
     if (!files[name]) return;
+    closeCanvasView();
     active = name;
     if (tabs.indexOf(name) === -1) tabs.push(name);
     lastDiskContent = files[name];
@@ -764,6 +773,87 @@
     saveStore();
     updateCursorPos();
     if (typeof lineNo === 'number') setTimeout(function () { focusLine(lineNo); updateCursorPos(); }, 30);
+  }
+
+  /* ---------------- canvas (.canvas, JSON Canvas) ---------------- */
+  var canvasWriteTimers = {};
+  function closeCanvasView() {
+    activeCanvas = null;
+    $('main').classList.remove('canvas-mode');
+    var host = $('canvasHost'); host.hidden = true; host.innerHTML = '';
+  }
+  function openCanvas(path) {
+    if (canvases[path] == null) return;
+    activeCanvas = path;
+    if (tabs.indexOf(path) === -1) tabs.push(path);
+    $('main').classList.add('canvas-mode');
+    document.title = 'OrgVault — ' + displayName(path);
+    var tb = $('tbFileName'); if (tb) tb.textContent = path;
+    renderCanvas(path);
+    renderFileList(searchEl.value || '');
+    renderTabs();
+    if (!navGuard) pushNavHistory(path);
+    saveStore();
+  }
+  function renderCanvas(path) {
+    var host = $('canvasHost'); host.hidden = false; host.innerHTML = '';
+    try { window.CanvasModel.parse(canvases[path]); }
+    catch (e) {
+      host.appendChild(el('p', 'canvas-error', (lang === 'ro' ? 'Fișierul nu este un canvas valid. Nu l-am modificat: ' : 'This is not a valid canvas file. It was left unchanged: ') + path));
+    }
+  }
+  function saveCanvas(path, text) {
+    canvases[path] = text; saveStore();
+    clearTimeout(canvasWriteTimers[path]);
+    if (vaultMode === 'memory') return;
+    canvasWriteTimers[path] = setTimeout(async function write() {
+      if (syncing) { canvasWriteTimers[path] = setTimeout(write, 500); return; }
+      delete canvasWriteTimers[path];
+      if (await writeVaultFile(path, canvases[path])) refreshGitStatus();
+    }, 500);
+  }
+  // Numele unui canvas din ce scrie utilizatorul: fără extensie dublă, fără caractere interzise.
+  function canvasName(raw) {
+    var n = normalizeName(String(raw || '').replace(/\.canvas\s*$/i, ''));
+    return n ? n.replace(/\.org$/i, '.canvas') : '';
+  }
+  async function newCanvas(folder) {
+    var k = 1, path;
+    do { path = (folder || '') + 'Canvas' + (k > 1 ? ' ' + k : '') + '.canvas'; k++; } while (canvases[path] != null);
+    canvases[path] = '{}';
+    await writeVaultFile(path, '{}');
+    openCanvas(path);
+  }
+  async function renameCanvas(from, raw, quiet) {
+    var to = canvasName(raw);
+    if (!to || to === from) return false;
+    if (canvases[to] != null) { if (!quiet) await confirmText(t('exists'), to, t('ok')); return false; }
+    clearTimeout(canvasWriteTimers[from]);
+    var text = canvases[from];
+    if (await renameVaultFile(from, to)) await writeVaultFile(to, text);
+    canvases[to] = text; delete canvases[from];
+    tabs = tabs.map(function (x) { return x === from ? to : x; });
+    if (activeCanvas === from) openCanvas(to);
+    else { renderFileList(searchEl.value || ''); renderTabs(); saveStore(); }
+    return true;
+  }
+  async function deleteCanvas(victim, quiet) {
+    var ro = lang === 'ro';
+    if (!quiet && !(await confirmText(displayName(victim), t('deleteConfirm') + ' „' + victim + '”?', t('delete')))) return false;
+    clearTimeout(canvasWriteTimers[victim]);
+    var body = canvases[victim], wasOpen = activeCanvas === victim;
+    delete canvases[victim];
+    tabs = tabs.filter(function (x) { return x !== victim; });
+    await deleteVaultFile(victim);
+    if (wasOpen) openFile(tabs[tabs.length - 1] || active);
+    else { renderFileList(searchEl.value || ''); renderTabs(); saveStore(); }
+    if (!quiet) showToast((ro ? 'Șters: ' : 'Deleted: ') + victim, 'ok', { actionLabel: ro ? 'Anulează' : 'Undo', duration: 8000, onAction: async function () {
+      if (canvases[victim] != null) return;
+      canvases[victim] = body;
+      await writeVaultFile(victim, body);
+      openCanvas(victim);
+    } });
+    return true;
   }
 
   /* Panouri laterale (implicit închise) + istoric navigare Înapoi/Înainte */
@@ -806,10 +896,11 @@
     wrap.innerHTML = '';
     var activeTab = null;
     tabs.forEach(function (name) {
-      if (!files[name]) return;
-      var tab = el('div', 'tab' + (name === active ? ' active' : ''));
+      if (!isDoc(name)) return;
+      var current = currentDoc();
+      var tab = el('div', 'tab' + (name === current ? ' active' : ''));
       tab.setAttribute('role', 'tab'); tab.setAttribute('data-name', name);
-      tab.setAttribute('aria-selected', name === active ? 'true' : 'false');
+      tab.setAttribute('aria-selected', name === current ? 'true' : 'false');
       tab.title = name;
       tab.appendChild(el('span', 'tab-title', displayName(name)));
       var x = el('button', 'tab-close', '×');
@@ -818,20 +909,20 @@
       x.setAttribute('aria-label', x.title + ': ' + displayName(name));
       x.addEventListener('click', function (ev) { ev.stopPropagation(); closeTab(name); });
       tab.appendChild(x);
-      var gotoTab = function () { if (active !== name) openFile(name); };
-      tab.tabIndex = name === active ? 0 : -1;
+      var gotoTab = function () { if (currentDoc() !== name) openFile(name); };
+      tab.tabIndex = name === current ? 0 : -1;
       tab.addEventListener('click', gotoTab);
       tab.addEventListener('keydown', function (ev) {
         if (ev.target !== tab) return;
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); gotoTab(); }
         else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
           var i = tabs.indexOf(name), n = tabs[i + (ev.key === 'ArrowRight' ? 1 : -1)];
-          if (n && files[n]) { ev.preventDefault(); openFile(n); var nt = document.querySelector('#tabs .tab.active'); if (nt) nt.focus(); }
+          if (n && isDoc(n)) { ev.preventDefault(); openFile(n); var nt = document.querySelector('#tabs .tab.active'); if (nt) nt.focus(); }
         }
       });
       tab.addEventListener('mousedown', function (ev) { if (ev.button === 1) ev.preventDefault(); });
       tab.addEventListener('auxclick', function (ev) { if (ev.button === 1) { ev.preventDefault(); closeTab(name); } });
-      if (active === name) activeTab = tab;
+      if (current === name) activeTab = tab;
       wrap.appendChild(tab);
     });
     if (activeTab && activeTab.scrollIntoView) {
@@ -842,8 +933,9 @@
   function closeTab(name) {
     var idx = tabs.indexOf(name);
     if (idx === -1) return;
+    var wasCurrent = name === currentDoc();
     tabs.splice(idx, 1);
-    if (name !== active) { renderTabs(); saveStore(); return; }
+    if (!wasCurrent) { renderTabs(); saveStore(); return; }
     var next = tabs[idx] || tabs[idx - 1] || Object.keys(files)[0];
     if (!next) return;
     openFile(next);
@@ -2223,7 +2315,8 @@
       c('▦', 'Inserează tabel din CSV', 'Insert table from CSV', 'Sau copiază celulele din Excel și apasă Ctrl+V', 'Or copy cells in Excel and press Ctrl+V', '', function () { $('insertImage').click(); }),
       c('▦', 'Aliniază tabelele', 'Align tables', 'Toate tabelele din nota curentă', 'Every table in the current note', '', function () { $('alignTablesBtn').click(); }),
       c('⇩', 'Export calendar (.ics)', 'Export calendar (.ics)', 'Sarcinile cu dată, pentru Outlook', 'Dated tasks, for Outlook', '', function () { exportCalendar(); }),
-      c('✎', 'Redenumește / mută nota', 'Rename / move note', 'Schimbă numele sau folderul', 'Change name or folder', 'F2', function () { askRename(active); }),
+      c('▦', 'Canvas nou', 'New canvas', 'Tablă cu carduri și săgeți (.canvas)', 'Board with cards and arrows (.canvas)', '', function () { newCanvas(''); }),
+      c('✎', 'Redenumește / mută nota', 'Rename / move note', 'Schimbă numele sau folderul', 'Change name or folder', 'F2', function () { askRename(currentDoc()); }),
       c('◐', 'Împărțit: editor + randare', 'Split: editor + render', 'Arată ambele panouri', 'Show both panes', '', function () { setView(currentView === 'split' ? 'preview' : 'split'); }),
       c('✎', 'Editează / Randare', 'Edit / Render', 'Comută modul de vizualizare', 'Toggle view mode', 'Ctrl+E', toggleEditRead),
       c('◉', 'Live Preview', 'Live preview', 'Editare pe blocuri în randare', 'Block editing in the rendered view', '', function () { setLiveEnabled(!liveEnabled); }),
@@ -3350,12 +3443,13 @@
   $('navForward').addEventListener('click', function () { navGo(1); });
   $('menuRenameBtn').addEventListener('click', function () { closeNoteMenu(); askRename(active); });
   async function askRename(oldName) {
-    var raw = await promptText(t('rename'), t('renamePrompt'), baseName(oldName));
+    var raw = await promptText(t('rename'), t('renamePrompt'), baseName(oldName).replace(/\.canvas$/i, ''));
     if (!raw) return;
     var ok = await renameNote(oldName, raw);
     if (ok) showToast((lang === 'ro' ? 'Redenumit: ' : 'Renamed: ') + (normalizeName(raw) || raw));
   }
   async function renameNote(oldActive, raw, quiet) {
+    if (canvases[oldActive] != null) return renameCanvas(oldActive, raw, quiet);
     var name = normalizeName(raw);
     if (!name || name === oldActive || !files[oldActive]) return false;
     if (files[name]) {
@@ -3405,6 +3499,7 @@
   }
   $('menuDeleteBtn').addEventListener('click', function () { closeNoteMenu(); deleteNote(active); });
   async function deleteNote(victim, quiet) {
+    if (canvases[victim] != null) return deleteCanvas(victim, quiet);
     if (!files[victim]) return false;
     var ok = quiet || await confirmText(
       displayName(victim),
@@ -3447,7 +3542,7 @@
     if (!files[rel]) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
     openFile(rel); setView('editor'); editor.focus();
   }
-  function filesIn(prefix) { return Object.keys(files).filter(function (n) { return n.indexOf(prefix) === 0; }); }
+  function filesIn(prefix) { return Object.keys(files).concat(Object.keys(canvases)).filter(function (n) { return n.indexOf(prefix) === 0; }); }
   async function moveNote(name, folder) { // folder: '' = rădăcină, altfel 'A/B/'
     var target = folder + name.split('/').pop().replace(/\.org$/i, '');
     if (folder + name.split('/').pop() === name) return;
@@ -3485,6 +3580,11 @@
   });
   function noteCtxItems(name) {
     var ro = lang === 'ro', folder = name.indexOf('/') > -1 ? name.slice(0, name.lastIndexOf('/') + 1) : '';
+    if (canvases[name] != null) return [
+      { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
+      { icon: '✎', label: ro ? 'Redenumește / mută…' : 'Rename / move…', key: 'F2', fn: function () { askRename(name); } },
+      { icon: '🗑', label: ro ? 'Șterge' : 'Delete', danger: true, fn: function () { deleteNote(name); } }
+    ];
     return [
       { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
       { icon: '⧉', label: ro ? 'Duplică' : 'Duplicate', fn: async function () {
@@ -3524,6 +3624,7 @@
     return [
       { icon: '＋', label: ro ? 'Notiță nouă aici' : 'New note here', fn: function () { askNewNote(path); } },
       { icon: '▸', label: ro ? 'Subfolder nou' : 'New subfolder', fn: function () { askNewFolder(path); } },
+      { icon: '▦', label: ro ? 'Canvas nou aici' : 'New canvas here', fn: function () { newCanvas(path); } },
       '-',
       { icon: '✎', label: ro ? 'Redenumește folderul…' : 'Rename folder…', fn: async function () {
         var raw = await promptText(ro ? 'Redenumește folderul' : 'Rename folder', ro ? 'Cale nouă (ex. Proiecte/2027)' : 'New path (e.g. Projects/2027)', path.replace(/\/$/, ''));
@@ -3557,7 +3658,8 @@
     else if (s) showCtx(ev, folderCtxItems(s.getAttribute('data-path')));
     else showCtx(ev, [
       { icon: '＋', label: ro ? 'Notiță nouă' : 'New note', fn: function () { askNewNote(''); } },
-      { icon: '▸', label: ro ? 'Folder nou' : 'New folder', fn: function () { askNewFolder(''); } }
+      { icon: '▸', label: ro ? 'Folder nou' : 'New folder', fn: function () { askNewFolder(''); } },
+      { icon: '▦', label: ro ? 'Canvas nou' : 'New canvas', fn: function () { newCanvas(''); } }
     ]);
   });
   $('tabs').addEventListener('contextmenu', function (ev) {
@@ -3565,7 +3667,7 @@
     var name = tb.getAttribute('data-name'), ro = lang === 'ro';
     showCtx(ev, [
       { icon: '×', label: ro ? 'Închide' : 'Close', fn: function () { closeTab(name); } },
-      { icon: '⊟', label: ro ? 'Închide celelalte' : 'Close others', fn: function () { tabs = [name]; if (active !== name) openFile(name); else { renderTabs(); saveStore(); } } },
+      { icon: '⊟', label: ro ? 'Închide celelalte' : 'Close others', fn: function () { tabs = [name]; if (currentDoc() !== name) openFile(name); else { renderTabs(); saveStore(); } } },
       '-'
     ].concat(noteCtxItems(name).slice(-2)));
   });
@@ -3573,7 +3675,7 @@
   fileList.addEventListener('dragstart', function (ev) {
     var f = ev.target.closest && ev.target.closest('.file-item'); if (!f) return;
     ev.dataTransfer.setData('text/orgvault-note', f.title);
-    ev.dataTransfer.setData('text/plain', '[[' + f.title.replace(/\.org$/i, '') + ']]');
+    ev.dataTransfer.setData('text/plain', canvases[f.title] != null ? f.title : '[[' + f.title.replace(/\.org$/i, '') + ']]');
     ev.dataTransfer.effectAllowed = 'copyMove';
   });
   function dropFolderOf(ev) {
@@ -3601,7 +3703,7 @@
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'F2' || !active || (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName) && ev.target !== editor)) return;
-    ev.preventDefault(); askRename(active);
+    ev.preventDefault(); askRename(currentDoc());
   });
 
   /* ---- panouri laterale redimensionabile cu mouse-ul ---- */
@@ -4392,7 +4494,7 @@
     if ($('promptOverlay').hidden === false) return; // dialogul propriu are propriile taste
     if (ev.key === 'F1') { ev.preventDefault(); openModal('shortcuts'); return; }
     if ((ev.ctrlKey || ev.metaKey) && key === '/') { ev.preventDefault(); openModal('shortcuts'); return; }
-    if (!modalKind && (ev.ctrlKey || ev.metaKey) && key === 'e') { ev.preventDefault(); toggleEditRead(); return; }
+    if (!modalKind && !activeCanvas && (ev.ctrlKey || ev.metaKey) && key === 'e') { ev.preventDefault(); toggleEditRead(); return; }
     if (ev.ctrlKey && ev.altKey && key === 'n') { ev.preventDefault(); openModal('capture'); return; }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && key === 'h') {
       ev.preventDefault();
@@ -4535,7 +4637,7 @@
         if (entry.name.charAt(0) === '.' || entry.name === 'node_modules') continue;
         (out.folders = out.folders || []).push(rel);
         await scanBrowserDir(entry, rel, out);
-      } else if (entry.kind === 'file' && /\.org$/i.test(entry.name)) {
+      } else if (entry.kind === 'file' && /\.(org|canvas)$/i.test(entry.name)) {
         out.push({ path: rel, content: await (await entry.getFile()).text() });
       }
     }
@@ -4595,22 +4697,26 @@
   function sameFolderData(data) {
     var incoming = {};
     (data.files || []).forEach(function (f) { if (f && f.path) incoming[f.path] = f.content || ''; });
-    var ik = Object.keys(incoming), ck = Object.keys(files);
+    var ik = Object.keys(incoming), ck = Object.keys(files).concat(Object.keys(canvases));
     if (ik.length !== ck.length) return false;
     for (var i = 0; i < ik.length; i++) {
-      if (incoming[ik[i]] !== files[ik[i]]) return false;
+      if (incoming[ik[i]] !== (isCanvasPath(ik[i]) ? canvases[ik[i]] : files[ik[i]])) return false;
     }
     return true;
   }
 
   function applyFolderData(data, mode, rootLabel, preserveDirty) {
-    var nf = {};
-    (data.files || []).forEach(function (f) { if (f && f.path) nf[f.path] = f.content || ''; });
+    var nf = {}, nc = {}, openPath = activeCanvas;
+    (data.files || []).forEach(function (f) { if (f && f.path) (isCanvasPath(f.path) ? nc : nf)[f.path] = f.content || ''; });
+    // un canvas cu o scriere în așteptare rămâne cel din aplicație
+    Object.keys(canvasWriteTimers).forEach(function (p) { if (nc[p] != null && canvases[p] != null) nc[p] = canvases[p]; });
+    var openText = canvases[openPath];
     var dirtyText = null, dirtyActive = null, incomingActive = null;
     if (preserveDirty && active && nf[active] != null && editor.value !== lastDiskContent && editor.value !== nf[active]) {
       dirtyText = editor.value; dirtyActive = active; incomingActive = nf[active];
     }
     files = nf;
+    canvases = nc;
     folders = {};
     (data.folders || []).forEach(function (d) { folders[d.replace(/\/?$/, '/')] = true; });
     vaultMode = mode; vaultRoot = rootLabel;
@@ -4619,14 +4725,16 @@
       writeVaultFile('Welcome.org', files['Welcome.org']);
     }
     if (dirtyActive && files[dirtyActive] != null) files[dirtyActive] = dirtyText;
-    tabs = tabs.filter(function (n) { return files[n]; });
+    tabs = tabs.filter(isDoc);
     if (!files[active]) {
       var pref = Object.keys(files).filter(function (n) { return /bine ai venit|welcome/i.test(n); })[0];
       active = pref || Object.keys(files).sort()[0];
     }
     if (tabs.indexOf(active) === -1) tabs.push(active);
     updateVaultUI();
-    openFile(active);
+    // un canvas deschis și neschimbat rămâne pe ecran așa cum e
+    if (openPath && canvases[openPath] != null) { if (canvases[openPath] !== openText) openCanvas(openPath); else { renderFileList(searchEl.value || ''); renderTabs(); } }
+    else openFile(active);
     if (dirtyActive && active === dirtyActive && dirtyText != null) {
       editor.value = dirtyText; updatePreview();
       lastDiskContent = incomingActive; // pe disc rămâne versiunea externă până la următoarea scriere
@@ -5537,6 +5645,7 @@
   function setFileMenu(open) { $('fileMenu').hidden = !open; }
   $('fileMenuBtn').addEventListener('click', function (ev) { ev.stopPropagation(); setFileMenu($('fileMenu').hidden); });
   $('fileMenu').addEventListener('click', function (ev) { ev.stopPropagation(); if (ev.target.closest('button,label')) setTimeout(function () { setFileMenu(false); }, 0); });
+  $('newCanvasBtn').addEventListener('click', function () { newCanvas(''); });
   $('fileMenu').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'LABEL') ev.target.click(); });
   document.addEventListener('click', function () { setFileMenu(false); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('fileMenu').hidden) { setFileMenu(false); $('fileMenuBtn').focus(); } });
@@ -5887,7 +5996,7 @@
         if (savedRoot) openedFolder = await openElectronVault(false, savedRoot);
       } catch (e) { /* folder indisponibil: rămânem pe vaultul local */ }
     }
-    if (!openedFolder) openFile(active);
+    if (!openedFolder) openFile(activeCanvas || active);
     if (firstRun) setWelcome(true);
     checkReminders();
     applyAutoSync();

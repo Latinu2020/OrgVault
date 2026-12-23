@@ -132,6 +132,11 @@ label.btn{user-select:none}
 .seg button{border:0;background:var(--bg3);padding:6px 11px;cursor:pointer;color:var(--muted)}
 .seg button.active{background:var(--accent2);color:#fff;font-weight:700}
 #workspace{display:grid;flex:1;min-height:0}
+#main.canvas-mode #topbar,#main.canvas-mode #workspace{display:none}
+#canvasHost{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#canvasHost[hidden]{display:none}
+.canvas-error{margin:auto;padding:20px;color:var(--muted);text-align:center}
+.file-badge{margin-left:6px;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border:1px solid var(--border-soft);border-radius:5px;padding:0 4px}
 .view-editor #workspace{grid-template-columns:1fr}
 .view-editor #preview{display:none}
 .view-preview #workspace{grid-template-columns:1fr}

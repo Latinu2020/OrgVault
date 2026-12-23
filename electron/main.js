@@ -162,7 +162,7 @@ async function scanVault(root) {
       if (entry.name === '.git' || entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
-      else if (entry.isFile() && /\.org$/i.test(entry.name)) {
+      else if (entry.isFile() && /\.(org|canvas)$/i.test(entry.name)) {
         const content = await fs.promises.readFile(full, 'utf8');
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
       }

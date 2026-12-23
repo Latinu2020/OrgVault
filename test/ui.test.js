@@ -546,6 +546,53 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.deepStrictEqual(await leftovers(), []);
     check('The English interface has no Romanian left in it');
 
+    // ---- canvas: fișiere ----
+    page = await open(() => { delete window.showDirectoryPicker; });
+    await page.click('#welcomeExample');
+    await page.click('#ribbonFiles');
+    const canvasData = () => page.evaluate(() => JSON.parse(localStorage.getItem('orgvault.v1')));
+    await page.click('#fileMenuBtn');
+    await page.click('#newCanvasBtn');
+    assert(await visible(page, '#canvasHost'));
+    assert(!(await visible(page, '#workspace')) && !(await visible(page, '#topbar')));
+    assert.strictEqual(await page.locator('#tabs .tab.active .tab-title').textContent(), 'Canvas');
+    assert.strictEqual(await page.locator('.file-item[title="Canvas.canvas"]').count(), 1);
+    await page.click('#fileMenuBtn');
+    await page.click('#newCanvasBtn');
+    assert.deepStrictEqual(Object.keys((await canvasData()).canvases).sort(), ['Canvas 2.canvas', 'Canvas.canvas']);
+    await page.reload();
+    assert(await visible(page, '#canvasHost'), 'canvas open again after reload');
+    await page.locator('.file-item[title$=".org"]').first().click();
+    assert(!(await visible(page, '#canvasHost')) && await visible(page, '#workspace'));
+    await page.fill('#search', 'canvas');
+    await page.waitForTimeout(250);
+    assert.strictEqual(await page.locator('#searchResults button').count(), 0, 'canvas is not a note');
+    await page.fill('#search', '');
+    await page.waitForTimeout(250);
+    await page.locator('.file-item[title="Canvas 2.canvas"]').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Rename")').catch(() => page.click('.ctx-item:has-text("Redenumește")'));
+    await page.fill('#promptInput', 'Idei');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="Idei.canvas"]'));
+    await page.locator('.file-item[title="Idei.canvas"]').click({ button: 'right' });
+    await page.locator('.ctx-item.danger').click();
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !document.querySelector('.file-item[title="Idei.canvas"]'));
+    await page.locator('.toast button').first().click();
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="Idei.canvas"]'));
+    check('Canvases are created, listed, renamed, deleted and restored');
+
+    await page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('orgvault.v1'));
+      st.canvases['Stricat.canvas'] = '{';
+      localStorage.setItem('orgvault.v1', JSON.stringify(st));
+    });
+    await page.reload();
+    await page.locator('.file-item[title="Stricat.canvas"]').click();
+    assert(await visible(page, '.canvas-error'));
+    assert.strictEqual((await canvasData()).canvases['Stricat.canvas'], '{');
+    check('A broken canvas shows an error and is left untouched');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {
