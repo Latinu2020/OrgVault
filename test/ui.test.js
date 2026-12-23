@@ -593,6 +593,64 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.strictEqual((await canvasData()).canvases['Stricat.canvas'], '{');
     check('A broken canvas shows an error and is left untouched');
 
+    // ---- canvas: afișare și mutare ----
+    const openBoard = async (doc) => {
+      await page.evaluate((doc) => {
+        const st = JSON.parse(localStorage.getItem('orgvault.v1'));
+        st.canvases = { 'Board.canvas': JSON.stringify(doc) }; st.files['A.org'] = '#+TITLE: A\n\n* Titlu din nota\n';
+        st.activeCanvas = 'Board.canvas'; st.tabs = ['Board.canvas'];
+        localStorage.setItem('orgvault.v1', JSON.stringify(st));
+      }, doc);
+      await page.reload();
+      await page.waitForSelector('#canvasHost .cv');
+    };
+    const saved = async () => JSON.parse((await canvasData()).canvases['Board.canvas']);
+    const nodeOf = async (id) => (await saved()).nodes.find((n) => n.id === id);
+    const cvCard = (id) => page.locator('.cv-node[data-id="' + id + '"]');
+    const dragBy = async (x, y, dx, dy) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up(); };
+    const rect = (x, y, width, height) => ({ x, y, width, height });
+    await openBoard({ nodes: [
+      { id: 'g', type: 'group', label: 'Grup', ...rect(280, 180, 300, 200) },
+      { id: 't', type: 'text', text: 'Salut **tare**\n\n<img src=x onerror="window.__pwn=1">\n\n[rau](javascript:window.__pwn=2)', ...rect(0, 0, 220, 140) },
+      { id: 'f', type: 'file', file: 'A.org', ...rect(300, 0, 220, 120) },
+      { id: 'l', type: 'link', url: 'https://example.com', ...rect(0, 220, 220, 100) },
+      { id: 'm', type: 'file', file: 'nu.org', ...rect(300, 220, 200, 100) }],
+      edges: [{ id: 'e', fromNode: 't', fromSide: 'right', toNode: 'f', toSide: 'left', label: 'vezi', color: '4' }] });
+    assert.strictEqual(await page.locator('.cv-node').count(), 5);
+    assert.strictEqual(await page.locator('path.cv-edge').count(), 1);
+    assert.strictEqual(await cvCard('t').locator('strong').textContent(), 'tare');
+    assert(!(await cvCard('t').textContent()).includes('Notă importată'));
+    assert((await cvCard('f').textContent()).includes('Titlu din nota'));
+    assert((await cvCard('m').getAttribute('class')).includes('cv-missing'));
+    for (const a of await cvCard('t').locator('a').all()) { assert(!String(await a.getAttribute('href')).startsWith('javascript:')); await a.click(); }
+    assert.strictEqual(await page.evaluate(() => window.__pwn), undefined);
+    check('Canvas shows text, note, link, group and arrows safely');
+
+    await openBoard(await saved());
+    let b = await cvCard('l').boundingBox();
+    await dragBy(b.x + 60, b.y + 15, 90, 50);
+    assert.deepStrictEqual([(await nodeOf('l')).x, (await nodeOf('l')).y], [90, 270]);
+    b = await cvCard('l').locator('.cv-resize').boundingBox();
+    await dragBy(b.x + b.width / 2, b.y + b.height / 2, 40, 20);
+    assert.deepStrictEqual([(await nodeOf('l')).width, (await nodeOf('l')).height], [260, 120]);
+    b = await cvCard('g').boundingBox();
+    await dragBy(b.x + b.width - 30, b.y + b.height - 8, -20, 10);
+    assert.deepStrictEqual([(await nodeOf('g')).x, (await nodeOf('m')).x, (await nodeOf('m')).y, (await nodeOf('t')).x], [260, 280, 230, 0]);
+    const scale = () => page.getAttribute('.cv', 'data-scale').then(Number);
+    b = await page.locator('.cv').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    const k0 = await scale();
+    await page.keyboard.down('Control'); await page.mouse.wheel(0, -300); await page.keyboard.up('Control');
+    await page.waitForFunction((k) => Number(document.querySelector('.cv').dataset.scale) > k, k0);
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 500);
+    await page.click('.cv-fit');
+    const area = await page.locator('.cv').boundingBox();
+    for (const c of await page.locator('.cv-node').all()) {
+      const r = await c.boundingBox();
+      assert(r.x >= area.x && r.y >= area.y && r.x + r.width <= area.x + area.width + 1 && r.y + r.height <= area.y + area.height + 1, 'fit shows every card');
+    }
+    check('Canvas cards are moved, resized, grouped, zoomed and fitted with the mouse');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

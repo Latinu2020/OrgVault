@@ -1,0 +1,33 @@
+/* OrgVault Canvas */
+.cv { flex: 1; position: relative; overflow: hidden; outline: none; cursor: grab; touch-action: none;
+  background-image: radial-gradient(var(--border-soft) 1px, transparent 1px); background-size: 24px 24px;
+  --cv-1: #e5534b; --cv-2: #e0823d; --cv-3: #d9b02c; --cv-4: #57a64a; --cv-5: #3aa6b9; --cv-6: #9a6dd7; }
+.cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cv-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 1; pointer-events: none; }
+.cv-link { --cv-color: var(--muted); }
+.cv-edge { fill: none; stroke: var(--cv-color); stroke-width: 2; }
+.cv-edge-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.cv-edge-label { fill: var(--text); font-size: 13px; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.cv-node { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; border: 2px solid var(--cv-color, var(--border));
+  border-radius: 10px; background: var(--panel); color: var(--text); cursor: move; user-select: none; --cv-color: var(--border); }
+.cv-group { background: color-mix(in srgb, var(--cv-color) 8%, transparent); }
+.cv [data-color="1"] { --cv-color: var(--cv-1); } .cv [data-color="2"] { --cv-color: var(--cv-2); }
+.cv [data-color="3"] { --cv-color: var(--cv-3); } .cv [data-color="4"] { --cv-color: var(--cv-4); }
+.cv [data-color="5"] { --cv-color: var(--cv-5); } .cv [data-color="6"] { --cv-color: var(--cv-6); }
+.cv-group-label { position: absolute; left: 2px; bottom: 100%; padding: 2px 6px; font-weight: 700; font-size: 14px; white-space: nowrap; min-height: 18px; }
+.cv-title { flex: 0 0 auto; padding: 5px 10px; font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; font-size: 13.5px; overflow-wrap: anywhere; }
+.cv-body.org-preview { max-width: none; margin: 0; }
+.cv-body > :first-child { margin-top: 0; }
+.cv-body img { max-width: 100%; }
+.cv-missing { border-style: dashed; }
+.cv-missing .cv-body { color: var(--muted); }
+.cv-resize { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; cursor: nwse-resize; border-radius: 4px; }
+.cv-port { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: 0; cursor: crosshair; }
+.cv-node:hover > .cv-port { opacity: 1; }
+.cv-node:hover > .cv-resize { background: var(--accent); }
+.cv-port-top { left: calc(50% - 6px); top: -7px; } .cv-port-bottom { left: calc(50% - 6px); bottom: -7px; }
+.cv-port-left { top: calc(50% - 6px); left: -7px; } .cv-port-right { top: calc(50% - 6px); right: -7px; }
+.cv-toolbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: default; white-space: nowrap; }

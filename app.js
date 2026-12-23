@@ -776,8 +776,10 @@
   }
 
   /* ---------------- canvas (.canvas, JSON Canvas) ---------------- */
-  var canvasWriteTimers = {};
+  var canvasWriteTimers = {}, canvasView = null;
+  function dropCanvasView() { if (canvasView) { canvasView.destroy(); canvasView = null; } }
   function closeCanvasView() {
+    dropCanvasView();
     activeCanvas = null;
     $('main').classList.remove('canvas-mode');
     var host = $('canvasHost'); host.hidden = true; host.innerHTML = '';
@@ -796,11 +798,38 @@
     saveStore();
   }
   function renderCanvas(path) {
-    var host = $('canvasHost'); host.hidden = false; host.innerHTML = '';
-    try { window.CanvasModel.parse(canvases[path]); }
+    var host = $('canvasHost'), doc;
+    dropCanvasView();
+    host.hidden = false; host.innerHTML = '';
+    try { doc = window.CanvasModel.parse(canvases[path]); }
     catch (e) {
       host.appendChild(el('p', 'canvas-error', (lang === 'ro' ? 'Fișierul nu este un canvas valid. Nu l-am modificat: ' : 'This is not a valid canvas file. It was left unchanged: ') + path));
+      return;
     }
+    canvasView = window.CanvasView.mount(host, {
+      lang: lang,
+      renderText: canvasText,
+      resolveFile: canvasFile,
+      openLink: function (target) { var n = resolveLink(String(target).split('::')[0]); if (n) openFile(n); },
+      openFile: function (name) { if (isDoc(name)) openFile(name); },
+      onChange: function (next) { saveCanvas(path, window.CanvasModel.serialize(next)); }
+    });
+    canvasView.load(doc);
+  }
+  // Textul cardurilor este Markdown (JSON Canvas); îl randăm ca pe o notă importată.
+  function canvasText(md) {
+    var org = MdImport.toOrg(md, '');
+    if (!/^\s*(#\s|---)/.test(md)) org = org.replace(/^#\+TITLE: .*\n+/, '');
+    return Org.render(org);
+  }
+  function canvasFile(path) {
+    if (/\.(png|jpe?g|gif|svg|webp|bmp)$/i.test(path)) return { kind: 'image', url: assetDataUrl(path) };
+    if (canvases[path] != null) return { kind: 'other' };
+    if (/\.(org|md)$/i.test(path)) {
+      var note = files[path] != null ? path : files[path.replace(/\.md$/i, '.org')] != null ? path.replace(/\.md$/i, '.org') : null;
+      return note ? { kind: 'note', html: Org.render(files[note]) } : { kind: 'missing' };
+    }
+    return { kind: 'other' };
   }
   function saveCanvas(path, text) {
     canvases[path] = text; saveStore();
