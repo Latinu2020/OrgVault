@@ -45,6 +45,13 @@
     at: '<path d="M2 3h20"/><rect x="5" y="7" width="4" height="14" rx="1"/><rect x="14" y="7" width="4" height="8" rx="1"/>',
     am: '<path d="M2 12h20"/><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="14" y="7" width="4" height="10" rx="1"/>',
     ab: '<path d="M2 21h20"/><rect x="5" y="3" width="4" height="14" rx="1"/><rect x="14" y="9" width="4" height="8" rx="1"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.300-4.300"/>',
+    play: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M10 7l5 3-5 3z"/>',
+    map: '<path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/>',
+    prev: '<path d="m15 18-6-6 6-6"/>',
+    next: '<path d="m9 18 6-6-6-6"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    export: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
     row: '<rect x="2" y="7" width="5" height="10" rx="1"/><rect x="9.500" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/>',
     column: '<rect x="6" y="2" width="12" height="5" rx="1"/><rect x="6" y="9.500" width="12" height="5" rx="1"/><rect x="6" y="17" width="12" height="5" rx="1"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
@@ -55,7 +62,8 @@
   var HANDLES = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se'];
   var OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   var CLIP_TYPE = 'application/x-orgvault-canvas';
-  var SNAP_KEY = 'orgvault.canvas.snap';
+  var SNAP_KEY = 'orgvault.canvas.snap', MAP_KEY = 'orgvault.canvas.map';
+  function fold(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   // Text închis sau deschis pe eticheta colorată, după luminozitate.
   function inkFor(hex) {
     var h = hex.slice(1);
@@ -81,6 +89,7 @@
     var selected = {};
     var past = [], future = [], last = M.serialize(doc); // istoric pentru Ctrl+Z
     var snapOn = localStorage.getItem(SNAP_KEY) !== 'off';
+    var find = null, show = null, mapOn = localStorage.getItem(MAP_KEY) !== 'off', mapBox = null;
     var mouse = null, dragged = false, menuKey = '', picker = null;
 
     function L(ro, en) { return opts.lang === 'ro' ? ro : en; }
@@ -93,7 +102,8 @@
     var dock = el('div', 'cv-ui cv-dock'), controls = el('div', 'cv-ui cv-controls'), menu = el('div', 'cv-ui cv-menu');
     var hint = el('div', 'cv-hint', L('Dublu-click pentru un card nou, sau trage o notă ori o imagine aici', 'Double-click for a new card, or drag a note or a picture here'));
     world.appendChild(lines); world.appendChild(cards); world.appendChild(guides);
-    [world, hint, dock, controls, menu].forEach(function (n) { root.appendChild(n); });
+    var starts = el('div', 'cv-ui cv-templates'), map = svg('svg', 'cv-ui cv-map');
+    [world, hint, starts, dock, map, controls, menu].forEach(function (n) { root.appendChild(n); });
     menu.hidden = true;
     host.appendChild(root);
 
@@ -151,10 +161,17 @@
       add({ type: 'link', url: url, width: 320, height: opts.videoHtml(url) ? 200 : 90 }, at);
     }
 
+    // tablă goală: se poate porni de la un șablon
+    M.TEMPLATES.forEach(function (kind) {
+      var name = { project: L('Plan de proiect', 'Project plan'), ideas: L('Idei', 'Brainstorm'), columns: L('Coloane', 'Columns') }[kind];
+      var b = button(starts, 'cv-template', { project: 'arrow', ideas: 'palette', columns: 'row' }[kind], name, function () { insert(M.template(kind, opts.lang), 0, 0); select([]); fit(); });
+      b.appendChild(el('span', '', name));
+    });
+
     /* ---- controalele din dreapta ---- */
     function section() { var s = el('div', 'cv-section'); controls.appendChild(s); return s; }
     function zoomBy(f) { var r = root.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
-    var zoomBox = section(), viewBox = section(), stepBox = section(), helpBox = section();
+    var zoomBox = section(), viewBox = section(), stepBox = section(), shareBox = section(), helpBox = section();
     button(zoomBox, 'cv-zoom-in', 'plus', L('Mărește', 'Zoom in'), function () { zoomBy(1.25); });
     var zoomLabel = button(zoomBox, 'cv-zoom', '', L('Zoom 100%', 'Zoom 100%'), function () { zoomBy(1 / view.k); });
     button(zoomBox, 'cv-zoom-out', 'minus', L('Micșorează', 'Zoom out'), function () { zoomBy(0.8); });
@@ -166,20 +183,28 @@
     showSnap();
     var undoBtn = button(stepBox, 'cv-undo', 'undo', L('Anulează', 'Undo'), function () { step(past, future); }, 'Ctrl+Z');
     var redoBtn = button(stepBox, 'cv-redo', 'redo', L('Refă', 'Redo'), function () { step(future, past); }, 'Ctrl+Y');
+    var mapBtn = button(viewBox, 'cv-map-toggle', 'map', L('Hartă mică', 'Small map'), function () { mapOn = !mapOn; localStorage.setItem(MAP_KEY, mapOn ? 'on' : 'off'); drawMap(); });
+    button(viewBox, 'cv-search', 'search', L('Caută și filtrează', 'Search and filter'), function () { if (find) closeFind(); else openFind(''); }, 'Ctrl+F');
+    var playBtn = button(shareBox, 'cv-present-start', 'play', L('Prezintă', 'Present'), startShow);
+    var exportBtn = button(shareBox, 'cv-export', 'export', L('Exportă sau printează', 'Export or print'), function () { openExport(false); });
     button(helpBox, 'cv-help', 'help', L('Scurtături', 'Shortcuts'), function (b) {
       popover(b, 'cv-keys', function (pop) {
         [[L('Dublu-click', 'Double click'), L('Card nou / editează', 'New card / edit')], [L('Space + tragere', 'Space + drag'), L('Deplasează tabla', 'Pan')],
           [L('Ctrl + rotiță', 'Ctrl + wheel'), 'Zoom'], ['Shift+1 · Shift+2', L('Încadrează tot · selecția', 'Fit all · selection')],
-          ['Ctrl+A · Ctrl+D', L('Selectează tot · duplică', 'Select all · duplicate')], ['Ctrl+C · X · V', L('Copiază · taie · lipește', 'Copy · cut · paste')],
+          ['Ctrl+A · Ctrl+D', L('Selectează tot · duplică', 'Select all · duplicate')], ['Ctrl+F', L('Caută și filtrează', 'Search and filter')], ['Ctrl+C · X · V', L('Copiază · taie · lipește', 'Copy · cut · paste')],
           [L('Săgeți', 'Arrows'), L('Mută selecția', 'Move the selection')], [L('Alt + tragere', 'Alt + drag'), L('Fără prindere la aliniere', 'Without snapping')],
           ['Ctrl+Z · Ctrl+Y', L('Anulează · refă', 'Undo · redo')], ['Delete', L('Șterge', 'Delete')]].forEach(function (r) {
           var line = el('div', 'cv-key'); line.appendChild(el('kbd', '', r[0])); line.appendChild(el('span', '', r[1])); pop.appendChild(line);
         });
       });
     }, '');
+    function openExport(part) { finishEdit(); closePopover(); if (doc.nodes.length) opts.exportBoard(part); }
     function refreshUi() {
       undoBtn.disabled = !past.length; redoBtn.disabled = !future.length;
       hint.hidden = !!doc.nodes.length;
+      starts.hidden = hint.hidden;
+      playBtn.disabled = exportBtn.disabled = !doc.nodes.length;
+      applyFilter(); drawMap();
       var groups = doc.nodes.filter(function (n) { return n.type === 'group'; }).length;
       opts.onInfo({ cards: doc.nodes.length - groups, groups: groups, edges: doc.edges.length, selected: Object.keys(selected).length });
     }
@@ -292,7 +317,6 @@
             b.addEventListener('click', run); list.appendChild(b); rows.push(b);
           }
           function mark() { rows.forEach(function (r, i) { r.classList.toggle('cv-on', i === at); }); if (rows[at]) rows[at].scrollIntoView({ block: 'nearest' }); }
-          function fold(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
           function show() {
             var q = fold(input.value.trim()), typed = input.value.trim();
             list.innerHTML = ''; rows = []; at = 0;
@@ -339,13 +363,13 @@
       // titlurile rămân citibile și când tabla e micșorată
       root.style.setProperty('--cv-label', String(Math.max(1, Math.min(3, 0.8 / view.k))));
       zoomLabel.textContent = Math.round(view.k * 100) + '%';
-      placeMenu();
+      placeMenu(); drawMap();
     }
-    function fit(box) {
+    function fit(box, most) {
       var b = box || M.bounds(doc.nodes), w = root.clientWidth, h = root.clientHeight;
       if (!b) view = { x: w / 2, y: h / 2, k: 1 };
       else {
-        var k = Math.max(0.1, Math.min(box ? 2 : 1, (w - 140) / b.width, (h - 170) / b.height));
+        var k = Math.max(0.1, Math.min(most || (box ? 2 : 1), (w - 140) / b.width, (h - 170) / b.height));
         view = { k: k, x: (w - b.width * k) / 2 - b.x * k, y: (h - b.height * k) / 2 - b.y * k };
       }
       applyView();
@@ -356,6 +380,149 @@
       view = { k: k, x: px - (px - view.x) * k / view.k, y: py - (py - view.y) * k / view.k };
       applyView();
     }
+
+    /* ---- căutare și filtru: ce nu se potrivește se estompează ---- */
+    function openFind(text, id) {
+      if (!find) {
+        var box = el('div', 'cv-ui cv-find'), line = el('div', 'cv-find-line'), input = el('input', 'cv-find-input');
+        input.type = 'text'; input.spellcheck = false;
+        input.placeholder = L('Caută pe tablă…', 'Search the board…'); input.setAttribute('aria-label', input.placeholder);
+        find = { box: box, input: input, colors: {}, at: 0, hits: [], count: el('span', 'cv-find-count'), dots: el('div', 'cv-find-colors'), used: null };
+        find.count.setAttribute('aria-live', 'polite');
+        line.appendChild(input); line.appendChild(find.count);
+        button(line, 'cv-find-prev', 'prev', L('Înapoi', 'Previous'), function () { goHit(-1); }, 'Shift+Enter');
+        button(line, 'cv-find-next', 'next', L('Următorul', 'Next'), function () { goHit(1); }, 'Enter');
+        button(line, 'cv-find-close', 'close', L('Închide', 'Close'), closeFind, 'Esc');
+        box.appendChild(line); box.appendChild(find.dots); root.appendChild(box);
+        input.addEventListener('input', function () { find.at = 0; applyFilter(); if (input.value.trim()) goHit(0); });
+        box.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeFind(); root.focus({ preventScroll: true }); }
+          else if (ev.key === 'Enter' && ev.target === input) { ev.preventDefault(); goHit(ev.shiftKey ? -1 : 1); }
+        });
+      }
+      closePopover();
+      if (text) { find.input.value = text; find.at = 0; }
+      applyFilter();
+      if (id) find.hits.forEach(function (n, i) { if (n.id === id) find.at = i; });
+      if (text) goHit(0);
+      find.input.focus(); find.input.select();
+    }
+    function closeFind() { if (!find) return; find.box.remove(); find = null; applyFilter(); }
+    function goHit(step) {
+      if (!find || !find.hits.length) return;
+      find.at = (find.at + step + find.hits.length) % find.hits.length;
+      applyFilter();
+      var n = find.hits[find.at];
+      glide(function () { fit({ x: n.x - n.width * 0.4, y: n.y - n.height * 0.4, width: n.width * 1.8, height: n.height * 1.8 }, 1.2); });
+    }
+    function cardText(n) { return n.type === 'group' ? n.label || '' : cardOf(n.id) ? cardOf(n.id).textContent + ' ' + (n.url || n.file || '') : ''; }
+    function drawDots() {
+      var used = [], key;
+      doc.nodes.forEach(function (n) { var c = n.color || ''; if (used.indexOf(c) === -1) used.push(c); });
+      used.sort(); key = used.join() + '|' + Object.keys(find.colors).join();
+      if (key === find.used) return;
+      find.used = key; find.dots.innerHTML = ''; find.dots.hidden = used.length < 2;
+      used.slice(0, 14).forEach(function (c) {
+        var b = button(find.dots, 'cv-color' + (find.colors[c] ? ' cv-on' : ''), '', c ? L('Doar culoarea ', 'Only colour ') + c : L('Doar cele fără culoare', 'Only without a colour'), function () {
+          if (find.colors[c]) delete find.colors[c]; else find.colors[c] = true;
+          find.at = 0; applyFilter();
+        });
+        paint(b, c); if (!c) b.setAttribute('data-color', '');
+        b.setAttribute('aria-pressed', String(!!find.colors[c]));
+      });
+    }
+    // null = se vede tot
+    function visible() {
+      if (show) return show.at ? M.reveal(doc, [show.steps[show.at - 1].id]) : null;
+      if (!find) return null;
+      drawDots();
+      var q = fold(find.input.value.trim()), colors = Object.keys(find.colors).length;
+      find.hits = q || colors ? M.reading(doc.nodes.filter(function (n) { return (!colors || find.colors[n.color || '']) && (!q || fold(cardText(n)).indexOf(q) > -1); })) : [];
+      find.at = Math.min(find.at, Math.max(0, find.hits.length - 1));
+      find.count.textContent = !q && !colors ? '' : find.hits.length ? (find.at + 1) + ' / ' + find.hits.length : L('Nimic', 'None');
+      return q || colors ? M.reveal(doc, find.hits.map(function (n) { return n.id; })) : null;
+    }
+    function applyFilter() {
+      var keep = visible(), now = find && find.hits[find.at];
+      Array.prototype.forEach.call(cards.children, function (c) {
+        var id = c.getAttribute('data-id');
+        c.classList.toggle('cv-dim', !!keep && !keep[id]);
+        c.classList.toggle('cv-found', !!now && !show && now.id === id);
+      });
+      var ends = {};
+      doc.edges.forEach(function (e) { ends[e.id] = !keep || (keep[e.fromNode] && keep[e.toNode]); });
+      lines.querySelectorAll('.cv-wire').forEach(function (g) { g.classList.toggle('cv-dim', !ends[g.getAttribute('data-id')]); });
+    }
+    function isDim(id) { var c = cardOf(id); return !!c && c.classList.contains('cv-dim'); }
+    // Mutare lină a vederii, doar pentru salturi (nu la tragere sau rotiță).
+    var glideTimer = 0;
+    function glide(move) {
+      root.classList.add('cv-glide'); move();
+      clearTimeout(glideTimer);
+      glideTimer = setTimeout(function () { if (!show) root.classList.remove('cv-glide'); }, 320);
+    }
+
+    /* ---- harta mică: apare când o parte din tablă nu se vede ---- */
+    function drawMap() {
+      mapBtn.classList.toggle('cv-on', mapOn); mapBtn.setAttribute('aria-pressed', String(mapOn));
+      var b = M.bounds(doc.nodes), w = root.clientWidth / view.k, h = root.clientHeight / view.k, x = -view.x / view.k, y = -view.y / view.k;
+      var all = !b || (b.x >= x && b.y >= y && b.x + b.width <= x + w && b.y + b.height <= y + h);
+      map.toggleAttribute('hidden', !mapOn || all || !!show);
+      if (map.hasAttribute('hidden')) return;
+      var pad = Math.max(b.width, b.height) * 0.06, k = Math.min(184 / (b.width + 2 * pad), 124 / (b.height + 2 * pad));
+      mapBox = { x: b.x - pad, y: b.y - pad, width: 184 / k, height: 124 / k };
+      mapBox.x -= (mapBox.width - b.width - 2 * pad) / 2; mapBox.y -= (mapBox.height - b.height - 2 * pad) / 2;
+      map.setAttribute('viewBox', [mapBox.x, mapBox.y, mapBox.width, mapBox.height].join(' '));
+      map.innerHTML = '';
+      function box(cls, o) { var r = svg('rect', cls); ['x', 'y', 'width', 'height'].forEach(function (a) { r.setAttribute(a, o[a]); }); map.appendChild(r); return r; }
+      doc.nodes.forEach(function (n) { paint(box(n.type === 'group' ? 'cv-map-group' : 'cv-map-card', n), n.color); });
+      box('cv-map-view', { x: x, y: y, width: w, height: h });
+    }
+    function mapTo(ev) {
+      var r = map.getBoundingClientRect(), wx = mapBox.x + (ev.clientX - r.left) / r.width * mapBox.width, wy = mapBox.y + (ev.clientY - r.top) / r.height * mapBox.height;
+      view.x = root.clientWidth / 2 - wx * view.k; view.y = root.clientHeight / 2 - wy * view.k;
+      applyView();
+    }
+    map.addEventListener('pointerdown', function (ev) {
+      if (ev.button) return;
+      ev.preventDefault(); finishEdit(); root.focus({ preventScroll: true });
+      map.setPointerCapture(ev.pointerId); mapTo(ev);
+    });
+    map.addEventListener('pointermove', function (ev) { if (map.hasPointerCapture(ev.pointerId)) mapTo(ev); });
+
+    /* ---- prezentare: întâi toată tabla, apoi grup cu grup ---- */
+    function startShow() {
+      if (show || !doc.nodes.length) return;
+      finishEdit(); closePopover(); closeFind(); select([]);
+      var bar = el('div', 'cv-ui cv-show');
+      show = { steps: M.slides(doc), at: 0, bar: bar, was: view, count: el('span', 'cv-show-count') };
+      button(bar, 'cv-show-prev', 'prev', L('Înapoi', 'Previous'), function () { goSlide(-1); }, '←');
+      bar.appendChild(show.count);
+      button(bar, 'cv-show-next', 'next', L('Înainte', 'Next'), function () { goSlide(1); }, '→');
+      button(bar, 'cv-show-end', 'close', L('Încheie', 'End'), endShow, 'Esc');
+      root.appendChild(bar); root.classList.add('cv-present', 'cv-glide');
+      root.focus({ preventScroll: true });
+      goSlide(0);
+      // pe tot ecranul dacă se poate; altfel prezentarea rămâne în fereastră
+      if (root.requestFullscreen) root.requestFullscreen().catch(function () { /* refuzat */ });
+    }
+    function goSlide(step) {
+      show.at = Math.max(0, Math.min(show.steps.length, show.at + step));
+      show.count.textContent = (show.at + 1) + ' / ' + (show.steps.length + 1);
+      applyFilter();
+      var n = show.steps[show.at - 1];
+      if (n) fit({ x: n.x, y: n.y - 30, width: n.width, height: n.height + 30 }); else fit();
+    }
+    function endShow() {
+      if (!show) return;
+      var was = show.was;
+      show.bar.remove(); show = null;
+      root.classList.remove('cv-present', 'cv-glide');
+      if (document.fullscreenElement === root) document.exitFullscreen().catch(function () { /* deja închis */ });
+      view = was; applyView(); applyFilter(); drawMap();
+    }
+    function onFullscreen() { if (show && show.full && !document.fullscreenElement) endShow(); else if (show && document.fullscreenElement === root) show.full = true; }
+    function onResize() { if (show) goSlide(0); else drawMap(); }
 
     /* ---- desenare ---- */
     function fillHtml(box, html) {
@@ -557,6 +724,7 @@
     }
     // Card nou centrat în punctul dat; puțin decalat dacă locul e ocupat.
     function add(props, at) {
+      closeFind(); // altfel cardul nou ar apărea estompat
       var w = props.width || 260, h = props.height || 140;
       var x = Math.round(at.x - w / 2), y = Math.round(at.y - h / 2);
       while (doc.nodes.some(function (n) { return n.x === x && n.y === y; })) { x += 30; y += 30; }
@@ -636,7 +804,7 @@
     }
     function onDown(ev) {
       dragged = false;
-      if (ev.button > 1 || ev.target.closest('.cv-ui, textarea')) return;
+      if (show || ev.button > 1 || ev.target.closest('.cv-ui, textarea')) return;
       finishEdit(); closePopover();
       root.focus({ preventScroll: true });
       var node = nodeAt(ev.target), edge = edgeAt(ev.target), keep = ev.shiftKey;
@@ -703,7 +871,7 @@
           var touches = n.x < box.x + box.width && n.x + n.width > box.x && n.y < box.y + box.height && n.y + n.height > box.y;
           // un grup se selectează doar dacă e cuprins întreg
           var whole = n.x >= box.x && n.y >= box.y && n.x + n.width <= box.x + box.width && n.y + n.height <= box.y + box.height;
-          if (n.type === 'group' ? whole : touches) selected[n.id] = true;
+          if ((n.type === 'group' ? whole : touches) && !isDim(n.id)) selected[n.id] = true;
         });
         markSelected();
         return;
@@ -768,7 +936,7 @@
       render(); commit(); edit(node);
     }
     function onDblClick(ev) {
-      if (ev.target.closest('.cv-ui, textarea, a, input, video, iframe')) return;
+      if (show || ev.target.closest('.cv-ui, textarea, a, input, video, iframe')) return;
       var node = nodeAt(ev.target), edge = edgeAt(ev.target);
       if (edge) label(edge, L('Eticheta săgeții', 'Arrow label'));
       else if (!node) newText(toWorld(ev.clientX, ev.clientY));
@@ -787,6 +955,7 @@
     function onMenu(ev) {
       if (ev.target.closest('.cv-ui, textarea, input')) return;
       ev.preventDefault();
+      if (show) return;
       finishEdit(); closePopover();
       var at = toWorld(ev.clientX, ev.clientY), hit = nodeAt(ev.target) || edgeAt(ev.target), items = [];
       function item(icon, name, fn, key, danger) { items.push({ icon: ICON[icon], label: name, key: key, danger: danger, fn: function () { root.focus({ preventScroll: true }); fn(); } }); }
@@ -797,6 +966,7 @@
         items.push('-');
         item('focus', L('Încadrează tot', 'Fit everything'), function () { fit(); }, 'Shift+1');
         item('grid', L('Selectează tot', 'Select all'), selectAll, 'Ctrl+A');
+        if (doc.nodes.length) item('export', L('Exportă tabla…', 'Export the board…'), function () { openExport(false); });
       } else {
         var nodes = chosenNodes(), one = nodes.length === 1 && !chosenEdges().length ? nodes[0] : null;
         if (one) item(one.type === 'text' || one.type === 'group' ? 'edit' : 'open', one.type === 'text' ? L('Editează', 'Edit') : one.type === 'group' ? L('Redenumește', 'Rename') : L('Deschide', 'Open'), function () { activate(one); }, 'Enter');
@@ -808,6 +978,7 @@
           item('group', L('Pune în grup', 'Put in a group'), function () { addGroup(); });
           item('front', L('Adu în față', 'Bring to front'), function () { restack(true); });
           item('back', L('Trimite în spate', 'Send to back'), function () { restack(false); });
+          item('export', L('Exportă selecția…', 'Export selection…'), function () { openExport(true); });
         }
         items.push('-');
         item('trash', L('Șterge', 'Delete'), removeSelected, 'Delete', true);
@@ -837,9 +1008,10 @@
       body.style.flex = '';
       layout(); commit();
     }
-    function selectAll() { select(doc.nodes.map(function (n) { return n.id; })); }
+    function selectAll() { select(doc.nodes.map(function (n) { return n.id; }).filter(function (id) { return !isDim(id); })); }
     function insert(clip, dx, dy) {
       if (!clip.nodes.length) return;
+      closeFind();
       var ids = M.paste(doc, clip, Math.round(dx), Math.round(dy));
       selected = {}; ids.forEach(function (id) { selected[id] = true; });
       render(); commit();
@@ -847,7 +1019,7 @@
     function duplicate() { insert(M.copy(doc, Object.keys(selected)), 40, 40); }
 
     /* ---- copiere și lipire, și între table ---- */
-    function mine(ev) { return !opts.blocked() && !picker && !typing(ev.target) && (ev.target === document.body || root.contains(ev.target)); }
+    function mine(ev) { return !show && !opts.blocked() && !picker && !typing(ev.target) && (ev.target === document.body || root.contains(ev.target)); }
     function onCopy(ev) {
       if (!mine(ev) || !chosenNodes().length) return;
       var clip = M.copy(doc, Object.keys(selected));
@@ -881,6 +1053,12 @@
     }
     function typing(target) { return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable); }
     function onKeyDown(ev) {
+      if (show && !opts.blocked()) {
+        var go = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, Enter: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Backspace: -1 }[ev.key];
+        if (go && !(ev.target.tagName === 'BUTTON' && /^(Enter| )$/.test(ev.key))) { ev.preventDefault(); goSlide(go); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); endShow(); }
+        return;
+      }
       if (!mine(ev)) return;
       var key = String(ev.key).toLowerCase(), ctrl = ev.ctrlKey || ev.metaKey, onButton = ev.target.tagName === 'BUTTON';
       if (ctrl && (key === 'z' || key === 'y')) {
@@ -888,6 +1066,7 @@
         if (key === 'y' || ev.shiftKey) step(future, past); else step(past, future);
         return;
       }
+      if (ctrl && !ev.shiftKey && !ev.altKey && key === 'f') { ev.preventDefault(); openFind(''); return; }
       if (ctrl && !ev.shiftKey && !ev.altKey && (key === 'a' || key === 'd')) { ev.preventDefault(); if (key === 'a') selectAll(); else duplicate(); return; }
       if (ctrl || ev.altKey) return;
       var way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key], nodes = chosenNodes();
@@ -914,6 +1093,7 @@
     }
     function onDrop(ev) {
       ev.preventDefault();
+      if (show) return;
       var at = toWorld(ev.clientX, ev.clientY), note = ev.dataTransfer.getData('text/orgvault-note');
       if (note) { addFile(note, at); return; }
       attachAll(Array.prototype.slice.call(ev.dataTransfer.files), at);
@@ -923,6 +1103,7 @@
       return !!body && body.scrollHeight > body.clientHeight + 1 && (dy < 0 ? body.scrollTop > 0 : body.scrollTop + body.clientHeight < body.scrollHeight - 1);
     }
     function onWheel(ev) {
+      if (show) { ev.preventDefault(); return; }
       if (ev.target.closest('.cv-picker, .cv-pop')) return;
       if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.0015)); return; }
       if (scrollable(ev.target, ev.deltaY)) return;
@@ -935,6 +1116,7 @@
       var play = ev.target.closest && ev.target.closest('.org-video-play');
       if (play) { if (!dragged) opts.playVideo(play); return; }
       var a = ev.target.closest && ev.target.closest('a');
+      if (show && !a && !ev.target.closest('.cv-ui, video, iframe')) { goSlide(1); return; }
       if (!a || !a.closest('.cv-node')) return;
       var target = a.getAttribute('data-target');
       if (target != null) { ev.preventDefault(); opts.openLink(target); }
@@ -954,10 +1136,36 @@
     document.addEventListener('copy', onCopy);
     document.addEventListener('cut', onCopy);
     document.addEventListener('paste', onPaste);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    var sizes = new ResizeObserver(onResize); sizes.observe(root);
+
+    // Copie curată a tablei (fără mânere și selecție), cu dreptunghiul care cuprinde tot, inclusiv titlurile și săgețile.
+    function snapshot(part) {
+      var keep = {}, clip = part ? M.copy(doc, Object.keys(selected)) : doc, x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      if (!clip.nodes.length) return null;
+      clip.nodes.concat(clip.edges).forEach(function (x) { keep[x.id] = true; });
+      function grow(l, t, r, b) { x1 = Math.min(x1, l); y1 = Math.min(y1, t); x2 = Math.max(x2, r); y2 = Math.max(y2, b); }
+      clip.nodes.forEach(function (n) { grow(n.x, n.y - (n.type === 'group' ? (n.label ? 38 : 0) : n.type === 'text' ? 0 : 24), n.x + n.width, n.y + n.height); });
+      lines.querySelectorAll('.cv-wire').forEach(function (g) {
+        if (keep[g.getAttribute('data-id')]) g.querySelectorAll('.cv-edge, .cv-edge-back').forEach(function (p) { var b = p.getBBox(); grow(b.x - 8, b.y - 8, b.x + b.width + 8, b.y + b.height + 8); });
+      });
+      var copy = world.cloneNode(true);
+      copy.querySelectorAll('.cv-node, .cv-wire').forEach(function (n) { if (!keep[n.getAttribute('data-id')]) n.remove(); });
+      copy.querySelectorAll('.cv-port, .cv-handle, .cv-guides, .cv-edge-hit, .cv-temp, .cv-marquee').forEach(function (n) { n.remove(); });
+      copy.querySelectorAll('.cv-selected, .cv-dim, .cv-found').forEach(function (n) { n.classList.remove('cv-selected', 'cv-dim', 'cv-found'); });
+      copy.querySelectorAll('video, iframe').forEach(function (v) { // un film nu se tipărește: rămâne un card cu numele lui
+        var card = v.closest('.cv-node'), name = card && card.querySelector('.cv-title span');
+        v.replaceWith(tile('▶', name ? name.textContent : 'Video', ''));
+      });
+      return { node: copy, box: { x: x1 - 32, y: y1 - 32, width: x2 - x1 + 64, height: y2 - y1 + 64 } };
+    }
 
     return {
+      snapshot: snapshot,
+      hasSelection: function () { return chosenNodes().length > 0; },
       load: function (next, keepView) { editing = null; doc = next; past = []; future = []; selected = {}; last = M.serialize(doc); render(); if (!keepView) fit(); },
       fit: fit,
+      find: openFind,
       isEditing: function () { return !!editing; },
       destroy: function () {
         editing = null;
@@ -966,6 +1174,9 @@
         document.removeEventListener('copy', onCopy);
         document.removeEventListener('cut', onCopy);
         document.removeEventListener('paste', onPaste);
+        document.removeEventListener('fullscreenchange', onFullscreen);
+        sizes.disconnect(); clearTimeout(glideTimer);
+        if (show) endShow();
         closePicker();
         if (drag && drag.ghost) drag.ghost.remove();
         global.removeEventListener('pointermove', onMove);

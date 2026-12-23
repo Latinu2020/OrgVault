@@ -1317,3 +1317,15 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 :root{--ico-canvas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='9' x='3' y='3' rx='1'/%3E%3Crect width='7' height='5' x='14' y='3' rx='1'/%3E%3Crect width='7' height='9' x='14' y='12' rx='1'/%3E%3Crect width='7' height='5' x='3' y='16' rx='1'/%3E%3C/svg%3E")}
 .file-item.is-canvas::before{-webkit-mask-image:var(--ico-canvas);mask-image:var(--ico-canvas)}
 .tab.is-canvas::before{content:"";flex:none;width:13px;height:13px;background:currentColor;opacity:.7;-webkit-mask:var(--ico-canvas) center/contain no-repeat;mask:var(--ico-canvas) center/contain no-repeat}
+
+/* ---- export canvas ---- */
+#modal[data-kind="boardexport"]{width:min(480px,94vw)}
+.board-export{display:flex;flex-direction:column;gap:14px}
+.be-row{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+.be-row[hidden],.be-opt[hidden],.be-note:empty{display:none}
+.be-row legend{padding:0 0 6px;color:var(--muted);font-size:12px;font-weight:600}
+.be-opt{display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:13.5px}
+.be-opt:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.be-opt input{margin:0;accent-color:var(--accent)}
+.be-note{margin:0;color:var(--muted);font-size:12.5px}
+.board-export .btn.primary{align-self:flex-end}

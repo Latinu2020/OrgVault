@@ -864,19 +864,11 @@ ipcMain.handle('export:pdf', async (event, payload) => {
   });
   if (result.canceled || !result.filePath) return false;
 
-  const pdfWindow = new BrowserWindow({
-    show: false,
-    width: 900,
-    height: 1200,
-    webPreferences: { offscreen: true, sandbox: true, javascript: false }
-  });
-  // fișier temporar, nu URL data: (acela e limitat la 2 MB, iar imaginile îl depășesc)
-  const dir = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'orgvault-pdf-'));
-  try {
-    const page = path.join(dir, 'export.html');
-    await fs.promises.writeFile(page, (payload && payload.html) || '', 'utf8');
-    await pdfWindow.loadFile(page);
-    const data = await pdfWindow.webContents.printToPDF({
+  return withExportPage(payload && payload.html, async (contents) => {
+    const size = pageInches(payload.pageSize);
+    const data = await contents.printToPDF(size ? {
+      printBackground: true, pageSize: size, margins: { top: 0, bottom: 0, left: 0, right: 0 }
+    } : {
       printBackground: true,
       pageSize: 'A4',
       margins: { top: 0.7, bottom: 0.8, left: 0.65, right: 0.65 },
@@ -886,11 +878,45 @@ ipcMain.handle('export:pdf', async (event, payload) => {
     });
     await fs.promises.writeFile(result.filePath, data);
     return true;
+  });
+});
+
+// O pagină de canvas are mărimea ei, în inch.
+function pageInches(size) {
+  const ok = (n) => typeof n === 'number' && n > 0 && n <= 201;
+  return size && ok(size.width) && ok(size.height) ? { width: size.width, height: size.height } : null;
+}
+// Pagina exportată se deschide într-o fereastră ascunsă, fără scripturi.
+async function withExportPage(html, run) {
+  const win = new BrowserWindow({
+    show: false,
+    width: 900,
+    height: 1200,
+    webPreferences: { offscreen: true, sandbox: true, javascript: false }
+  });
+  // fișier temporar, nu URL data: (acela e limitat la 2 MB, iar imaginile îl depășesc)
+  const dir = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'orgvault-pdf-'));
+  try {
+    const page = path.join(dir, 'export.html');
+    await fs.promises.writeFile(page, html || '', 'utf8');
+    await win.loadFile(page);
+    return await run(win.webContents);
   } finally {
-    pdfWindow.destroy();
+    win.destroy();
     fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
-});
+}
+ipcMain.handle('export:print', (event, payload) => withExportPage(payload && payload.html, (contents) => new Promise((resolve, reject) => {
+  const size = pageInches(payload.pageSize);
+  contents.print({
+    printBackground: true, margins: { marginType: 'none' },
+    pageSize: payload.paper === 'A3' ? 'A3' : 'A4', landscape: !!size && size.width > size.height
+  }, (ok, reason) => {
+    if (ok) resolve(true);
+    else if (/cancel/i.test(reason || '')) resolve(false);
+    else reject(new Error(reason || 'print'));
+  });
+})));
 
 function allowVideoEmbeds() {
   const { session } = require('electron');

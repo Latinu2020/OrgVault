@@ -797,6 +797,145 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert((await nodeOf('c')), 'Delete outside the board leaves cards alone');
     check('A text card becomes a note from the right-click menu');
 
+    // ---- căutare și filtru ----
+    await openBoard({ nodes: [
+      { id: 'g', type: 'group', label: 'Buget', ...rect(-40, -40, 300, 200) }, { id: 'a', type: 'text', text: 'Hotel în Braşov', ...rect(0, 0, 200, 100), color: '1' },
+      { id: 'b', type: 'text', text: 'hotel la mare', ...rect(2600, 900, 200, 100), color: '4' }, { id: 'c', type: 'text', text: 'altceva', ...rect(600, 0, 200, 100), color: '1' },
+      { id: 'n', type: 'file', file: 'A.org', ...rect(900, 300, 200, 150) }], edges: [{ id: 'e', fromNode: 'a', toNode: 'b' }] });
+    const shown = () => page.evaluate(() => Array.from(document.querySelectorAll('.cv-node:not(.cv-dim)')).map((n) => n.dataset.id).sort().join());
+    const inView = async (id) => { await page.waitForTimeout(350); const q = await cvCard(id).boundingBox(), r = await page.locator('.cv').boundingBox(); return q.x >= r.x && q.y >= r.y && q.x + q.width <= r.x + r.width && q.y + q.height <= r.y + r.height && q.width > 90; };
+    await page.locator('.cv').focus();
+    await page.keyboard.press('Control+f');
+    await page.keyboard.type('hotel');
+    assert.strictEqual(await page.locator('.cv-find-count').textContent(), '1 / 2');
+    assert.strictEqual(await shown(), 'a,b,g', 'the card keeps its group');
+    assert(await inView('a'));
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await page.locator('.cv-find-count').textContent(), '2 / 2');
+    assert(await inView('b'), 'goes to the next card, however far');
+    await page.fill('.cv-find-input', 'brasov');
+    assert.strictEqual(await shown(), 'a,g', 'accents do not matter');
+    await page.fill('.cv-find-input', 'titlu din nota');
+    assert.strictEqual(await shown(), 'n', 'text of the notes on the board counts');
+    await page.fill('.cv-find-input', '');
+    assert.strictEqual(await page.locator('.cv-find .cv-color').count(), 3, 'only the colours used on the board, plus none');
+    await page.click('.cv-find .cv-color[data-color="1"]');
+    assert.strictEqual(await shown(), 'a,c,g');
+    await page.locator('.cv').focus(); await page.keyboard.press('Control+a');
+    assert.strictEqual(await page.locator('.cv-node.cv-selected').count(), 3, 'select all takes only what is shown');
+    await page.click('.cv-find-close');
+    assert.strictEqual(await page.locator('.cv-dim').count(), 0);
+    assert.strictEqual((await saved()).nodes.length, 5, 'filtering changes nothing in the file');
+    // și din căutarea generală, cu saltul la card
+    await page.fill('#search', 'la mare');
+    await page.click('.search-hit:has-text("Board.canvas")');
+    assert.strictEqual(await page.inputValue('.cv-find-input'), 'la mare');
+    assert(await inView('b'));
+    await page.fill('#search', '');
+    check('Cards are found by text and filtered by colour');
+
+    // ---- harta mică ----
+    await page.click('.cv-find-close');
+    assert(await visible(page, '.cv-map'), 'part of the board is off screen');
+    const map = await page.locator('.cv-map').boundingBox();
+    await page.click('.cv-zoom');
+    await page.mouse.click(map.x + 14, map.y + map.height / 2 - 10);
+    await page.waitForTimeout(50);
+    b = await cvCard('g').boundingBox();
+    assert(b.x > 0 && b.x < 1400 && b.y > -300 && b.y < 850, 'a click on the map goes there: ' + JSON.stringify(b));
+    await page.keyboard.press('Shift+Digit1');
+    assert(!(await visible(page, '.cv-map')), 'no map when everything is visible');
+    check('A small map shows where you are on a big board');
+
+    // ---- prezentare ----
+    await page.click('.cv-present-start');
+    assert(!(await visible(page, '.cv-dock')) && !(await visible(page, '.cv-controls')), 'tools are hidden');
+    assert.strictEqual(await page.locator('.cv-show-count').textContent(), '1 / 2');
+    await page.keyboard.press('ArrowRight');
+    assert.strictEqual(await page.locator('.cv-show-count').textContent(), '2 / 2');
+    assert.strictEqual(await shown(), 'a,g');
+    b = await cvCard('a').boundingBox();
+    await dragBy(b.x + 60, b.y + 60, 80, 40);
+    await page.keyboard.press('Delete');
+    assert.strictEqual((await nodeOf('a')).x, 0, 'nothing is moved or deleted while presenting');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.cv-present') && !document.fullscreenElement);
+    assert(await visible(page, '.cv-dock'));
+    assert.strictEqual(await page.locator('.cv-dim').count(), 0);
+    check('A board is presented group by group');
+
+    // ---- șabloane ----
+    await openBoard({ nodes: [], edges: [] });
+    assert.strictEqual(await page.locator('.cv-template').count(), 3);
+    await page.click('.cv-template:has-text("Columns")');
+    assert.strictEqual((await saved()).nodes.filter((n) => n.type === 'group').length, 3);
+    assert(!(await visible(page, '.cv-templates')));
+    await page.keyboard.press('Control+z');
+    assert.strictEqual((await saved()).nodes.length, 0);
+    assert(await visible(page, '.cv-templates'));
+    check('An empty board starts from a template');
+
+    // ---- export: toată tabla sau doar selecția ----
+    await openBoard({ nodes: [
+      { id: 'g', type: 'group', label: 'Grupul', ...rect(-40, -40, 300, 200), color: '5' }, { id: 'a', type: 'text', text: '**Primul** card', ...rect(0, 0, 200, 100), color: '1' },
+      { id: 'b', type: 'text', text: 'Al doilea', ...rect(2600, 900, 200, 100) }, { id: 'n', type: 'file', file: 'A.org', ...rect(500, 0, 200, 150) }],
+    edges: [{ id: 'e', fromNode: 'a', fromSide: 'right', toNode: 'b', toSide: 'left', label: 'drum' }] });
+    const pngOf = async () => {
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#boardExportGo')]);
+      const data = fs.readFileSync(await dl.path());
+      assert.strictEqual(data.slice(1, 4).toString(), 'PNG');
+      const size = [data.readUInt32BE(16), data.readUInt32BE(20)];
+      const ink = await page.evaluate(async ([b64, k]) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        const px = (a, b) => Array.from(x.getImageData(a, b, 1, 1).data);
+        const count = (l, t, w, h) => { const d = x.getImageData(l, t, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 300) n++; return n; };
+        return { corner: px(2, 2), end: px(im.width - 1, im.height - 1), last: count(im.width - 470 * k, im.height - 270 * k, 440 * k, 230 * k) };
+      }, [data.toString('base64'), 1]);
+      return { name: dl.suggestedFilename(), size, ink };
+    };
+    await page.click('.cv-export');
+    assert.strictEqual(await page.locator('#boardExportWhat').count(), 0, 'nothing selected: the whole board');
+    await page.check('input[name="boardFormat"][value="png"]');
+    assert(!(await visible(page, '#boardExportPaper')), 'a picture has no paper size');
+    const all = await pngOf();
+    assert.strictEqual(all.name, 'Board.png');
+    assert(all.size[0] >= 2840 * 2 && all.size[1] >= 1040 * 2, 'the whole board, also what is off screen: ' + all.size);
+    assert.deepStrictEqual([all.ink.corner, all.ink.end], [[255, 255, 255, 255], [255, 255, 255, 255]], 'white up to the edges');
+    assert(all.ink.last > 50, 'the last card has readable dark text');
+    // selecția: grupul vine cu cardurile lui
+    await cvCard('g').locator('.cv-group-label').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Export selection")');
+    assert(await page.locator('input[name="boardWhat"][value="selection"]').isChecked());
+    await page.check('input[name="boardFormat"][value="png"]');
+    await page.check('input[name="boardLook"][value="theme"]');
+    const part = await pngOf();
+    assert(part.size[0] < 900 && part.size[1] < 700, 'only the group: ' + part.size);
+    assert(part.ink.corner[0] < 80, 'theme background');
+    check('A board or a selection is exported as a picture');
+
+    // PDF în browser: foaia pregătită ajunge în fereastra de tipărire
+    await page.evaluate(() => { window.print = () => { window.__wrongPrint = true; }; window.__printed = null; document.addEventListener('load', (ev) => { const frame = ev.target; if (frame.tagName !== 'IFRAME') return; frame.contentWindow.print = () => {
+      const d = frame.contentDocument, w = d.querySelector('.cv-world').getBoundingClientRect(), cs = Array.from(d.querySelectorAll('.cv-node')).map((n) => n.getBoundingClientRect());
+      window.__printed = { page: Array.from(d.querySelectorAll('style')).map((s) => s.textContent).join('').match(/@page\{[^}]*\}/)[0], cards: cs.length, wires: d.querySelectorAll('.cv-edge').length, ports: d.querySelectorAll('.cv-port,.cv-handle').length,
+        scripts: d.querySelectorAll('script').length, left: Math.min(...cs.map((c) => c.left)), right: Math.max(...cs.map((c) => c.right)), text: d.body.innerText, w: d.body.getBoundingClientRect().width, h: d.body.getBoundingClientRect().height, world: w.width };
+    }; }, true); });
+    await page.keyboard.press('Escape'); await page.mouse.click(area2.x + 30, area2.y + area2.height - 30);
+    await page.click('.cv-export');
+    await page.check('input[name="boardFormat"][value="pdf"]');
+    await page.check('input[name="boardPaper"][value="A4"]');
+    await page.check('input[name="boardLook"][value="white"]');
+    await page.click('#boardExportGo');
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => window.__printed);
+    assert.deepStrictEqual([sheet.cards, sheet.wires, sheet.ports, sheet.scripts], [4, 1, 0, 0]);
+    assert(/297mm 210mm/.test(sheet.page), sheet.page);
+    assert(sheet.left > 30 && sheet.right < sheet.w - 30, 'the board fits inside the sheet');
+    assert(sheet.text.includes('Primul') && sheet.text.includes('Al doilea') && sheet.text.includes('Titlu din nota') && sheet.text.includes('Grupul'));
+    assert(!(await page.evaluate(() => window.__wrongPrint)), 'the note behind the board is not printed');
+    check('A board is laid out on one sheet for PDF and printing');
+
     // selecție cu dreptunghi și ștergere
     await openBoard({ nodes: [
       { id: 'a', type: 'text', text: 'a', ...rect(0, 0, 160, 100) }, { id: 'b', type: 'text', text: 'b', ...rect(220, 0, 160, 100) },
