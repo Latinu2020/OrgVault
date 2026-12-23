@@ -4901,6 +4901,8 @@
     if (s.w) wrap.style.width = s.w + 'px';
     if (s.h) wrap.style.height = s.h + 'px';
 
+    var grip = el('div', 'sticky-drag', '');
+    grip.title = lang === 'ro' ? 'Trage ca să muți' : 'Drag to move';
     var head = el('div', 'sticky-head', '');
     var titleInp = el('input', 'sticky-title', '');
     titleInp.type = 'text'; titleInp.value = s.title || ''; titleInp.placeholder = 'Sticky';
@@ -4972,18 +4974,20 @@
     closeBtn.addEventListener('click', function () { closeSticky(s); });
 
     var dragging = null;
-    head.addEventListener('pointerdown', function (ev) {
-      if (ev.target.closest('button,input')) return;
-      dragging = { dx: ev.clientX - wrap.offsetLeft, dy: ev.clientY - wrap.offsetTop };
-      head.setPointerCapture(ev.pointerId);
+    [grip, head].forEach(function (handle) {
+      handle.addEventListener('pointerdown', function (ev) {
+        if (ev.target.closest('button,input')) return;
+        dragging = { dx: ev.clientX - wrap.offsetLeft, dy: ev.clientY - wrap.offsetTop };
+        handle.setPointerCapture(ev.pointerId);
+      });
+      handle.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        s.x = Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - dragging.dx));
+        s.y = Math.max(0, Math.min(window.innerHeight - 50, ev.clientY - dragging.dy));
+        wrap.style.left = s.x + 'px'; wrap.style.top = s.y + 'px';
+      });
+      handle.addEventListener('pointerup', function () { dragging = null; saveStore(); });
     });
-    head.addEventListener('pointermove', function (ev) {
-      if (!dragging) return;
-      s.x = Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - dragging.dx));
-      s.y = Math.max(0, Math.min(window.innerHeight - 50, ev.clientY - dragging.dy));
-      wrap.style.left = s.x + 'px'; wrap.style.top = s.y + 'px';
-    });
-    head.addEventListener('pointerup', function () { dragging = null; saveStore(); });
 
     if (window.ResizeObserver) {
       var ro = new ResizeObserver(function () {
@@ -4992,7 +4996,7 @@
       ro.observe(wrap);
     }
 
-    wrap.appendChild(head); wrap.appendChild(bodyBox); wrap.appendChild(foot);
+    wrap.appendChild(grip); wrap.appendChild(head); wrap.appendChild(bodyBox); wrap.appendChild(foot);
     document.body.appendChild(wrap);
     return wrap;
   }

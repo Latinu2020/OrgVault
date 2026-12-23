@@ -128,6 +128,31 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.strictEqual(await color('#stickyPreview .org-task.done span'), 'rgb(59, 52, 16)');
     check('Sticky rendering stays readable on the note colour');
 
+    // bara de mutare: pe toată lățimea, separată de câmpul de redenumire
+    const grip = await st.evaluate(() => {
+      const g = document.querySelector('.sticky-drag');
+      if (!g) return null;
+      const r = g.getBoundingClientRect();
+      return { w: r.width, h: r.height, above: r.bottom <= document.getElementById('stickyTitle').getBoundingClientRect().top,
+        region: getComputedStyle(g).getPropertyValue('-webkit-app-region') || getComputedStyle(g).getPropertyValue('app-region') };
+    });
+    assert(grip && grip.w === 360 && grip.h >= 14 && grip.above, 'sticky has its own drag bar: ' + JSON.stringify(grip));
+    assert.strictEqual(grip.region, 'drag');
+    check('Sticky window has a drag bar separate from rename');
+
+    const web = await open(() => { delete window.showDirectoryPicker; });
+    await web.click('#welcomeExample');
+    await web.click('#ribbonSticky');
+    const widgetBox = () => web.locator('.sticky-widget').boundingBox();
+    const from = await widgetBox();
+    await web.mouse.move(from.x + from.width / 2, from.y + 7);
+    await web.mouse.down();
+    await web.mouse.move(from.x + from.width / 2 + 90, from.y + 57, { steps: 5 });
+    await web.mouse.up();
+    const to = await widgetBox();
+    assert.deepStrictEqual([Math.round(to.x - from.x), Math.round(to.y - from.y)], [90, 50]);
+    check('Browser sticky is dragged by its bar');
+
     await st.click('#stickyColor');
     await st.click('#stickyPalette [data-color="green"]');
     assert.strictEqual(await st.getAttribute('body', 'data-color'), 'green');
