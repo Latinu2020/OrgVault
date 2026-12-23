@@ -28,6 +28,7 @@
     var view = { x: 40, y: 40, k: 1 };
     var drag = null, editing = null, spaceDown = false;
     var selected = {};
+    var past = [], future = [], last = M.serialize(doc); // istoric pentru Ctrl+Z
 
     function L(ro, en) { return opts.lang === 'ro' ? ro : en; }
 
@@ -179,7 +180,22 @@
     function cardOf(id) {
       return Array.prototype.filter.call(cards.children, function (c) { return c.getAttribute('data-id') === id; })[0];
     }
-    function commit() { opts.onChange(doc); }
+    function commit() {
+      var now = M.serialize(doc);
+      if (now === last) return;
+      past.push(last);
+      if (past.length > 100) past.shift();
+      future = []; last = now;
+      opts.onChange(doc);
+    }
+    function step(from, to) {
+      finishEdit();
+      if (!from.length) return;
+      to.push(last); last = from.pop();
+      doc = M.parse(last); selected = {};
+      render();
+      opts.onChange(doc);
+    }
 
     /* ---- selecție și editare ---- */
     function markSelected() {
@@ -244,7 +260,7 @@
       ta.value = node.text || ''; ta.spellcheck = false;
       card.replaceChild(ta, body);
       editing = { node: node };
-      ta.addEventListener('input', function () { node.text = ta.value; commit(); });
+      ta.addEventListener('input', function () { node.text = ta.value; opts.onChange(doc); });
       ta.addEventListener('blur', finishEdit);
       ta.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finishEdit(); root.focus(); } });
       ta.focus();
@@ -252,6 +268,7 @@
     function finishEdit() {
       if (!editing) return;
       editing = null;
+      commit();
       render();
     }
     function label(item, title) {
@@ -364,6 +381,12 @@
     function typing(target) { return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable); }
     function onKeyDown(ev) {
       if (opts.blocked() || typing(ev.target)) return;
+      var key = String(ev.key).toLowerCase();
+      if ((ev.ctrlKey || ev.metaKey) && (key === 'z' || key === 'y')) {
+        ev.preventDefault();
+        if (key === 'y' || ev.shiftKey) step(future, past); else step(past, future);
+        return;
+      }
       if (ev.key === ' ' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); spaceDown = true; }
       else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); removeSelected(); }
       else if (ev.key === 'Escape') select([]);
@@ -411,7 +434,7 @@
     document.addEventListener('keyup', onKeyUp);
 
     return {
-      load: function (next, keepView) { editing = null; doc = next; render(); if (!keepView) fit(); },
+      load: function (next, keepView) { editing = null; doc = next; past = []; future = []; selected = {}; last = M.serialize(doc); render(); if (!keepView) fit(); },
       fit: fit,
       isEditing: function () { return !!editing; },
       destroy: function () {

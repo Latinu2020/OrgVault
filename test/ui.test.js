@@ -727,6 +727,35 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.deepStrictEqual([(await saved()).nodes.map((n) => n.id), (await saved()).edges], [['c'], []]);
     check('Canvas selects with a rectangle and deletes');
 
+    // ---- canvas: anulare, redenumire, schimbări din afară ----
+    await openBoard({ nodes: [{ id: 'a', type: 'text', text: 'ține', ...rect(0, 0, 200, 100) }, { id: 'f', type: 'file', file: 'A.org', ...rect(260, 0, 220, 120) }], edges: [] });
+    await cvCard('a').click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press('Delete');
+    assert.strictEqual((await saved()).nodes.length, 1);
+    await page.keyboard.press('Control+z');
+    assert.strictEqual((await saved()).nodes.length, 2);
+    await page.keyboard.press('Control+y');
+    assert.strictEqual((await saved()).nodes.length, 1);
+    await page.keyboard.press('Control+z');
+    await cvCard('a').dblclick();
+    await page.keyboard.type(' minte');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+z');
+    assert.strictEqual((await nodeOf('a')).text, 'ține');
+    check('Canvas changes can be undone and redone');
+
+    await page.click('#ribbonFiles').catch(() => {});
+    if (!(await visible(page, '.file-item[title="A.org"]'))) await page.click('#ribbonFiles');
+    await page.locator('.file-item[title="A.org"]').click({ button: 'right' });
+    await page.click('.ctx-item:has-text("Rename")');
+    await page.fill('#promptInput', 'B');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="B.org"]'));
+    assert.strictEqual((await nodeOf('f')).file, 'B.org');
+    await page.locator('#tabs .tab[data-name="Board.canvas"]').click();
+    assert(!(await cvCard('f').getAttribute('class')).includes('cv-missing'));
+    check('Renaming a note updates the canvas cards that show it');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {
