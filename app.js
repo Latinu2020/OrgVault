@@ -1455,6 +1455,22 @@
         })(i);
       }
     });
+    // și textul de pe table: deschide tabla direct la card
+    if (f.terms.length && !f.tags.length && !f.todo) Object.keys(canvases).forEach(function (path) {
+      var board, inName = fold(path);
+      if (f.path.some(function (p) { return inName.indexOf(p) === -1; })) return;
+      try { board = window.CanvasModel.parse(canvases[path]); } catch (e) { return; }
+      board.nodes.forEach(function (n) {
+        var text = String(n.text || n.label || n.url || ''), line = text.split('\n').filter(function (l) { return fold(l).indexOf(f.terms[0]) > -1; })[0];
+        if (hits >= LIMIT || line == null || f.terms.some(function (tm) { return fold(text).indexOf(tm) === -1; })) return;
+        hits++;
+        var b = el('button', 'search-hit', ''), sm = el('small', '', '');
+        b.type = 'button'; b.appendChild(el('strong', '', path));
+        appendHighlighted(sm, line.slice(0, 120), hlRe); b.appendChild(sm);
+        b.addEventListener('click', function () { openCanvas(path); if (canvasView) canvasView.find(fold(text).indexOf(fold(q)) > -1 ? q : f.raw[0], n.id); });
+        searchResultsEl.appendChild(b);
+      });
+    });
     if (hits) {
       var head = el('div', 'search-head', '');
       head.appendChild(el('span', '', (hits >= LIMIT ? LIMIT + '+' : String(hits)) + (lang === 'ro' ? ' rezultate' : ' results')));

@@ -127,4 +127,32 @@ test('imaginea PNG e dublă, dar nu depășește limitele browserului', () => {
     assert(w * k <= 16000 && h * k <= 16000 && w * h * k * k <= 100e6 * 1.001);
   }
 });
+test('ordinea de citire: rând cu rând, de la stânga', () => {
+  const list = [N('d', 0, 500, 100, 100), N('b', 300, 20, 100, 100), N('a', 0, 40, 100, 100), N('c', 600, 0, 100, 100)];
+  assert.deepStrictEqual(C.reading(list).map((n) => n.id), ['a', 'b', 'c', 'd']);
+  assert.strictEqual(list[0].id, 'd', 'lista primită nu se schimbă');
+});
+test('pașii prezentării: grupurile mari, altfel cardurile', () => {
+  const g = (id, x, y, w, h) => N(id, x, y, w, h, { type: 'group' });
+  const doc = { nodes: [g('doi', 900, 0, 400, 400), g('unu', 0, 0, 400, 400), g('inauntru', 20, 20, 100, 100), N('x', 30, 200, 50, 50), N('y', 0, 900, 50, 50)], edges: [] };
+  assert.deepStrictEqual(C.slides(doc).map((n) => n.id), ['unu', 'doi']);
+  assert.deepStrictEqual(C.slides({ nodes: doc.nodes.slice(3), edges: [] }).map((n) => n.id), ['x', 'y']);
+});
+test('filtrul: cardul găsit își arată grupul, iar grupul găsit își arată cardurile', () => {
+  const doc = { nodes: [N('g', 0, 0, 400, 400, { type: 'group', label: 'Buget' }), N('a', 10, 10, 50, 50, { color: '1' }), N('b', 100, 10, 50, 50), N('z', 900, 0, 50, 50)], edges: [] };
+  const ids = (o) => Object.keys(o).sort().join();
+  assert.strictEqual(ids(C.reveal(doc, ['a'])), 'a,g');
+  assert.strictEqual(ids(C.reveal(doc, ['g'])), 'a,b,g');
+  assert.strictEqual(ids(C.reveal(doc, [])), '');
+});
+test('șabloanele sunt table valide, în ambele limbi', () => {
+  for (const kind of C.TEMPLATES) for (const lang of ['ro', 'en']) {
+    const t = C.template(kind, lang), back = C.parse(C.serialize(t)), ids = back.nodes.map((n) => n.id);
+    assert(back.nodes.length >= 5 && new Set(ids).size === ids.length, kind);
+    assert(back.edges.every((e) => ids.includes(e.fromNode) && ids.includes(e.toNode)), kind);
+    assert(back.nodes.every((n) => !/\[ \]\s*$/m.test(n.text || '')), kind + ': nicio sarcină goală');
+    if (lang === 'en') assert(!/[ăâîșț]/i.test(C.serialize(t)), kind + ': fără română în engleză');
+  }
+  assert.strictEqual(C.TEMPLATES.length, 3);
+});
 console.log('\nToate cele ' + passed + ' teste canvas au trecut.');

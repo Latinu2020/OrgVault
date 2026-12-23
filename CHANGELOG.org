@@ -379,3 +379,5 @@ inner headlines.
 * Nepublicat / Unreleased
 - Export canvas: toată tabla sau doar selecția, în PDF (cât tabla, A4, A3), PNG sau la imprimantă / Canvas export: whole board or selection, to PDF, PNG or printer.
 - „Export PDF” cu o tablă deschisă nu mai exportă nota din spate / Export PDF on a board no longer exports the note behind it.
+- Căutare pe tablă (Ctrl+F) și filtru după culoare; căutarea din vault include tablele / Board search and colour filter; vault search covers boards.
+- Hartă mică, prezentare grup cu grup, șabloane pentru o tablă goală / Small map, presentation, templates.

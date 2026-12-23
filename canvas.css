@@ -144,3 +144,35 @@
 .cv-picker-row small { margin-left: auto; color: var(--muted); font-size: 12px; }
 .cv-picker-row:hover, .cv-picker-row.cv-on { background: color-mix(in srgb, var(--text) 9%, transparent); }
 .cv-picker-empty { padding: 18px; text-align: center; color: var(--muted); }
+
+/* ---- căutare, hartă, prezentare, șabloane ---- */
+.cv-dim { opacity: .1; pointer-events: none; }
+.cv-dim * { pointer-events: none !important; }
+.cv-node, .cv-wire { transition: opacity .18s; }
+.cv-node.cv-found { box-shadow: 0 0 0 3px var(--accent), 0 8px 26px rgba(0,0,0,.22); }
+.cv-glide .cv-world { transition: transform .3s ease; }
+.cv-find { left: 12px; top: 12px; width: min(340px, calc(100% - 90px)); padding: 5px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 10px 28px rgba(0,0,0,.2); }
+.cv-find-line { display: flex; align-items: center; gap: 2px; }
+.cv-find-input { flex: 1; min-width: 0; padding: 7px 10px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.cv-find-input:focus-visible { box-shadow: none; }
+.cv-find-count { padding: 0 6px; color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cv-find-colors { display: flex; flex-wrap: wrap; gap: 9px; padding: 8px 10px 7px; border-top: 1px solid var(--border-soft); margin-top: 4px; }
+.cv-find-colors[hidden] { display: none; }
+.cv svg.cv-map { display: block; right: 12px; bottom: 16px; width: 184px; height: 124px; cursor: pointer; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 10px 28px rgba(0,0,0,.2); }
+.cv svg.cv-map[hidden] { display: none; }
+.cv-map rect { vector-effect: non-scaling-stroke; }
+.cv-map-card { fill: var(--cv-color, color-mix(in srgb, var(--muted) 60%, var(--panel))); }
+.cv-map-group { fill: color-mix(in srgb, var(--cv-color, var(--muted)) 18%, transparent); stroke: var(--cv-color, var(--muted)); stroke-width: 1; }
+.cv-map-view { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+.cv-templates { left: 50%; top: calc(46% + 44px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 120px); }
+.cv-templates .cv-template { display: flex; align-items: center; gap: 9px; width: auto; height: 40px; padding: 0 16px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; }
+.cv-templates .cv-template:hover { border-color: var(--accent); background: var(--panel); }
+.cv.cv-present { background-color: var(--bg); background-image: none; cursor: default; }
+.cv.cv-present .cv-node { cursor: default; }
+.cv-present .cv-dim { opacity: .06; }
+.cv-present :is(.cv-dock, .cv-controls, .cv-menu, .cv-port, .cv-handle) { display: none; }
+.cv-present.cv-glide .cv-world { transition: transform .55s ease; }
+.cv-show { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; opacity: .35; transition: opacity .15s; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.cv-show:hover, .cv-show:focus-within { opacity: 1; }
+.cv-show-count { min-width: 48px; text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .cv-glide .cv-world, .cv-present.cv-glide .cv-world, .cv-node, .cv-wire { transition: none; } }

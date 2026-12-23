@@ -202,6 +202,73 @@
     return fresh.nodes.map(function (n) { return n.id; });
   }
 
+  /* ---- citire, filtrare, prezentare ---- */
+  // Rând cu rând, de la stânga la dreapta; carduri puțin decalate pe verticală sunt pe același rând.
+  function reading(nodes) {
+    var left = nodes.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }), out = [];
+    while (left.length) {
+      var limit = left[0].y + left[0].height / 2;
+      var row = left.filter(function (n) { return n.y <= limit; });
+      left = left.filter(function (n) { return n.y > limit; });
+      out = out.concat(row.sort(function (a, b) { return a.x - b.x || a.y - b.y; }));
+    }
+    return out;
+  }
+  function slides(doc) {
+    var inside = {}, groups = doc.nodes.filter(function (n) { return n.type === 'group'; });
+    groups.forEach(function (g) { groupMembers(doc, g.id).forEach(function (m) { inside[m.id] = true; }); });
+    groups = groups.filter(function (g) { return !inside[g.id]; });
+    return reading(groups.length ? groups : doc.nodes);
+  }
+  // Ce rămâne vizibil: cardurile date, grupurile în care stau și cardurile din grupurile date.
+  function reveal(doc, ids) {
+    var out = {};
+    ids.forEach(function (id) { out[id] = true; });
+    doc.nodes.forEach(function (g) {
+      if (g.type !== 'group') return;
+      var members = groupMembers(doc, g.id);
+      if (ids.indexOf(g.id) > -1) members.forEach(function (m) { out[m.id] = true; });
+      else if (members.some(function (m) { return ids.indexOf(m.id) > -1; })) out[g.id] = true;
+    });
+    return out;
+  }
+
+  /* ---- șabloane ---- */
+  var TEMPLATES = ['project', 'ideas', 'columns'];
+  function template(kind, lang) {
+    var t = { nodes: [], edges: [] };
+    function L(ro, en) { return lang === 'ro' ? ro : en; }
+    function group(id, x, y, w, h, label, color) { t.nodes.push({ id: id, type: 'group', label: label, x: x, y: y, width: w, height: h, color: color }); }
+    function card(id, x, y, w, h, text, color) { var n = { id: id, type: 'text', text: text, x: x, y: y, width: w, height: h }; if (color) n.color = color; t.nodes.push(n); }
+    function wire(from, a, to, b, color) { var e = { id: from + to, fromNode: from, fromSide: a, toNode: to, toSide: b }; if (color) e.color = color; t.edges.push(e); }
+    if (kind === 'project') {
+      group('g1', 0, 0, 340, 440, L('Scop', 'Goal'), '6');
+      group('g2', 420, 0, 940, 200, L('Etape', 'Stages'), '5');
+      group('g3', 420, 280, 450, 160, L('Oameni', 'People'), '4');
+      group('g4', 910, 280, 450, 160, L('Riscuri', 'Risks'), '1');
+      card('a', 20, 20, 300, 170, L('# Numele proiectului\nCe vrem să obținem și pentru cine?', '# Project name\nWhat do we want to achieve, and for whom?'));
+      card('b', 20, 210, 300, 210, L('**E gata când**\n- [ ] primul rezultat\n- [ ] al doilea rezultat\n\n**Termen:** ', '**It is done when**\n- [ ] first result\n- [ ] second result\n\n**Deadline:** '));
+      card('s1', 440, 20, 270, 160, L('**1. Pregătire**\n- [ ] ce avem nevoie\n- [ ] cine face ce', '**1. Prepare**\n- [ ] what we need\n- [ ] who does what'));
+      card('s2', 755, 20, 270, 160, L('**2. Lucru**\n- [ ] prima variantă\n- [ ] păreri', '**2. Work**\n- [ ] first version\n- [ ] feedback'));
+      card('s3', 1070, 20, 270, 160, L('**3. Predare**\n- [ ] verificare\n- [ ] livrare', '**3. Hand over**\n- [ ] check\n- [ ] deliver'));
+      card('p', 440, 300, 410, 120, L('- Responsabil: \n- Echipă: ', '- Owner: \n- Team: '));
+      card('r', 930, 300, 410, 120, L('- Ce poate merge prost?\n- Ce facem atunci?', '- What could go wrong?\n- What do we do then?'));
+      wire('s1', 'right', 's2', 'left', '5'); wire('s2', 'right', 's3', 'left', '5');
+    } else if (kind === 'ideas') {
+      card('m', 400, 220, 280, 120, L('# Întrebarea\nCe problemă rezolvăm?', '# The question\nWhat problem are we solving?'), '6');
+      [['left', 0, 0, '1'], ['left', 0, 220, '2'], ['left', 0, 440, '3'], ['right', 820, 0, '4'], ['right', 820, 220, '5'], ['right', 820, 440, '6']].forEach(function (p, i) {
+        card('i' + i, p[1], p[2], 260, 120, L('**Ideea ', '**Idea ') + (i + 1) + '**\n', p[3]);
+        wire('m', p[0], 'i' + i, p[0] === 'left' ? 'right' : 'left', p[3]);
+      });
+    } else {
+      [[L('De făcut', 'To do'), '1'], [L('În lucru', 'In progress'), '3'], [L('Gata', 'Done'), '4']].forEach(function (c, i) {
+        group('g' + i, i * 360, 0, 320, 520, c[0], c[1]);
+        for (var k = 0; k < 3 - i; k++) card('c' + i + k, i * 360 + 20, 20 + k * 120, 280, 100, L('Sarcină ', 'Task ') + (i * 3 - (i > 1 ? 1 : 0) + k + 1));
+      });
+    }
+    return t;
+  }
+
   /* ---- export ---- */
   var SHEETS = { A4: [297, 210], A3: [420, 297] }, MM = 96 / 25.4, MAX_PDF = 19200; // 200 inch
   // Pagina pe care încape tabla: dimensiuni în px, scara și poziția tablei.
@@ -217,7 +284,7 @@
   }
   function pngScale(w, h) { return Math.min(2, 16000 / w, 16000 / h, Math.sqrt(100e6 / (w * h))); }
 
-  var api = { paper: paper, pngScale: pngScale, align: align, snap: snap, resize: resize, copy: copy, paste: paste,
+  var api = { reading: reading, slides: slides, reveal: reveal, TEMPLATES: TEMPLATES, template: template, paper: paper, pngScale: pngScale, align: align, snap: snap, resize: resize, copy: copy, paste: paste,
     parse: parse, serialize: serialize, addNode: addNode, addEdge: addEdge, remove: remove, anchor: anchor,
     nearestSide: nearestSide, edgePath: edgePath, edgeMiddle: edgeMiddle, bounds: bounds, groupMembers: groupMembers, renameRefs: renameRefs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

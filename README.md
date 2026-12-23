@@ -60,6 +60,9 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 - Selection bar: colours (including custom), labels, arrow direction, align, arrange in rows, columns or a grid, group.
 - Cards snap into line with their neighbours (hold **Alt** to skip); copy, paste and duplicate, also between boards. **?** on the board lists the shortcuts.
 - Right-click a text card to turn it into a note.
+- **Ctrl+F** searches the cards and filters them by colour; the vault search finds text on boards too.
+- A small map appears when part of the board is off screen; click it to jump.
+- Present a board full screen, group by group. An empty board offers three templates.
 - Export the whole board or just the selection: PDF (one page the size of the board, or fitted on A4/A3), PNG picture, or straight to the printer, on white or in the theme colours.
 - Double-click empty space for a text card, drag a note from the explorer or a picture from your computer, drag from a card's edge dot to connect.
 - <kbd>Ctrl</kbd>+wheel zooms, wheel or <kbd>Space</kbd>+drag pans, drag on empty space selects, <kbd>Delete</kbd> removes, <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo and redo.
