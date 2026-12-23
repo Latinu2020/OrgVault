@@ -16,7 +16,8 @@ body[data-color="purple"] { --sb:#e9dcff; --sh:#d3bdf7; --st:#2c184d; --sl:#b9a0
 body[data-color="mint"]   { --sb:#d2f4ee; --sh:#aee4db; --st:#0e3b36; --sl:#8fcbc1; }
 body[data-color="dark"]   { --sb:var(--bg); --sh:var(--panel); --st:var(--text); --sl:var(--border); }
 body[data-color] #stickyApp, body[data-color] .sticky-body textarea, body[data-color] .sticky-preview { background: var(--sb); color: var(--st); }
-body[data-color] .sticky-head { background: var(--sh); }
+body[data-color] .sticky-head, body[data-color] .sticky-drag { background: var(--sh); }
+body[data-color] .sticky-drag::before { color: var(--st); }
 body[data-color] .sticky-foot { background: var(--sh); border-color: var(--sl); }
 body[data-color] .sticky-title, body[data-color] .sticky-head button, body[data-color] .sticky-file, body[data-color] .sticky-hint { color: var(--st); }
 body[data-color] .sticky-foot .btn { background: rgba(0,0,0,.08); border-color: var(--sl); color: var(--st); }

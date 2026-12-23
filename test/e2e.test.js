@@ -206,6 +206,55 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert.strictEqual(fs.readFileSync(pdfPath).slice(0, 5).toString(), '%PDF-');
     check('PDF export works for a note larger than 2 MB');
 
+    // ---- canvas pe disc ----
+    const boardPath = path.join(vaultDir, 'Board.canvas');
+    const card = { id: 'a', type: 'text', text: 'de pe disc', x: 0, y: 0, width: 220, height: 120 };
+    fs.writeFileSync(boardPath, JSON.stringify({ nodes: [card], edges: [] }), 'utf8');
+    const readBoard = () => JSON.parse(fs.readFileSync(boardPath, 'utf8'));
+    await waitUntil(() => findFile('Board').count(), 'the canvas appears in the tree');
+    await findFile('Board').click();
+    const cardEl = mainPage.locator('.cv-node[data-id="a"]');
+    await cardEl.waitFor();
+    const box = await cardEl.boundingBox();
+    await mainPage.mouse.move(box.x + 40, box.y + 20);
+    await mainPage.mouse.down();
+    await mainPage.mouse.move(box.x + 140, box.y + 80, { steps: 6 });
+    await mainPage.mouse.up();
+    await waitUntil(() => readBoard().nodes[0].x !== 0, 'the move reaches the disk');
+    await sleep(900);
+    fs.writeFileSync(boardPath, JSON.stringify({ nodes: [Object.assign({}, card, { text: 'schimbat afară' })], edges: [] }), 'utf8');
+    await waitUntil(async () => (await cardEl.textContent()).includes('schimbat afară'), 'an outside change shows on the open board');
+    // cât timp scrii într-un card, o schimbare din afară nu îți ia textul
+    await cardEl.dblclick();
+    await mainPage.keyboard.press('Control+a');
+    await mainPage.keyboard.type('tastat aici');
+    await sleep(900);
+    fs.writeFileSync(boardPath, JSON.stringify({ nodes: [Object.assign({}, card, { text: 'altceva' })], edges: [] }), 'utf8');
+    await sleep(1500);
+    assert.strictEqual(await mainPage.inputValue('.cv textarea'), 'tastat aici');
+    await mainPage.keyboard.type('!');
+    await waitUntil(() => readBoard().nodes[0].text === 'tastat aici!', 'typed text is saved');
+    await mainPage.keyboard.press('Escape');
+    await findFile('Board').click({ button: 'right' });
+    await mainPage.locator('.ctx-item.danger').click();
+    await mainPage.click('#promptOk');
+    await waitUntil(() => !fs.existsSync(boardPath), 'the canvas leaves the vault');
+    const trash = path.join(vaultDir, '.trash');
+    assert(fs.readdirSync(trash).some((d) => fs.existsSync(path.join(trash, d, 'Board.canvas'))), 'deleted canvas is in .trash');
+    check('Canvas files are read, saved, reloaded and trashed on disk');
+
+    // o tablă ștearsă din afară nu reapare goală din scrierea în așteptare
+    const ghost = path.join(vaultDir, 'Fantoma.canvas');
+    fs.writeFileSync(ghost, JSON.stringify({ nodes: [card], edges: [] }), 'utf8');
+    await waitUntil(() => findFile('Fantoma').count(), 'second canvas appears');
+    await findFile('Fantoma').click();
+    await cardEl.dblclick();
+    await mainPage.keyboard.type('x');
+    fs.rmSync(ghost);
+    await sleep(2000);
+    assert(!fs.existsSync(ghost) || fs.readFileSync(ghost, 'utf8').includes('nodes'), 'no empty ghost file');
+    check('A canvas removed outside does not come back empty');
+
     // ---- sincronizare automată cu un depozit Git real ----
     const remote = path.join(tmpDir, 'remote.git');
     const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();

@@ -54,6 +54,12 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 - Tables that realign on <kbd>Tab</kbd>, with rows, columns, alignment, sorting and styles.
 - Paste or drop images; captions and widths through `#+CAPTION:` and `#+ATTR_ORG:`.
 
+### Canvas
+- Boards saved as `.canvas` files ([JSON Canvas](https://jsoncanvas.org), the Obsidian format): text, note, picture, link and group cards, joined by arrows.
+- Double-click empty space for a text card, drag a note from the explorer or a picture from your computer, drag from a card's edge dot to connect.
+- <kbd>Ctrl</kbd>+wheel zooms, wheel or <kbd>Space</kbd>+drag pans, drag on empty space selects, <kbd>Delete</kbd> removes, <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo and redo.
+- Obsidian opens the same boards, but it does not read `.org`: cards pointing to your notes show there as unsupported files. Text, picture and link cards work in both.
+
 ### Org Mode rendering
 - Headlines with TODO keywords, priorities, tags and progress cookies.
 - `SCHEDULED`, `DEADLINE`, `CLOSED`, property and logbook drawers.
@@ -103,7 +109,7 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 
 ## Sync between computers
 
-Use a **private** Git repository for your notes. In the vault folder:
+Use a **private** Git repository for your notes, on GitHub, GitLab or any Git server. In the vault folder:
 
 ```bash
 git init -b main
@@ -113,7 +119,7 @@ git commit -m "First sync"
 git push -u origin main
 ```
 
-Then enable **Settings → Automatic GitHub sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
+Then enable **Settings → Automatic GitHub / GitLab sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
 
 ## Keyboard shortcuts
 

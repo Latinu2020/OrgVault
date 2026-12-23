@@ -25,6 +25,7 @@ const notifiedDeadlines = new Set();
 let stickyShortcut = 'Ctrl+Alt+S';
 
 const STICKY_BG = { yellow: '#fff3a8', blue: '#cfe8ff', green: '#d6f5cf', pink: '#ffd9e6', orange: '#ffe3c2', purple: '#e9dcff', mint: '#d2f4ee', dark: '#2b2b26' };
+const STICKY_COLLAPSED_H = 60; // bara de mutare (16) + antetul (42)
 
 const ICON = path.join(__dirname, 'icon.png');
 
@@ -161,7 +162,7 @@ async function scanVault(root) {
       if (entry.name === '.git' || entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
-      else if (entry.isFile() && /\.org$/i.test(entry.name)) {
+      else if (entry.isFile() && /\.(org|canvas)$/i.test(entry.name)) {
         const content = await fs.promises.readFile(full, 'utf8');
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
       }
@@ -570,7 +571,7 @@ ipcMain.handle('git:open-remote', async () => {
 function clampStickyBounds(data) {
   const w = Math.max(240, Number(data.w) || 340);
   const expandedH = Math.max(160, Number(data.h) || 400);
-  const h = data.collapsed ? 52 : expandedH;
+  const h = data.collapsed ? STICKY_COLLAPSED_H : expandedH;
   const hasPos = typeof data.x === 'number' && typeof data.y === 'number';
   let area = screen.getPrimaryDisplay().workArea;
   if (hasPos) {
@@ -622,6 +623,7 @@ function createStickyWindow(data) {
     y: b.y,
     show: false,
     frame: false,
+    maximizable: false,
     backgroundColor: STICKY_BG[cur0.color] || '#fff3a8',
     alwaysOnTop: data.alwaysOnTop !== false,
     skipTaskbar: false,
@@ -737,7 +739,7 @@ ipcMain.on('sticky:set-collapsed', (event, payload) => {
   cur.collapsed = !!payload.collapsed;
   stickyPayloads.set(payload.id, cur);
   const b = win.getBounds();
-  const targetH = payload.collapsed ? 52 : Math.max(160, Number(payload.height) || Number(cur.h) || 400);
+  const targetH = payload.collapsed ? STICKY_COLLAPSED_H : Math.max(160, Number(payload.height) || Number(cur.h) || 400);
   win.setSize(b.width, targetH);
 });
 ipcMain.on('sticky:set-opacity', (event, payload) => {
