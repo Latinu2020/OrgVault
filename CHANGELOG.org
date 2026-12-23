@@ -365,6 +365,7 @@ inner headlines.
 - Texte într-o singură limbă / One language at a time.
 - Mult mai rapid la vaulturi mari / Much faster with large vaults.
 
-* Nepublicat / Unreleased
+* OrgVault 3.12.0 — Canvas, sticky mai ușor de mutat, GitLab / Canvas, easier sticky dragging, GitLab
 - Canvas compatibil cu Obsidian (=.canvas=) / Obsidian-compatible canvas.
 - Sticky notes: bară de mutare separată de redenumire / Separate drag bar.
+- Textele de sincronizare numesc și GitLab / Sync texts mention GitLab.
