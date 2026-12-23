@@ -364,3 +364,7 @@ inner headlines.
 - Export calendar .ics pentru Outlook / Calendar export.
 - Texte într-o singură limbă / One language at a time.
 - Mult mai rapid la vaulturi mari / Much faster with large vaults.
+
+* Nepublicat / Unreleased
+- Canvas compatibil cu Obsidian (=.canvas=) / Obsidian-compatible canvas.
+- Sticky notes: bară de mutare separată de redenumire / Separate drag bar.

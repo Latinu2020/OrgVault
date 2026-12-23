@@ -54,6 +54,12 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 - Tables that realign on <kbd>Tab</kbd>, with rows, columns, alignment, sorting and styles.
 - Paste or drop images; captions and widths through `#+CAPTION:` and `#+ATTR_ORG:`.
 
+### Canvas
+- Boards saved as `.canvas` files ([JSON Canvas](https://jsoncanvas.org), the Obsidian format): text, note, picture, link and group cards, joined by arrows.
+- Double-click empty space for a text card, drag a note from the explorer or a picture from your computer, drag from a card's edge dot to connect.
+- <kbd>Ctrl</kbd>+wheel zooms, wheel or <kbd>Space</kbd>+drag pans, drag on empty space selects, <kbd>Delete</kbd> removes, <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo and redo.
+- Obsidian opens the same boards, but it does not read `.org`: cards pointing to your notes show there as unsupported files. Text, picture and link cards work in both.
+
 ### Org Mode rendering
 - Headlines with TODO keywords, priorities, tags and progress cookies.
 - `SCHEDULED`, `DEADLINE`, `CLOSED`, property and logbook drawers.
