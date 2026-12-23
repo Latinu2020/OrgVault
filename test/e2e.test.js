@@ -235,6 +235,14 @@ async function waitUntil(fn, message, timeout = 10000) {
     await mainPage.keyboard.type('!');
     await waitUntil(() => readBoard().nodes[0].text === 'tastat aici!', 'typed text is saved');
     await mainPage.keyboard.press('Escape');
+    // imaginile din vault se aleg dintr-o listă, iar cardul ia proporția imaginii
+    fs.mkdirSync(path.join(vaultDir, 'poze'), { recursive: true });
+    fs.writeFileSync(path.join(vaultDir, 'poze', 'mic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+    await mainPage.locator('.cv-dock .cv-add').nth(2).click();
+    await mainPage.fill('.cv-picker-input', 'mic');
+    await mainPage.locator('.cv-picker-row').first().click();
+    await waitUntil(() => readBoard().nodes.some((n) => n.file === 'poze/mic.png' && n.width === n.height), 'the picture is on the board');
+    await waitUntil(() => mainPage.locator('.cv-media img').count(), 'the picture is shown');
     await findFile('Board').click({ button: 'right' });
     await mainPage.locator('.ctx-item.danger').click();
     await mainPage.click('#promptOk');

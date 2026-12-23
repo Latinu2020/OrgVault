@@ -144,7 +144,7 @@
     '⊟': '<path d="M16 5H3" /><path d="M11 12H3" /><path d="M16 19H3" /><path d="m15.5 9.5 5 5" /><path d="m20.5 9.5-5 5" />'
   });
   function icoSpan(cls, g) {
-    var s = el('span', cls, ''), p = GLYPH_SVG[g];
+    var s = el('span', cls, ''), p = GLYPH_SVG[g] || (/^<(path|rect|circle)/.test(g) ? g : '');
     if (p) s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
     else s.textContent = g || '';
     return s;
@@ -666,7 +666,7 @@
       b.type = 'button';
       if (depth) b.style.paddingLeft = (9 + depth * 13) + 'px';
       b.appendChild(el('span', 'file-name', displayName(name)));
-      if (canvases[name] != null) b.appendChild(el('span', 'file-badge', 'canvas'));
+      if (canvases[name] != null) { b.classList.add('is-canvas'); b.appendChild(el('span', 'file-badge', 'canvas')); }
       b.title = name; b.draggable = true;
       b.addEventListener('click', function () { openFile(name); });
       row.appendChild(b);
@@ -839,17 +839,31 @@
       renderText: canvasText,
       resolveFile: canvasFile,
       openLink: function (target) { var n = resolveLink(String(target).split('::')[0]); if (n) openFile(n); },
-      openFile: function (name) { if (isDoc(name)) openFile(name); },
+      openFile: async function (name) {
+        var note = noteFor(name);
+        if (note || isDoc(name)) openFile(note || name);
+        else if (/\.(png|jpe?g|gif|svg|webp|bmp)$/i.test(name)) { var url = await assetDataUrl(name); if (url) showImage({ src: url, alt: name }); }
+        else if (vaultMode === 'electron' && bridge() && bridge().openAttachment) bridge().openAttachment(name);
+      },
       prompt: promptText,
-      pickNote: async function () {
+      menu: showCtx,
+      videoHtml: Org.videoHtml,
+      playVideo: playVideo,
+      listFiles: listVaultFiles,
+      createNote: async function (raw, md) {
+        var name = normalizeName(raw), base = name.replace(/\.org$/i, ''), k = 2;
+        if (!name) return null;
+        while (files[name] != null) name = base + ' ' + (k++) + '.org';
+        files[name] = md == null ? templateFor(displayName(name)) : MdImport.toOrg(md, displayName(name));
+        await writeVaultFile(name, files[name]);
+        renderFileList(searchEl.value || ''); saveStore();
+        return name;
+      },
+      onInfo: function (i) {
         var ro = lang === 'ro';
-        var raw = await promptText(ro ? 'Adaugă o notă' : 'Add a note', ro ? 'Numele notei sau calea imaginii' : 'Note name or picture path', '');
-        if (!raw) return null;
-        var found = resolveLink(raw.trim());
-        if (found) return found;
-        if (/\.(png|jpe?g|gif|svg|webp|bmp|pdf)$/i.test(raw.trim())) return raw.trim();
-        showToast((ro ? 'Nu există nota: ' : 'No such note: ') + raw, 'err');
-        return null;
+        function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
+        statsEl.textContent = [many(i.cards, 'card', ro ? 'carduri' : 'cards'), many(i.groups, ro ? 'grup' : 'group', ro ? 'grupuri' : 'groups'),
+          many(i.edges, ro ? 'săgeată' : 'arrow', ro ? 'săgeți' : 'arrows')].concat(i.selected ? [many(i.selected, ro ? 'selectat' : 'selected', ro ? 'selectate' : 'selected')] : []).join(' · ');
       },
       attach: async function (file) {
         if (!isMedia(file)) return null;
@@ -866,16 +880,46 @@
   function canvasText(md) {
     var org = MdImport.toOrg(md, '');
     if (!/^\s*(#\s|---)/.test(md)) org = org.replace(/^#\+TITLE: .*\n+/, '');
-    return Org.render(org);
+    return Org.render(org, { breaks: true });
+  }
+  // Cardurile din Obsidian arată spre .md; la noi nota poate fi importată ca .org.
+  function noteFor(path) {
+    if (!/\.(org|md)$/i.test(path)) return null;
+    var org = path.replace(/\.md$/i, '.org');
+    return files[path] != null ? path : files[org] != null ? org : null;
+  }
+  function isStoredAsset(name) { return /^data:/.test(String(files[name]).slice(0, 5)); }
+  async function listVaultFiles(kind) {
+    var paths;
+    if (kind === 'note') paths = Object.keys(files).filter(function (n) { return !isStoredAsset(n); });
+    else {
+      paths = Object.keys(files).filter(isStoredAsset);
+      try {
+        if (vaultMode === 'electron' && bridge() && bridge().listMedia) paths = await bridge().listMedia();
+        else if (vaultMode === 'browser' && vaultHandle) paths = await browserMedia(vaultHandle, '');
+      } catch (e) { /* folder indisponibil: lista rămâne goală */ }
+    }
+    return paths.map(function (p) { return { path: p, name: kind === 'note' ? displayName(p) : p.split('/').pop() }; });
+  }
+  async function browserMedia(dir, prefix) {
+    var out = [];
+    for await (const entry of dir.values()) {
+      if (entry.name.charAt(0) === '.' || entry.name === 'node_modules') continue;
+      if (entry.kind === 'directory') out = out.concat(await browserMedia(entry, prefix + entry.name + '/'));
+      else if (isMedia(entry)) out.push(prefix + entry.name);
+    }
+    return out;
   }
   function canvasFile(path) {
     if (/\.(png|jpe?g|gif|svg|webp|bmp)$/i.test(path)) return { kind: 'image', url: assetDataUrl(path) };
+    if (/\.(mp4|webm|mov|m4v|ogv)$/i.test(path)) return { kind: 'video', url: vaultMode === 'electron' ? fileUrl(path) : assetDataUrl(path) };
     if (canvases[path] != null) return { kind: 'other' };
     if (/\.(org|md)$/i.test(path)) {
-      var note = files[path] != null ? path : files[path.replace(/\.md$/i, '.org')] != null ? path.replace(/\.md$/i, '.org') : null;
+      var note = noteFor(path);
       return note ? { kind: 'note', html: Org.render(files[note]) } : { kind: 'missing' };
     }
-    return { kind: 'other' };
+    var seek = vaultMode === 'electron' && bridge() && bridge().findAsset;
+    return { kind: 'other', exists: seek ? bridge().findAsset([path]).then(Boolean, function () { return null; }) : null };
   }
   function saveCanvas(path, text) {
     canvases[path] = text; saveStore();
@@ -975,7 +1019,7 @@
     tabs.forEach(function (name) {
       if (!isDoc(name)) return;
       var current = currentDoc();
-      var tab = el('div', 'tab' + (name === current ? ' active' : ''));
+      var tab = el('div', 'tab' + (name === current ? ' active' : '') + (canvases[name] != null ? ' is-canvas' : ''));
       tab.setAttribute('role', 'tab'); tab.setAttribute('data-name', name);
       tab.setAttribute('aria-selected', name === current ? 'true' : 'false');
       tab.title = name;

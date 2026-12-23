@@ -91,6 +91,9 @@
     var out = '', last = 0, m;
     while ((m = re.exec(src)) !== null) {
       var before = src.slice(last, m.index);
+      // „a = b = c”: marcajul nu începe și nu se termină cu spațiu
+      var marked = [m[5], m[6], m[7], m[8], m[9]].filter(function (x) { return x != null; })[0];
+      if (marked != null && /^\s|\s$/.test(marked)) { re.lastIndex = m.index + 1; continue; }
       // Emphasis-ul Org cere delimitatori la margini de cuvânt; verificăm contextul.
       if ((m[6] != null || m[7] != null || m[8] != null || m[9] != null) && depth === 0) {
         var startOk = m.index === 0 || /[\s(\[{<"'“]/.test(src[m.index - 1]);
@@ -477,7 +480,9 @@
       }
       return sub ? { done: subDone, total: sub } : { done: done, total: total };
     }
-    function ri(t) { return renderInline(t, 0, options); }
+    // breaks: rândurile unui paragraf rămân rânduri (cardurile de pe canvas)
+    var glue = options && options.breaks ? '\n' : ' ';
+    function ri(t) { var out = renderInline(t, 0, options); return glue === ' ' ? out : out.replace(/\n/g, '<br>'); }
     function rng(a, b) { return ' data-start-line="' + a + '" data-end-line="' + b + '"'; }
 
     function collectUntil(endRe) {
@@ -651,7 +656,7 @@
           var mX = /^(\s*)(?:[-+*]|\d+[.)])\s+(.*)$/.exec(it.text);
           var indent = mX ? mX[1].replace(/\t/g, '  ').length : 0;
           var depth = Math.max(0, Math.floor(indent / 2));
-          var body = (mX ? mX[2] : it.text) + (it.cont.length ? ' ' + it.cont.join(' ') : '');
+          var body = (mX ? mX[2] : it.text) + (it.cont.length ? glue + it.cont.join(glue) : '');
           var cb = /^\[([\sXx-])\]\s+(.*)$/.exec(body);
           var text = cb ? cb[2] : body;
           var dm = /^(.+?)\s+::(?:\s+(.*))?$/.exec(text);
@@ -723,7 +728,7 @@
           (taken.caption ? '<figcaption>' + ri(taken.caption) + '</figcaption>' : '') + '</figure>');
         continue;
       }
-      html.push('<p' + rng(lineNo, i) + '>' + ri(para.join(' ')) + '</p>');
+      html.push('<p' + rng(lineNo, i) + '>' + ri(para.join(glue)) + '</p>');
     }
     if (footnotes.length) {
       html.push('<section class="org-footnotes"><hr class="org-hr"><ol>' + footnotes.map(function (f) {
@@ -737,7 +742,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    planTask: planTask, parseLink: parseLink, videoInfo: videoInfo, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, parseLink: parseLink, videoInfo: videoInfo, videoHtml: function (url) { return videoHtml(url, '', ''); }, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems),
     parseTasks: memo(parseTasks),

@@ -55,7 +55,11 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 - Paste or drop images; captions and widths through `#+CAPTION:` and `#+ATTR_ORG:`.
 
 ### Canvas
-- Boards saved as `.canvas` files ([JSON Canvas](https://jsoncanvas.org), the Obsidian format): text, note, picture, link and group cards, joined by arrows.
+- Boards saved as `.canvas` files ([JSON Canvas](https://jsoncanvas.org), the Obsidian format): text, note, picture, video, link and group cards, joined by arrows.
+- Bottom bar: click a card type, or drag it where you want it. An arrow dropped on empty space makes a new linked card.
+- Selection bar: colours (including custom), labels, arrow direction, align, arrange in rows, columns or a grid, group.
+- Cards snap into line with their neighbours (hold **Alt** to skip); copy, paste and duplicate, also between boards. **?** on the board lists the shortcuts.
+- Right-click a text card to turn it into a note.
 - Double-click empty space for a text card, drag a note from the explorer or a picture from your computer, drag from a card's edge dot to connect.
 - <kbd>Ctrl</kbd>+wheel zooms, wheel or <kbd>Space</kbd>+drag pans, drag on empty space selects, <kbd>Delete</kbd> removes, <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo and redo.
 - Obsidian opens the same boards, but it does not read `.org`: cards pointing to your notes show there as unsupported files. Text, picture and link cards work in both.
