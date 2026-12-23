@@ -132,7 +132,7 @@ label.btn{user-select:none}
 .seg button{border:0;background:var(--bg3);padding:6px 11px;cursor:pointer;color:var(--muted)}
 .seg button.active{background:var(--accent2);color:#fff;font-weight:700}
 #workspace{display:grid;flex:1;min-height:0}
-#main.canvas-mode #topbar,#main.canvas-mode #workspace{display:none}
+#main.canvas-mode #topbar,#main.canvas-mode #workspace,#main.canvas-mode #cursorPos{display:none}
 #canvasHost{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
 #canvasHost[hidden]{display:none}
 .canvas-error{margin:auto;padding:20px;color:var(--muted);text-align:center}
@@ -1312,3 +1312,8 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 
 /* bara de sus: fără butoane duble sau fără efect */
 #alignTablesBtn[hidden]{display:none}
+
+/* Tablele canvas au pictograma lor în explorator și pe tab */
+:root{--ico-canvas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='9' x='3' y='3' rx='1'/%3E%3Crect width='7' height='5' x='14' y='3' rx='1'/%3E%3Crect width='7' height='9' x='14' y='12' rx='1'/%3E%3Crect width='7' height='5' x='3' y='16' rx='1'/%3E%3C/svg%3E")}
+.file-item.is-canvas::before{-webkit-mask-image:var(--ico-canvas);mask-image:var(--ico-canvas)}
+.tab.is-canvas::before{content:"";flex:none;width:13px;height:13px;background:currentColor;opacity:.7;-webkit-mask:var(--ico-canvas) center/contain no-repeat;mask:var(--ico-canvas) center/contain no-repeat}

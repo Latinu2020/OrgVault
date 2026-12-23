@@ -113,7 +113,97 @@
     return changed;
   }
 
-  var api = { parse: parse, serialize: serialize, addNode: addNode, addEdge: addEdge, remove: remove, anchor: anchor,
+  /* ---- aranjare ---- */
+  var GAP = 20;
+  function align(nodes, how) {
+    var b = bounds(nodes);
+    if (!b) return;
+    if (how === 'row' || how === 'column' || how === 'grid') {
+      var vertical = how === 'column';
+      var order = nodes.slice().sort(function (p, q) { return vertical ? p.y - q.y || p.x - q.x : how === 'row' ? p.x - q.x || p.y - q.y : p.y - q.y || p.x - q.x; });
+      var cols = how === 'row' ? order.length : vertical ? 1 : Math.ceil(Math.sqrt(order.length));
+      var x = b.x, y = b.y, tall = 0, wide = [];
+      order.forEach(function (n, i) { wide[i % cols] = Math.max(wide[i % cols] || 0, n.width); });
+      order.forEach(function (n, i) {
+        if (i && i % cols === 0) { x = b.x; y += tall + GAP; tall = 0; }
+        n.x = x; n.y = y;
+        x += wide[i % cols] + GAP; tall = Math.max(tall, n.height);
+      });
+      return;
+    }
+    nodes.forEach(function (n) {
+      if (how === 'left') n.x = b.x;
+      else if (how === 'right') n.x = b.x + b.width - n.width;
+      else if (how === 'center') n.x = Math.round(b.x + (b.width - n.width) / 2);
+      else if (how === 'top') n.y = b.y;
+      else if (how === 'bottom') n.y = b.y + b.height - n.height;
+      else if (how === 'middle') n.y = Math.round(b.y + (b.height - n.height) / 2);
+    });
+  }
+
+  // Cea mai apropiată aliniere (margini și centru) cu celelalte carduri, pe fiecare axă.
+  function snap(box, others, tolerance) {
+    var out = { dx: 0, dy: 0, guides: [] };
+    [['x', 'width', 'y', 'height', 'dx'], ['y', 'height', 'x', 'width', 'dy']].forEach(function (k) {
+      var best = null;
+      others.forEach(function (o) {
+        [0, 0.5, 1].forEach(function (a) {
+          [0, 0.5, 1].forEach(function (c) {
+            if ((a === 0.5) !== (c === 0.5)) return; // centrul se aliniază doar cu centru
+            var at = o[k[0]] + o[k[1]] * c, d = at - (box[k[0]] + box[k[1]] * a);
+            if (Math.abs(d) <= tolerance && (!best || Math.abs(d) < Math.abs(best.d))) best = { d: d, at: at, o: o };
+          });
+        });
+      });
+      if (!best) return;
+      out[k[4]] = best.d;
+      var guide = { from: Math.min(box[k[2]], best.o[k[2]]), to: Math.max(box[k[2]] + box[k[3]], best.o[k[2]] + best.o[k[3]]) };
+      guide[k[0]] = best.at;
+      out.guides.push(guide);
+    });
+    return out;
+  }
+
+  var MIN_W = 80, MIN_H = 40;
+  // handle: litere din n, s, e, w; keep = păstrează proporția (imagini).
+  function resize(r, handle, dx, dy, keep) {
+    var west = handle.indexOf('w') > -1, north = handle.indexOf('n') > -1;
+    var w = Math.max(MIN_W, r.width + (west ? -dx : handle.indexOf('e') > -1 ? dx : 0));
+    var h = Math.max(MIN_H, r.height + (north ? -dy : handle.indexOf('s') > -1 ? dy : 0));
+    if (keep && handle.length === 2) {
+      var f = Math.max(w / r.width, h / r.height);
+      w = r.width * f; h = r.height * f;
+    }
+    w = Math.round(w); h = Math.round(h);
+    return { x: west ? r.x + r.width - w : r.x, y: north ? r.y + r.height - h : r.y, width: w, height: h };
+  }
+
+  // Un grup copiat își ia și cardurile din el; săgețile se copiază doar dacă au ambele capete.
+  function copy(doc, ids) {
+    var take = {};
+    doc.nodes.forEach(function (n) {
+      if (ids.indexOf(n.id) === -1) return;
+      [n].concat(n.type === 'group' ? groupMembers(doc, n.id) : []).forEach(function (m) { take[m.id] = true; });
+    });
+    return JSON.parse(JSON.stringify({
+      nodes: doc.nodes.filter(function (n) { return take[n.id]; }),
+      edges: doc.edges.filter(function (e) { return take[e.fromNode] && take[e.toNode]; })
+    }));
+  }
+  function paste(doc, clip, dx, dy) {
+    var ids = {}, fresh = JSON.parse(JSON.stringify(clip));
+    fresh.nodes.forEach(function (n) { var id = newId(); ids[n.id] = id; n.id = id; n.x += dx; n.y += dy; });
+    fresh.edges.forEach(function (e) { e.id = newId(); e.fromNode = ids[e.fromNode]; e.toNode = ids[e.toNode]; });
+    function group(n) { return n.type === 'group'; }
+    var under = doc.nodes.filter(group).length ? doc.nodes.map(group).lastIndexOf(true) + 1 : 0;
+    doc.nodes.splice.apply(doc.nodes, [under, 0].concat(fresh.nodes.filter(group)));
+    Array.prototype.push.apply(doc.nodes, fresh.nodes.filter(function (n) { return !group(n); }));
+    Array.prototype.push.apply(doc.edges, fresh.edges);
+    return fresh.nodes.map(function (n) { return n.id; });
+  }
+
+  var api = { align: align, snap: snap, resize: resize, copy: copy, paste: paste,
+    parse: parse, serialize: serialize, addNode: addNode, addEdge: addEdge, remove: remove, anchor: anchor,
     nearestSide: nearestSide, edgePath: edgePath, edgeMiddle: edgeMiddle, bounds: bounds, groupMembers: groupMembers, renameRefs: renameRefs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.CanvasModel = api;

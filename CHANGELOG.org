@@ -369,3 +369,9 @@ inner headlines.
 - Canvas compatibil cu Obsidian (=.canvas=) / Obsidian-compatible canvas.
 - Sticky notes: bară de mutare separată de redenumire / Separate drag bar.
 - Textele de sincronizare numesc și GitLab / Sync texts mention GitLab.
+
+* OrgVault 3.13.0 — Canvas refăcut și text corect în carduri / Redesigned canvas and proper card text
+- Canvas refăcut: carduri colorate, titluri deasupra, grupuri cu etichetă plină, bară pe selecție, controale de zoom / Redesigned canvas.
+- Aliniere, aranjare, prindere la margini, copiere între table, card nou din săgeată, card text → notă / Align, arrange, snap, copy between boards.
+- Textul din carduri își păstrează rândurile și fontul / Card text keeps its rows and font.
+- „a = b = c” nu mai devine cod în note / Spaced signs are no longer read as markup.

@@ -304,4 +304,14 @@ check('imagini: file:, lățime ca în Obsidian; video din link și din fișier'
   assert(!Org.render('[[javascript:alert(1)//.mp4]]').includes('<video controls preload="metadata" data-asset="https'));
 });
 
+check('semnele de calcul cu spații rămân text, nu devin cod sau bold', () => {
+  for (const t of ['preț = 20 = 30', '2 * 3 * 4', 'a + b + c', 'x ~ 5 ~ y']) assert.strictEqual(Org.render(t).replace(/<\/?p[^>]*>/g, '').trim(), t);
+  assert(Org.render('a = b și =cod=').includes('<code class="org-verbatim">cod</code>'));
+});
+check('opțiunea breaks păstrează rândurile scrise unul sub altul', () => {
+  assert(Org.render('unu\ndoi\n\ntrei', { breaks: true }).includes('>unu<br>doi</p>'));
+  assert(Org.render('- unu\n  doi', { breaks: true }).includes('unu<br>doi'));
+  assert(Org.render('unu\ndoi').includes('>unu doi</p>'));
+});
+
 console.log('\nToate cele ' + passed + ' teste au trecut.');

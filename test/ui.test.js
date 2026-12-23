@@ -654,7 +654,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     // ---- canvas: editare ----
     await page.evaluate(() => localStorage.setItem('orgvault.lang', 'en'));
     await openBoard({ nodes: [], edges: [] });
-    for (const label of ['Text', 'Note', 'Link', 'Group', 'Fit']) assert.strictEqual(await page.locator('.cv-toolbar button:text-is("' + label + '")').count(), 1, label);
+    for (const label of ['Text', 'Note', 'Picture', 'Link', 'Group']) assert.strictEqual(await page.locator('.cv-dock button[aria-label="' + label + '"]').count(), 1, label);
+    assert(await visible(page, '.cv-hint'), 'an empty board says how to start');
     let area2 = await page.locator('.cv').boundingBox();
     await page.mouse.dblclick(area2.x + 150, area2.y + 150);
     await page.keyboard.type('unu doi');
@@ -691,19 +692,22 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.waitForSelector('.cv-edge-label');
     assert.strictEqual((await saved()).edges[0].label, 'duce la');
     await cvCard(idOne).click({ position: { x: 20, y: 20 } });
-    await page.click('.cv-color[data-color="3"]');
+    await page.click('.cv-paint'); await page.click('.cv-color[data-color="3"]');
     assert.strictEqual((await nodeOf(idOne)).color, '3');
     check('Canvas arrows are drawn, labelled and cards coloured');
 
     // alte carduri: notă, link, grup, notă trasă din explorator
-    await page.click('.cv-toolbar button:text-is("Note")');
-    await page.fill('#promptInput', 'A'); await page.click('#promptOk');
-    await page.click('.cv-toolbar button:text-is("Link")');
-    await page.fill('#promptInput', 'https://example.com'); await page.click('#promptOk');
-    await page.click('.cv-toolbar button:text-is("Group")');
+    await page.click('.cv-dock button[aria-label="Note"]');
+    await page.fill('.cv-picker-input', 'a');
+    assert.strictEqual(await page.locator('.cv-picker-row.cv-on .cv-picker-name').textContent(), 'A');
+    await page.keyboard.press('Enter');
+    await page.click('.cv-dock button[aria-label="Link"]');
+    await page.fill('#promptInput', 'example.com'); await page.click('#promptOk');
+    await page.click('.cv-dock button[aria-label="Group"]');
     await page.waitForFunction(() => document.querySelectorAll('.cv-node').length === 5);
     assert.deepStrictEqual((await saved()).nodes.map((n) => n.type).sort(), ['file', 'group', 'link', 'text', 'text']);
     assert.strictEqual((await saved()).nodes.find((n) => n.type === 'file').file, 'A.org');
+    assert.strictEqual((await saved()).nodes.find((n) => n.type === 'link').url, 'https://example.com');
     await page.locator('.file-item[title="A.org"]').dragTo(page.locator('.cv'), { targetPosition: { x: 80, y: 80 } });
     assert.strictEqual((await saved()).nodes.filter((n) => n.file === 'A.org').length, 2);
     // imagine trasă din calculator: copiată în vault și pusă pe tablă
@@ -715,6 +719,83 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     });
     await page.waitForFunction(() => /assets\/[^"]*poza\.png/.test(localStorage.getItem('orgvault.v1')) && document.querySelectorAll('.cv-node').length === 7);
     check('Canvas takes notes, links, groups and pictures');
+
+    // ---- canvas: aspect și lucru rapid ----
+    await openBoard({ nodes: [], edges: [] });
+    area2 = await page.locator('.cv').boundingBox();
+    await page.mouse.dblclick(area2.x + 200, area2.y + 200);
+    const face = (sel) => page.evaluate((sel) => { const c = getComputedStyle(document.querySelector(sel)); return [c.fontFamily, c.fontSize, c.lineHeight, c.paddingLeft, c.color]; }, sel);
+    const writing = await face('.cv textarea');
+    await page.keyboard.type('lapte\npâine\nouă\nmere\npere\nprune\nnuci\nmiere');
+    await page.keyboard.press('Escape');
+    assert.deepStrictEqual(await face('.cv-text .cv-body'), writing, 'text looks the same while writing and after');
+    assert.strictEqual((await page.locator('.cv-text .cv-body').innerText()).trim().split('\n').length, 8, 'lines stay on their own rows');
+    assert(await page.evaluate(() => { const b = document.querySelector('.cv-text .cv-body'); return b.scrollHeight <= b.clientHeight + 2; }), 'the card grew with the text');
+    check('Text written in a card keeps its rows, font and size');
+
+    const three = { nodes: [
+      { id: 'a', type: 'text', text: '- [ ] unu\n- [x] doi', ...rect(0, 0, 160, 100), color: '1' }, { id: 'b', type: 'text', text: 'b', ...rect(230, 40, 160, 100) },
+      { id: 'c', type: 'text', text: 'c', ...rect(37, 220, 160, 100), color: '#ffee88' }], edges: [{ id: 'e', fromNode: 'a', fromSide: 'right', toNode: 'b', toSide: 'left' }] };
+    await openBoard(three);
+    const bg = (id) => cvCard(id).evaluate((n) => getComputedStyle(n).backgroundColor);
+    assert.notStrictEqual(await bg('a'), await bg('b'), 'a coloured card is tinted');
+    assert.strictEqual(await cvCard('a').locator('.cv-body').evaluate((n) => getComputedStyle(n).backgroundColor), 'rgba(0, 0, 0, 0)');
+    await cvCard('a').locator('input[type=checkbox]').first().click();
+    assert.strictEqual((await nodeOf('a')).text, '- [x] unu\n- [x] doi');
+    // prinderea la margine: 34 px spre stânga ajunge la 37 (aliniat cu a), cu Alt rămâne exact
+    b = await cvCard('c').boundingBox();
+    await dragBy(b.x + 80, b.y + 80, -34, 0);
+    assert.strictEqual((await nodeOf('c')).x, 0);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.down('Alt'); await dragBy(b.x + 80, b.y + 80, -34, 0); await page.keyboard.up('Alt');
+    assert.strictEqual((await nodeOf('c')).x, 3);
+    check('Cards snap into line with the others');
+
+    await page.keyboard.press('Control+a');
+    assert.strictEqual(await page.locator('.cv-node.cv-selected').count(), 3);
+    await page.click('.cv-align'); await page.click('.cv-align-column');
+    const column = (await saved()).nodes;
+    assert.strictEqual(new Set(column.map((n) => n.x)).size, 1);
+    await page.click('.cv-wrap');
+    assert.strictEqual((await saved()).nodes[0].type, 'group');
+    await page.keyboard.press('Control+d');
+    assert.deepStrictEqual([(await saved()).nodes.length, (await saved()).edges.length], [8, 2]);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+a'); await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v');
+    assert.strictEqual((await saved()).nodes.length, 8, 'copy and paste');
+    check('Cards are aligned, grouped, duplicated, copied and pasted');
+
+    // săgeată lăsată pe gol: card nou legat; meniul săgeții schimbă direcția
+    await openBoard(three);
+    await cvCard('c').hover();
+    t = await cvCard('c').locator('.cv-port-right').boundingBox();
+    await page.mouse.move(t.x + 7, t.y + 7); await page.mouse.down(); await page.mouse.move(t.x + 150, t.y + 20, { steps: 6 }); await page.mouse.up();
+    await page.keyboard.type('nou'); await page.keyboard.press('Escape');
+    let grown = await saved();
+    assert.deepStrictEqual([grown.nodes[3].text, grown.edges[1].fromNode, grown.edges[1].toNode], ['nou', 'c', grown.nodes[3].id]);
+    const midOf = () => page.evaluate(() => { const p = document.querySelector('.cv-edge'); const q = p.getPointAtLength(p.getTotalLength() / 2); const m = p.getScreenCTM(); return { x: q.x * m.a + m.e, y: q.y * m.d + m.f }; });
+    const mid = await midOf();
+    await page.mouse.click(mid.x, mid.y);
+    await page.click('.cv-direction'); await page.locator('.cv-dir').nth(2).click();
+    assert.strictEqual((await saved()).edges[0].fromEnd, 'arrow');
+    // butonul de jos se trage pe tablă
+    const dockGroup = await page.locator('.cv-dock button[aria-label="Group"]').boundingBox();
+    await dragBy(dockGroup.x + 20, dockGroup.y + 20, 150, -200);
+    grown = await saved();
+    assert.deepStrictEqual([grown.nodes.length, grown.nodes[0].type], [5, 'group']);
+    check('An arrow dropped on empty space makes a linked card');
+
+    // click dreapta: card text → notă
+    await cvCard('b').click({ button: 'right', position: { x: 20, y: 20 } });
+    await page.click('.ctx-item:has-text("Turn into a note")');
+    await page.fill('#promptInput', 'Din card'); await page.click('#promptOk');
+    await page.waitForFunction(() => !!document.querySelector('.file-item[title="Din card.org"]'));
+    assert.deepStrictEqual([(await nodeOf('b')).type, (await nodeOf('b')).file, (await nodeOf('b')).text], ['file', 'Din card.org', undefined]);
+    // tastele nu șterg carduri când focusul e pe un buton din afara tablei
+    await cvCard('c').click({ position: { x: 20, y: 70 } });
+    await page.focus('#ribbonSettings'); await page.keyboard.press('Delete');
+    assert((await nodeOf('c')), 'Delete outside the board leaves cards alone');
+    check('A text card becomes a note from the right-click menu');
 
     // selecție cu dreptunghi și ștergere
     await openBoard({ nodes: [

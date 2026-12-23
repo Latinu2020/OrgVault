@@ -368,6 +368,21 @@ ipcMain.handle('vault:find-asset', async (event, payload) => {
   return null;
 });
 
+ipcMain.handle('vault:list-media', async () => {
+  const root = safeVaultPath('');
+  const out = [];
+  async function walk(dir) {
+    for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.isFile() && /\.(png|jpe?g|gif|svg|webp|bmp|mp4|webm|mov|m4v)$/i.test(entry.name)) out.push(path.relative(root, full).split(path.sep).join('/'));
+    }
+  }
+  await walk(root);
+  return out.sort();
+});
+
 ipcMain.handle('vault:open-attachment', async (event, payload) => {
   const target = safeVaultPath(payload.relPath);
   if (!/\.(pdf|docx|xlsx|pptx|odt|ods|odp|csv|png|jpe?g|gif|webp|bmp|mp3|wav|m4a|ogg|mp4|webm|mov)$/i.test(target)) return false;

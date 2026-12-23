@@ -62,4 +62,49 @@ test('redenumirea actualizează fișierele și fundalurile', () => {
 test('fișierul cu BOM se citește', () => {
   assert.strictEqual(C.parse('\ufeff{"nodes":[]}').nodes.length, 0);
 });
+const N = (id, x, y, width, height, extra) => Object.assign({ id, type: 'text', x, y, width, height }, extra);
+test('alinierea mută cardurile la aceeași margine sau pe același centru', () => {
+  const make = () => [N('a', 0, 0, 100, 50), N('b', 30, 100, 200, 50), N('c', 60, 300, 50, 70)];
+  const xs = (how) => { const n = make(); C.align(n, how); return n.map((k) => k.x); };
+  assert.deepStrictEqual(xs('left'), [0, 0, 0]);
+  assert.deepStrictEqual(xs('right'), [130, 30, 180]);
+  assert.deepStrictEqual(xs('center'), [65, 15, 90]);
+  const n = make(); C.align(n, 'top');
+  assert.deepStrictEqual(n.map((k) => k.y), [0, 0, 0]);
+});
+test('așezarea în rând, coloană și grilă nu suprapune carduri', () => {
+  for (const how of ['row', 'column', 'grid']) {
+    const n = [N('a', 0, 0, 100, 50), N('b', 10, 10, 200, 90), N('c', 20, 20, 50, 70), N('d', 5, 40, 80, 80)];
+    C.align(n, how);
+    n.forEach((p, i) => n.slice(i + 1).forEach((q) => assert(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, how)));
+    assert.deepStrictEqual([Math.min(...n.map((k) => k.x)), Math.min(...n.map((k) => k.y))], [0, 0], how);
+  }
+});
+test('ghidajele prind marginea apropiată și lasă restul în pace', () => {
+  const others = [N('o', 100, 0, 100, 50)];
+  const s = C.snap({ x: 104, y: 200, width: 100, height: 50 }, others, 6);
+  assert.deepStrictEqual([s.dx, s.dy], [-4, 0]);
+  assert(s.guides.some((g) => g.x === 100));
+  const far = C.snap({ x: 120, y: 200, width: 40, height: 50 }, others, 6);
+  assert.deepStrictEqual([far.dx, far.dy, far.guides], [0, 0, []]);
+});
+test('redimensionarea din orice margine ține marginea opusă pe loc', () => {
+  const r = { x: 10, y: 20, width: 200, height: 100 };
+  assert.deepStrictEqual(C.resize(r, 'se', 40, 20), { x: 10, y: 20, width: 240, height: 120 });
+  assert.deepStrictEqual(C.resize(r, 'nw', 40, 20), { x: 50, y: 40, width: 160, height: 80 });
+  assert.deepStrictEqual(C.resize(r, 'w', 900, 5), { x: 130, y: 20, width: 80, height: 100 });
+  assert.deepStrictEqual(C.resize(r, 'se', 100, 0, true), { x: 10, y: 20, width: 300, height: 150 });
+});
+test('copierea ia și săgețile dintre carduri și dă identificatori noi', () => {
+  const doc = { nodes: [N('g', -20, -20, 300, 100, { type: 'group' }), N('a', 0, 0, 100, 50, { color: '2' }), N('b', 150, 0, 100, 50), N('z', 900, 0, 10, 10)],
+    edges: [{ id: 'e', fromNode: 'a', toNode: 'b', label: 'x' }, { id: 'f', fromNode: 'a', toNode: 'z' }] };
+  const clip = C.copy(doc, ['g']); // grupul își ia și cardurile
+  assert.deepStrictEqual([clip.nodes.length, clip.edges.length], [3, 1]);
+  const ids = C.paste(doc, clip, 30, 40);
+  assert.deepStrictEqual([ids.length, doc.nodes.length, doc.edges.length], [3, 7, 3]);
+  assert.strictEqual(new Set(doc.nodes.map((n) => n.id)).size, 7);
+  const e = doc.edges[2], a2 = doc.nodes.find((n) => n.id === e.fromNode);
+  assert.deepStrictEqual([a2.x, a2.y, a2.color, e.label, doc.nodes.find((n) => n.id === 'a').x], [30, 40, '2', 'x', 0]);
+  assert(doc.nodes.indexOf(doc.nodes.find((n) => n.type === 'group' && n.id !== 'g')) < doc.nodes.findIndex((n) => n.id === 'a'), 'grupul rămâne sub carduri');
+});
 console.log('\nToate cele ' + passed + ' teste canvas au trecut.');
