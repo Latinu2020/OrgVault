@@ -797,6 +797,9 @@
       await writeVaultFile(path, canvases[path]);
     }
   }
+  var NOTE_COMMANDS = ['Find and replace', 'Version history', 'Insert image or video', 'Insert table from CSV', 'Align tables',
+    'Split: editor + render', 'Edit / Render', 'Live preview', 'Save as…', 'Export HTML', 'Export Word (.docx)', 'Export PDF'];
+  function showNote() { if (activeCanvas) openFile(active); }
   function closeCanvasView() {
     dropCanvasView();
     activeCanvas = null;
@@ -881,6 +884,7 @@
     canvasWriteTimers[path] = setTimeout(async function write() {
       if (syncing) { canvasWriteTimers[path] = setTimeout(write, 500); return; }
       delete canvasWriteTimers[path];
+      if (canvases[path] == null) return;
       if (await writeVaultFile(path, canvases[path])) refreshGitStatus();
     }, 500);
   }
@@ -900,7 +904,7 @@
     var to = canvasName(raw);
     if (!to || to === from) return false;
     if (canvases[to] != null) { if (!quiet) await confirmText(t('exists'), to, t('ok')); return false; }
-    clearTimeout(canvasWriteTimers[from]);
+    clearTimeout(canvasWriteTimers[from]); delete canvasWriteTimers[from];
     var text = canvases[from];
     if (await renameVaultFile(from, to)) await writeVaultFile(to, text);
     canvases[to] = text; delete canvases[from];
@@ -913,7 +917,7 @@
   async function deleteCanvas(victim, quiet) {
     var ro = lang === 'ro';
     if (!quiet && !(await confirmText(displayName(victim), t('deleteConfirm') + ' „' + victim + '”?', t('delete')))) return false;
-    clearTimeout(canvasWriteTimers[victim]);
+    clearTimeout(canvasWriteTimers[victim]); delete canvasWriteTimers[victim];
     var body = canvases[victim], wasOpen = activeCanvas === victim;
     delete canvases[victim];
     tabs = tabs.filter(function (x) { return x !== victim; });
@@ -2367,7 +2371,9 @@
   function paletteCommands() {
     var ro = lang === 'ro';
     function c(icon, roL, enL, roH, enH, keys, run) {
-      return { icon: icon, label: ro ? roL : enL, hint: ro ? roH : enH, keys: keys || '', run: run };
+      // comenzile care lucrează pe nota curentă o aduc întâi pe ecran, dacă e deschisă o tablă
+      var go = NOTE_COMMANDS.indexOf(enL) === -1 ? run : function () { showNote(); run(); };
+      return { icon: icon, label: ro ? roL : enL, hint: ro ? roH : enH, keys: keys || '', run: go };
     }
     var themes = ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
     var themeNames = { 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
@@ -4188,7 +4194,7 @@
   // Lipire (Ctrl+V) și în modul de citire
   document.addEventListener('paste', function (ev) {
     var target = ev.target;
-    if (currentView !== 'preview' || (target.closest && target.closest('input,textarea,[contenteditable="true"],.overlay,#modalOverlay'))) return;
+    if (activeCanvas || currentView !== 'preview' || (target.closest && target.closest('input,textarea,[contenteditable="true"],.overlay,#modalOverlay'))) return;
     if (!$('modalOverlay').hidden || !$('promptOverlay').hidden) return;
     var rows = pastedTable(ev);
     if (rows) { ev.preventDefault(); insertTable(rows); return; }
@@ -4575,6 +4581,7 @@
     if (ev.ctrlKey && ev.altKey && key === 'n') { ev.preventDefault(); openModal('capture'); return; }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && key === 'h') {
       ev.preventDefault();
+      showNote();
       if (modalKind === 'replace') {
         var rf = $('replaceFind');
         if (rf) { rf.focus(); rf.select(); }
@@ -4786,6 +4793,7 @@
     var nf = {}, nc = {}, openPath = activeCanvas;
     (data.files || []).forEach(function (f) { if (f && f.path) (isCanvasPath(f.path) ? nc : nf)[f.path] = f.content || ''; });
     // un canvas cu o scriere în așteptare rămâne cel din aplicație
+    if (!preserveDirty) Object.keys(canvasWriteTimers).forEach(function (p) { clearTimeout(canvasWriteTimers[p]); delete canvasWriteTimers[p]; });
     var busy = Object.keys(canvasWriteTimers);
     if (preserveDirty && canvasView && canvasView.isEditing()) busy.push(openPath);
     busy.forEach(function (p) { if (nc[p] != null && canvases[p] != null) nc[p] = canvases[p]; });
@@ -5405,7 +5413,8 @@
           var r = await bridge().backupVault();
           if (r) lb.lastChild.textContent = '✓ ' + r.count + ' ' + (ro2 ? 'fișiere' : 'files') + ' → ' + r.path;
         } else {
-          var entries = Object.keys(files).map(function (n) { return { name: n, data: files[n] }; });
+          var entries = Object.keys(files).map(function (n) { return { name: n, data: files[n] }; })
+            .concat(Object.keys(canvases).map(function (n) { return { name: n, data: canvases[n] }; }));
           downloadBytes('OrgVault-backup-' + isoOfDate(new Date()) + '.zip', OrgZip.zip(entries), 'application/zip');
           lb.lastChild.textContent = '✓ ' + entries.length + ' ' + (ro2 ? 'fișiere' : 'files');
         }

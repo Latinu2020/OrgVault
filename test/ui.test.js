@@ -775,6 +775,29 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.strictEqual((await canvasData()).files[behind.name], behind.text, 'the note behind the board is not emptied');
     check('Starting on a board keeps the note behind it intact');
 
+    // pe tablă, lipirea și comenzile de notă nu modifică pe ascuns nota din spate
+    await openBoard({ nodes: [], edges: [] });
+    const hidden = await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('orgvault.v1')); return { name: st.active, text: st.files[st.active] }; });
+    await page.evaluate(() => {
+      const dt = new DataTransfer(); dt.setData('text/plain', 'a\tb\nc\td');
+      document.querySelector('.cv').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+    });
+    await page.waitForTimeout(700);
+    assert.strictEqual((await canvasData()).files[hidden.name], hidden.text, 'paste on a board leaves the hidden note alone');
+    await page.keyboard.press('Control+h');
+    await page.waitForSelector('#replaceFind');
+    assert(!(await visible(page, '#canvasHost')), 'find and replace shows the note it works on');
+    await page.keyboard.press('Escape');
+    check('Nothing edits a note hidden behind a board');
+    // backup-ul din browser cuprinde și tablele
+    await openBoard({ nodes: [], edges: [] });
+    await page.evaluate(() => { window.__zipped = []; const z = window.OrgZip.zip; window.OrgZip.zip = (e) => { window.__zipped = e.map((x) => x.name); return z(e); }; });
+    await page.click('#ribbonSettings');
+    await page.click('#modalBody button:has-text("Backup"), #modalBody button:has-text(".zip")');
+    await page.waitForFunction(() => window.__zipped.length > 0);
+    assert((await page.evaluate(() => window.__zipped)).includes('Board.canvas'), 'backup includes canvases');
+    check('Browser backup includes canvases');
+
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');
   } finally {

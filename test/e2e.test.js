@@ -243,6 +243,18 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert(fs.readdirSync(trash).some((d) => fs.existsSync(path.join(trash, d, 'Board.canvas'))), 'deleted canvas is in .trash');
     check('Canvas files are read, saved, reloaded and trashed on disk');
 
+    // o tablă ștearsă din afară nu reapare goală din scrierea în așteptare
+    const ghost = path.join(vaultDir, 'Fantoma.canvas');
+    fs.writeFileSync(ghost, JSON.stringify({ nodes: [card], edges: [] }), 'utf8');
+    await waitUntil(() => findFile('Fantoma').count(), 'second canvas appears');
+    await findFile('Fantoma').click();
+    await cardEl.dblclick();
+    await mainPage.keyboard.type('x');
+    fs.rmSync(ghost);
+    await sleep(2000);
+    assert(!fs.existsSync(ghost) || fs.readFileSync(ghost, 'utf8').includes('nodes'), 'no empty ghost file');
+    check('A canvas removed outside does not come back empty');
+
     // ---- sincronizare automată cu un depozit Git real ----
     const remote = path.join(tmpDir, 'remote.git');
     const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();

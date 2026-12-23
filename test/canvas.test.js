@@ -59,4 +59,7 @@ test('redenumirea actualizează fișierele și fundalurile', () => {
   assert.deepStrictEqual([d.nodes[0].file, d.nodes[1].background], ['img/b.png', 'img/b.png']);
   assert.strictEqual(C.renameRefs(d, 'img/a.png', 'img/b.png'), false);
 });
+test('fișierul cu BOM se citește', () => {
+  assert.strictEqual(C.parse('\ufeff{"nodes":[]}').nodes.length, 0);
+});
 console.log('\nToate cele ' + passed + ' teste canvas au trecut.');

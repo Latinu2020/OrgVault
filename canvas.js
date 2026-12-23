@@ -6,7 +6,8 @@
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
 
   function parse(text) {
-    var doc = String(text == null ? '' : text).trim() ? JSON.parse(text) : {};
+    var raw = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    var doc = raw.trim() ? JSON.parse(raw) : {};
     if (!isObj(doc)) throw new Error('not a canvas');
     ['nodes', 'edges'].forEach(function (k) {
       if (doc[k] == null) doc[k] = [];
