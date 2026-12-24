@@ -314,4 +314,9 @@ check('opțiunea breaks păstrează rândurile scrise unul sub altul', () => {
   assert(Org.render('unu\ndoi').includes('>unu doi</p>'));
 });
 
+check('sarcinile unui vault mare nu se recitesc la fiecare calendar', () => {
+  const texts = Array.from({ length: 50 }, (_, i) => '* TODO t' + i + '\nSCHEDULED: <2026-01-01>\n');
+  const first = texts.map(Org.parseAgendaItems);
+  texts.forEach((t, i) => assert.strictEqual(Org.parseAgendaItems(t), first[i]));
+});
 console.log('\nToate cele ' + passed + ' teste au trecut.');

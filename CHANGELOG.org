@@ -381,3 +381,7 @@ inner headlines.
 - „Export PDF” cu o tablă deschisă nu mai exportă nota din spate / Export PDF on a board no longer exports the note behind it.
 - Căutare pe tablă (Ctrl+F) și filtru după culoare; căutarea din vault include tablele / Board search and colour filter; vault search covers boards.
 - Hartă mică, prezentare grup cu grup, șabloane pentru o tablă goală / Small map, presentation, templates.
+
+* Nepublicat / Unreleased
+- Mai fluent: zoom, scris și mutat pe table mari; tastare în vaulturi mari / Smoother boards and typing in large vaults.
+- „Salvat” nu mai apare când salvarea nu reușește / A failed save is no longer reported as saved.

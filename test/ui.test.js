@@ -875,6 +875,33 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert(await visible(page, '.cv-templates'));
     check('An empty board starts from a template');
 
+    // ---- o salvare care nu reușește nu se declară „Saved” ----
+    await openBoard({ nodes: [{ id: 'a', type: 'text', text: 'a', ...rect(0, 0, 200, 100) }], edges: [] });
+    await page.evaluate(() => { const real = Storage.prototype.setItem; window.__full = real; Storage.prototype.setItem = function (k, v) { if (k === 'orgvault.v1') throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); }; });
+    b = await cvCard('a').boundingBox();
+    await dragBy(b.x + 80, b.y + 50, 100, 40);
+    assert(/Not saved/.test(await page.locator('#saveStatus').textContent()), await page.locator('#saveStatus').textContent());
+    await page.evaluate(() => { Storage.prototype.setItem = window.__full; });
+    check('A failed save is reported, not shown as saved');
+
+    // ---- fluență: o editare redesenează doar cardul editat ----
+    await openBoard({ nodes: [{ id: 'a', type: 'text', text: '- [ ] unu', ...rect(0, 0, 200, 100) }, { id: 'b', type: 'text', text: 'b', ...rect(300, 0, 200, 100) }], edges: [] });
+    await page.evaluate(() => { window.__b = document.querySelector('.cv-node[data-id="b"]'); });
+    const same = () => page.evaluate(() => window.__b.isConnected);
+    await cvCard('a').locator('input[type=checkbox]').click();
+    assert.strictEqual((await nodeOf('a')).text, '- [x] unu');
+    assert(await same(), 'ticking a task leaves the other cards alone');
+    await cvCard('a').dblclick({ position: { x: 150, y: 70 } });
+    await page.keyboard.press('Control+a'); await page.keyboard.type('nou'); await page.keyboard.press('Escape');
+    assert.strictEqual(await cvCard('a').locator('.cv-body').textContent(), 'nou');
+    assert(await same(), 'writing in a card leaves the other cards alone');
+    area2 = await page.locator('.cv').boundingBox();
+    await page.mouse.dblclick(area2.x + 100, area2.y + 100); await page.keyboard.type('al treilea'); await page.keyboard.press('Escape');
+    assert(await same() && (await page.locator('.cv-node').count()) === 3, 'a new card is added without redrawing');
+    await page.reload(); await page.waitForSelector('#canvasHost .cv');
+    assert((await saved()).nodes.some((n) => n.text === 'al treilea'), 'a reload right after typing loses nothing');
+    check('Editing one card does not redraw the whole board');
+
     // ---- export: toată tabla sau doar selecția ----
     await openBoard({ nodes: [
       { id: 'g', type: 'group', label: 'Grupul', ...rect(-40, -40, 300, 200), color: '5' }, { id: 'a', type: 'text', text: '**Primul** card', ...rect(0, 0, 200, 100), color: '1' },
