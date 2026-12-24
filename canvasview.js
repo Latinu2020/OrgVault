@@ -90,7 +90,7 @@
     var past = [], future = [], last = M.serialize(doc); // istoric pentru Ctrl+Z
     var snapOn = localStorage.getItem(SNAP_KEY) !== 'off';
     var find = null, show = null, mapOn = localStorage.getItem(MAP_KEY) !== 'off', mapBox = null;
-    var cardById = new Map(), mapStale = true, labelScale = '', labelTimer = 0;
+    var cardByNode = new WeakMap(), mapStale = true, labelScale = '', labelTimer = 0;
     var mouse = null, dragged = false, menuKey = '', picker = null;
 
     function L(ro, en) { return opts.lang === 'ro' ? ro : en; }
@@ -423,7 +423,7 @@
       var n = find.hits[find.at];
       glide(function () { fit({ x: n.x - n.width * 0.4, y: n.y - n.height * 0.4, width: n.width * 1.8, height: n.height * 1.8 }, 1.2); });
     }
-    function cardText(n) { return n.type === 'group' ? n.label || '' : cardOf(n.id) ? cardOf(n.id).textContent + ' ' + (n.url || n.file || '') : ''; }
+    function cardText(n) { return n.type === 'group' ? n.label || '' : cardByNode.get(n) ? cardByNode.get(n).textContent + ' ' + (n.url || n.file || '') : ''; }
     function drawDots() {
       var used = [], key;
       doc.nodes.forEach(function (n) { var c = n.color || ''; if (used.indexOf(c) === -1) used.push(c); });
@@ -662,22 +662,23 @@
     }
     function render() {
       finishEdit(); // altfel scoaterea casetei de text redesenează în mijlocul redesenării
-      cards.innerHTML = ''; cardById.clear();
+      cards.innerHTML = '';
       doc.nodes.forEach(attach);
       drawEdges();
       markSelected();
     }
     // doar poziții, fără să redesenăm conținutul cardurilor
     function layout() {
-      doc.nodes.forEach(function (n) { var c = cardOf(n.id); if (c) place(c, n); });
+      doc.nodes.forEach(function (n) { var c = cardByNode.get(n); if (c) place(c, n); });
       drawEdges(); markSelected();
     }
-    function cardOf(id) { return cardById.get(id); }
+    // după obiect, nu după id: un fișier poate avea id-uri duble sau lipsă
+    function cardOf(id) { return cardByNode.get(doc.nodes.find(function (n) { return n.id === id; })); }
     function attach(node) {
-      var card = drawNode(node), old = cardById.get(node.id);
+      var card = drawNode(node), old = cardByNode.get(node);
       place(card, node);
       if (old && old.parentNode === cards) cards.replaceChild(card, old); else cards.appendChild(card);
-      cardById.set(node.id, card);
+      cardByNode.set(node, card);
     }
     function redraw(node) { if (doc.nodes.indexOf(node) > -1) attach(node); drawEdges(); markSelected(); }
     function commit() {
@@ -775,7 +776,7 @@
     }
     function edit(node) {
       finishEdit();
-      var card = cardOf(node.id), body = card && card.querySelector('.cv-body');
+      var card = cardByNode.get(node), body = card && card.querySelector('.cv-body');
       if (!body) return;
       var ta = el('textarea', 'cv-editor');
       ta.value = node.text || ''; ta.spellcheck = false;

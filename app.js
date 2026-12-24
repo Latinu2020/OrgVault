@@ -354,8 +354,8 @@
   function saveStore() {
     clearTimeout(saveTimer); saveTimer = 0;
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, canvases: canvases, active: active, activeCanvas: activeCanvas, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) {
-      // fără folder, aceasta e singura copie; cu folder, notele sunt pe disc
-      if (vaultMode === 'memory') { saveStatus.textContent = lang === 'ro' ? 'Nesalvat: spațiul din browser e plin' : 'Not saved: browser storage is full'; return; }
+      // aceasta e singura copie a sticky notes, iar fără folder și a notelor
+      if (vaultMode === 'memory' || stickies.length) { saveStatus.textContent = lang === 'ro' ? 'Nesalvat: spațiul din browser e plin' : 'Not saved: browser storage is full'; return; }
     }
     var now = new Date();
     saveStatus.textContent = t('saved') + ' ' + now.toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });

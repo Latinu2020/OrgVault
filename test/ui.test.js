@@ -280,6 +280,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert((await page.textContent('#syncStatus')).includes('conflict'));
     check('Auto-sync runs at start, after editing and reports conflicts');
 
+    // cu folder, notele sunt pe disc, dar sticky notes doar în memorie
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    const typeMore = async () => { await page.fill('#editor', '* a\nc\n'); await page.clock.runFor(1500); return page.textContent('#saveStatus'); };
+    assert(!/Nesalvat|Not saved/.test(await typeMore()), 'no stickies: the note is on disk');
+    await page.evaluate(() => document.getElementById('ribbonSticky').click());
+    assert(/Nesalvat|Not saved/.test(await typeMore()), await page.textContent('#saveStatus'));
+    check('A full storage is reported when sticky notes exist');
+
     page = await open(() => {
       localStorage.setItem('orgvault.vaultRoot', '/v');
       localStorage.setItem('orgvault.autosync', '1');
@@ -883,6 +891,23 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert(/Not saved/.test(await page.locator('#saveStatus').textContent()), await page.locator('#saveStatus').textContent());
     await page.evaluate(() => { Storage.prototype.setItem = window.__full; });
     check('A failed save is reported, not shown as saved');
+
+    // ---- coduri duble sau lipsă: toate cardurile rămân pe tablă ----
+    const bare = (text, x) => ({ type: 'text', text, ...rect(x, 0, 200, 100) });
+    await openBoard({ nodes: [{ id: 'a', ...bare('unu', 0) }, { id: 'a', ...bare('doi', 300) }, bare('trei', 600), bare('patru', 900)], edges: [] });
+    assert.deepStrictEqual(await page.locator('.cv-node .cv-body').allTextContents(), ['unu', 'doi', 'trei', 'patru']);
+    await page.locator('.cv-node', { hasText: 'doi' }).dblclick({ position: { x: 100, y: 70 } });
+    assert.strictEqual(await page.locator('.cv-editor').inputValue(), 'doi', 'the card that was clicked is the one edited');
+    await page.keyboard.press('Escape');
+    check('Cards with a repeated or missing id all stay on the board');
+
+    // ---- literele încă nesalvate ajung în memorie la închidere ----
+    await openBoard({ nodes: [{ id: 'a', ...bare('', 0) }], edges: [] });
+    await cvCard('a').dblclick({ position: { x: 100, y: 70 } });
+    await page.keyboard.type('nesalvat');
+    await page.reload(); await page.waitForSelector('#canvasHost .cv');
+    assert.strictEqual((await nodeOf('a')).text, 'nesalvat');
+    check('Closing right after typing keeps the text');
 
     // ---- fluență: o editare redesenează doar cardul editat ----
     await openBoard({ nodes: [{ id: 'a', type: 'text', text: '- [ ] unu', ...rect(0, 0, 200, 100) }, { id: 'b', type: 'text', text: 'b', ...rect(300, 0, 200, 100) }], edges: [] });
