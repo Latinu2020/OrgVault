@@ -4,7 +4,7 @@
   var Org = window.OrgModern;
   var MdImport = window.MdImport;
   var FindReplace = window.FindReplace;
-  var APP_VERSION = '3.14.0';
+  var APP_VERSION = '3.14.1';
   var STORE_KEY = 'orgvault.v1';
   var LANG_KEY = 'orgvault.lang';
 
@@ -347,8 +347,16 @@
   function isCanvasPath(n) { return /\.canvas$/i.test(n); }
   function isDoc(n) { return files[n] != null || canvases[n] != null; }
   function currentDoc() { return activeCanvas || active; }
+  // La tastare: cel mult o salvare pe secundă, ca tot vaultul să nu se rescrie la fiecare literă.
+  var saveTimer = 0;
+  function saveSoon() { if (!saveTimer) saveTimer = setTimeout(saveStore, 1000); }
+  window.addEventListener('pagehide', function () { if (saveTimer) saveStore(); });
   function saveStore() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, canvases: canvases, active: active, activeCanvas: activeCanvas, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) { /* spațiu plin */ }
+    clearTimeout(saveTimer); saveTimer = 0;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ folders: Object.keys(folders), files: files, canvases: canvases, active: active, activeCanvas: activeCanvas, tabs: tabs, view: currentView, stickies: stickies, panels: panels })); } catch (e) {
+      // aceasta e singura copie a sticky notes, iar fără folder și a notelor
+      if (vaultMode === 'memory' || stickies.length) { saveStatus.textContent = lang === 'ro' ? 'Nesalvat: spațiul din browser e plin' : 'Not saved: browser storage is full'; return; }
+    }
     var now = new Date();
     saveStatus.textContent = t('saved') + ' ' + now.toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
   }
@@ -364,11 +372,13 @@
     return parts.length ? parts.join('/') + '.org' : null;
   }
   // Index al numelor, refăcut o dată pe rundă de lucru: altfel fiecare link parcurge tot vaultul.
-  var noteIndex = null;
+  var noteIndex = null, foldedNames = new Map();
   function buildNoteIndex() {
     var index = { full: new Map(), short: new Map(), names: Object.keys(files) };
     index.names.forEach(function (name, at) {
-      var full = fold(name), short = fold(displayName(name));
+      var f = foldedNames.get(name);
+      if (!f) foldedNames.set(name, f = [fold(name), fold(displayName(name))]);
+      var full = f[0], short = f[1];
       if (!index.full.has(full)) index.full.set(full, at);
       if (!index.short.has(short)) index.short.set(short, at);
     });
@@ -872,7 +882,7 @@
         catch (e) { if (e.message !== 'too large') showToast(String(e && e.message || e), 'err'); return null; }
       },
       blocked: function () { return !$('modalOverlay').hidden || !$('promptOverlay').hidden; },
-      onChange: function (next) { saveCanvas(path, window.CanvasModel.serialize(next)); }
+      onChange: function (next, typing) { saveCanvas(path, window.CanvasModel.serialize(next), typing); }
     });
     canvasViewPath = path;
     canvasView.load(doc);
@@ -922,8 +932,8 @@
     var seek = vaultMode === 'electron' && bridge() && bridge().findAsset;
     return { kind: 'other', exists: seek ? bridge().findAsset([path]).then(Boolean, function () { return null; }) : null };
   }
-  function saveCanvas(path, text) {
-    canvases[path] = text; saveStore();
+  function saveCanvas(path, text, typing) {
+    canvases[path] = text; if (typing) saveSoon(); else saveStore();
     clearTimeout(canvasWriteTimers[path]);
     if (vaultMode === 'memory') return;
     canvasWriteTimers[path] = setTimeout(async function write() {
@@ -1063,7 +1073,7 @@
     openFile(next);
   }
 
-  function onContentChanged() {
+  function onContentChanged(typing) {
     if (active) {
       var oldVal = files[active];
       var newVal = editor.value;
@@ -1082,7 +1092,7 @@
       files[active] = newVal;
     }
     updateCursorPos();
-    saveStore();
+    if (typing === true) saveSoon(); else saveStore();
     scheduleVaultWrite();
     clearTimeout(previewTimer);
     // Debounce adaptiv: notele mari se re-randează mai rar, ca să nu blocheze tastarea.
@@ -4426,7 +4436,7 @@
     });
   });
 
-  editor.addEventListener('input', function () { onContentChanged(); updateSlashMenu(); });
+  editor.addEventListener('input', function () { onContentChanged(true); updateSlashMenu(); });
   editor.addEventListener('click', function (ev) {
     if (!(ev.ctrlKey || ev.metaKey)) return;
     var pos = editor.selectionStart, re = /\[\[([^\]\n]+)\](?:\[[^\]\n]*\])?\]/g, m;

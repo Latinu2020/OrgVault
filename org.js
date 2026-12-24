@@ -70,14 +70,19 @@
 
   // Cache mic pentru parsere: același text e analizat de mai multe panouri la fiecare tastare.
   // Rezultatele nu trebuie modificate de apelant.
-  function memo(fn) {
-    var cache = new Map();
+  // chars: cât text ținem în cache în loc de ultimele 8 (pentru funcțiile apelate pe tot vaultul)
+  function memo(fn, chars) {
+    var cache = new Map(), size = 0;
     return function (text) {
       var key = String(text == null ? '' : text);
       if (cache.has(key)) return cache.get(key);
       var val = fn(key);
-      if (cache.size >= 8) cache.delete(cache.keys().next().value);
       cache.set(key, val);
+      size += key.length;
+      while (chars ? size > chars && cache.size > 1 : cache.size > 8) {
+        var old = cache.keys().next().value;
+        size -= old.length; cache.delete(old);
+      }
       return val;
     };
   }
@@ -744,7 +749,7 @@
     parseHeadings: memo(parseHeadings),
     planTask: planTask, parseLink: parseLink, videoInfo: videoInfo, videoHtml: function (url) { return videoHtml(url, '', ''); }, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
-    parseAgendaItems: memo(parseAgendaItems),
+    parseAgendaItems: memo(parseAgendaItems, 2e7),
     parseTasks: memo(parseTasks),
     parseHeadline: parseHeadline,
     parseTimestamp: parseTimestamp,
