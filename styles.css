@@ -26,6 +26,7 @@ body{
   overflow:hidden;
 }
 button{font:inherit;color:inherit}
+input,select{font-family:inherit}
 #app{display:flex;flex-direction:column;height:100vh}
 #shell{position:relative;display:grid;grid-template-columns:48px var(--left-w,292px) minmax(0,1fr) var(--right-w,282px);min-height:0;flex:1}
 #app.left-collapsed #shell{grid-template-columns:48px minmax(0,1fr) var(--right-w,282px)}
@@ -39,7 +40,6 @@ button{font:inherit;color:inherit}
 .tb-left{display:flex;align-items:center;gap:8px;min-width:0;color:var(--muted);font-size:13px}
 .tb-logo{color:var(--accent);font-size:16px}
 .tb-app{color:var(--text);font-weight:700}
-.tb-file{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #winControls{display:none;gap:2px;-webkit-app-region:no-drag}
 body.is-electron #winControls{display:flex}
 #winControls button{width:44px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
@@ -104,7 +104,7 @@ body.is-electron #winControls{display:flex}
 .btn.small{padding:3px 8px;font-size:11.5px;border-radius:6px}
 .btn.danger:hover{border-color:#e06c75;color:#ff9aa2}
 label.btn{user-select:none}
-.side-heading{color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.08em;margin-top:8px}
+.side-heading{color:var(--faint);font-size:12px;font-weight:600;margin-top:8px}
 #fileList{display:flex;flex-direction:column;gap:2px}
 .file-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-left:3px solid transparent;border-radius:7px;padding:7px 9px;cursor:pointer;color:var(--text)}
 .file-item:hover{background:var(--bg3)}
@@ -220,7 +220,7 @@ label.btn{user-select:none}
 .org-list li::marker{color:var(--accent)}
 .org-task{list-style:none;margin-left:-22px}
 .org-task.done span{text-decoration:line-through;color:var(--muted)}
-.org-checkbox{appearance:none;width:17px;height:17px;border:2px solid var(--accent);border-radius:5px;background:#1a1a1a;vertical-align:-3px;margin-right:7px;cursor:pointer;position:relative}
+.org-checkbox{appearance:none;width:17px;height:17px;border:2px solid var(--accent);border-radius:5px;background:#1a1a1a;vertical-align:middle;margin-right:7px;cursor:pointer;position:relative}
 .org-checkbox:checked{background:var(--c3);border-color:var(--c3)}
 .org-checkbox:checked::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#101418;font-size:12px;font-weight:900;line-height:1}
 
@@ -246,7 +246,7 @@ label.btn{user-select:none}
 .org-table tbody tr:hover td{background:rgba(168,130,255,.08)}
 
 /* ---------- modal ---------- */
-#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:grid;place-items:center;z-index:50;padding:22px}
+#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:grid;place-items:center;z-index:160;padding:22px}
 #modalOverlay[hidden]{display:none}
 #modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:min(860px,94vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 #modal>header{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:1px solid var(--border-soft)}
@@ -415,20 +415,20 @@ html[data-theme="tokyo-storm"]{
 }
 html[data-theme="tokyo-day"]{
   color-scheme:light;
-  --bg:#e1e2e7; --bg2:#d3d5e2; --bg3:#c6cadd; --panel:#cfd3e6;
-  --text:#343b58; --muted:#5f6a94; --faint:#9aa3c0;
-  --accent:#2e7de9; --accent2:#3760bf;
-  --border:#b6bbd6; --border-soft:#c6cadd; --code-bg:#e9eaf2;
-  --editor-bg:#e9eaf2; --preview-bg:#f4f5fb; --input-bg:#ffffff;
+  --bg:#ffffff; --bg2:#eef0f6; --bg3:#e6e9f2; --panel:#f6f7fb;
+  --text:#2a3048; --muted:#535c7a; --faint:#6b7390;
+  --accent:#2358c4; --accent2:#2f55b8;
+  --border:#d3d8e6; --border-soft:#e3e6f0; --code-bg:#f5f6fa;
+  --editor-bg:#ffffff; --preview-bg:#ffffff; --input-bg:#ffffff;
   --c1:#e05260; --c2:#2e7de9; --c3:#587539; --c4:#b56a00; --c5:#8859c0; --c6:#007197;
 }
 html[data-theme="city-lights"]{
   --bg:#1d252c; --bg2:#182028; --bg3:#26313b; --panel:#182028;
-  --text:#b3c0cb; --muted:#7d8b99; --faint:#54626e;
+  --text:#b3c0cb; --muted:#95a3b1; --faint:#54626e;
   --accent:#5ccfe6; --accent2:#2d7f9e;
   --border:#2b3944; --border-soft:#26313b; --code-bg:#141c22;
   --editor-bg:#1d252c; --preview-bg:#212d36; --input-bg:#141c22;
-  --c1:#ed6a5a; --c2:#5ccfe6; --c3:#b5cea8; --c4:#ffd580; --c5:#c792ea; --c6:#7fdbca;
+  --c1:#f2897c; --c2:#5ccfe6; --c3:#b5cea8; --c4:#ffd580; --c5:#c792ea; --c6:#7fdbca;
 }
 :is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #titlebar,
 :is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #ribbon{background:var(--panel)}
@@ -500,15 +500,14 @@ input:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 2px rgb
 @media print{.org-callout,.org-src-block,.org-table-wrap{box-shadow:none}}
 
 /* ---- Titluri mai fine: bară subțire, fără fundal lat ---- */
-.org-title{font-size:27px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.org-headline{margin:20px auto 6px;padding:2px 0 2px 11px;border-radius:0;font-weight:650;letter-spacing:-.005em;line-height:1.35}
-.org-headline.level-1{font-size:21px;margin-top:30px;padding-bottom:5px;border-left-width:3px;border-bottom:1px solid var(--border-soft);background:none}
-.org-headline.level-2{font-size:18px;border-left-width:3px;background:none}
-.org-headline.level-3{font-size:16.5px;border-left-width:2px;background:none}
-.org-headline.level-4{font-size:15.5px;border-left-width:2px;background:none}
-.org-headline.level-5{font-size:14.5px;border-left-width:2px;background:none;font-weight:600}
-.org-headline.level-6{font-size:14px;border-left-width:2px;background:none;font-weight:600;color:var(--muted)}
-.org-headline:hover{background:rgba(255,255,255,.025)}
+.org-title{font-size:29px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px;padding-bottom:0;border-bottom:0}
+.org-headline{margin:22px auto 6px;padding:2px 0;border:0!important;border-radius:var(--r-sm);background:none!important;font-weight:650;letter-spacing:-.01em;line-height:1.35}
+.org-headline.level-1{font-size:21px;margin-top:34px}
+.org-headline.level-2{font-size:18px;margin-top:26px}
+.org-headline.level-3{font-size:16.5px}
+.org-headline.level-4{font-size:15.5px}
+.org-headline.level-5{font-size:14.5px;font-weight:600}
+.org-headline.level-6{font-size:14px;font-weight:600;color:var(--muted)}
 .org-todo{font-size:10.5px;padding:1px 7px;border-radius:5px;margin-right:8px;vertical-align:1px}
 
 /* ---- Calendar, agendă pe zile, conflicte git ---- */
@@ -567,14 +566,12 @@ input:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 2px rgb
 .tab.active{box-shadow:0 -1px 0 rgba(255,255,255,.04) inset}
 .btn{border-radius:8px}
 .btn:hover{border-color:var(--accent)}
-.btn.primary{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 8px rgba(124,92,255,.25)}
 #modal{border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 #modal>header{padding:15px 20px}#modal>header h2{font-size:16px;font-weight:700;letter-spacing:-.01em}
-.side-heading{letter-spacing:.1em;margin-top:12px}
 #statusbar{font-size:11.5px;letter-spacing:.01em}
 .agenda-item{border-radius:10px;transition:background .12s}
 .agenda-item:hover{background:rgba(255,255,255,.05)}
-.agenda-group h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.agenda-group h3{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 4px}
 .settings-row{padding:12px 0}.settings-row strong{font-size:13.5px}.settings-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .slash-title{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 #slashMenu{border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
@@ -729,8 +726,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px
 #modal[data-kind="newnote"],#modal[data-kind="capture"]{width:min(620px,94vw)}
 #modal[data-kind="about"],#modal[data-kind="shortcuts"],#modal[data-kind="settings"]{width:min(760px,94vw)}
 #modalBody{scrollbar-gutter:stable}
-#modal[data-kind="settings"] input[type="checkbox"]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;flex:none}
-#modal[data-kind="settings"] input[type="checkbox"]:disabled{opacity:.45;cursor:default}
 @keyframes ovIn{from{opacity:0}to{opacity:1}}
 @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 #modalOverlay:not([hidden]),#promptOverlay:not([hidden]){animation:ovIn .14s ease-out}
@@ -896,12 +891,10 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px
 html[data-theme="tokyo-night"]{--chrome:#16161e;--overlay:rgba(6,7,12,.66)}
 html[data-theme="tokyo-storm"]{--chrome:#1f2335;--overlay:rgba(10,12,22,.62)}
 html[data-theme="tokyo-day"]{
-  --chrome:#cfd3e6;
-  --faint:#6b7496;
-  --muted:#4d587f;
+  --chrome:#eceff6;
   --shadow-1:0 1px 2px rgba(52,59,88,.14);
-  --shadow-2:0 8px 24px rgba(52,59,88,.18);
-  --shadow-3:0 18px 50px rgba(52,59,88,.26);
+  --shadow-2:0 8px 24px rgba(42,48,72,.1);
+  --shadow-3:0 18px 50px rgba(42,48,72,.18);
   --overlay:rgba(52,59,88,.34);
 }
 html[data-theme="city-lights"]{--chrome:#182028}
@@ -1123,7 +1116,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{
 :root{--faint:#787878}
 html[data-theme="tokyo-night"]{--faint:#5f6993}
 html[data-theme="city-lights"]{--faint:#62717e}
-html[data-theme="tokyo-day"]{--accent:#2358c4;--accent2:#2f55b8}
 html[data-theme="tokyo-day"] .org-todo-todo,html[data-theme="tokyo-day"] .org-todo-waiting,html[data-theme="tokyo-day"] .org-todo-wait{background:#f6d3d9;color:#9b1c31}
 html[data-theme="tokyo-day"] .org-todo-doing{background:#d2e1fb;color:#1a4fa8}
 html[data-theme="tokyo-day"] .org-todo-next{background:#f4e2bf;color:#7a4700}
@@ -1201,9 +1193,7 @@ html[data-density="spacious"] .ctx-item,html[data-density="spacious"] .palette-h
 #winControls button svg{width:12px;height:12px;display:block}
 
 /* ---- Interfață mai curată: bare discrete, fără zgomot vizual ---- */
-#statusbar{background:var(--chrome);color:var(--faint)}
-#tbFileName{color:var(--muted)}
-.tb-sep{opacity:.35}
+#statusbar{background:var(--chrome);color:var(--muted)}
 .side-heading-row{letter-spacing:0}
 
 /* ---------- aranjament curat: bară grupată, două file în dreapta, bun venit ---------- */
@@ -1252,7 +1242,6 @@ html[data-theme="nord-night"] ::-webkit-scrollbar{width:10px;height:10px}
 html[data-theme="nord-night"] ::-webkit-scrollbar-track{background:transparent}
 html[data-theme="nord-night"] ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;border:3px solid transparent;background-clip:content-box}
 html[data-theme="nord-night"] ::selection{background:rgba(140,169,211,.28)}
-html[data-theme="nord-night"] .btn,html[data-theme="nord-night"] .toast,html[data-theme="nord-night"] .modal{border-radius:12px}
 html[data-theme="nord-night"] .org-preview,html[data-theme="nord-night"] #editor{line-height:1.7}
 html[data-theme="nord-night"] #statusbar{background:#12141d}
 
@@ -1271,7 +1260,7 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 :root{--ico-doc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5' /%3E%3Cpath d='M10 9H8' /%3E%3Cpath d='M16 13H8' /%3E%3Cpath d='M16 17H8' /%3E%3C/svg%3E");--ico-folder:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z' /%3E%3C/svg%3E");--ico-folder-open:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2' /%3E%3C/svg%3E")}
 .folder-node>summary .folder-name::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:currentColor;opacity:.65;-webkit-mask:var(--ico-folder) center/contain no-repeat;mask:var(--ico-folder) center/contain no-repeat}
 .folder-node[open]>summary .folder-name::before{-webkit-mask-image:var(--ico-folder-open);mask-image:var(--ico-folder-open)}
-.vault-stats{margin-top:auto;padding:8px 6px 2px;font-size:11.5px;color:var(--faint);border-top:1px solid var(--border-soft)}
+.vault-stats{margin-top:auto;padding:8px 6px 2px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--border-soft)}
 
 /* ---- graf ---- */
 #modal[data-kind="graph"]{width:min(1280px,96vw);height:88vh}
@@ -1329,3 +1318,78 @@ html[data-theme="nord-night"] #statusbar{background:#12141d}
 .be-opt input{margin:0;accent-color:var(--accent)}
 .be-note{margin:0;color:var(--muted);font-size:12.5px}
 .board-export .btn.primary{align-self:flex-end}
+
+/* ---------- v3.15: interfață calmă — culoarea arată doar starea sau ce e selectat ---------- */
+/* etichete de stare: nuanță din culoarea stării, aceeași pe toate temele închise */
+:root:not([data-theme="tokyo-day"]) .org-todo{--k:var(--c1);background:color-mix(in srgb,var(--k) 15%,transparent);color:color-mix(in srgb,var(--k) 82%,var(--text))}
+:root:not([data-theme="tokyo-day"]) .org-todo-doing{--k:var(--c2)}
+:root:not([data-theme="tokyo-day"]) .org-todo-next{--k:var(--c4)}
+:root:not([data-theme="tokyo-day"]) .org-todo-maybe{--k:var(--c5)}
+:root:not([data-theme="tokyo-day"]) :is(.org-todo-done,.org-todo-cancelled,.org-todo-canceled){--k:var(--c3)}
+.org-todo{font-weight:700;letter-spacing:.02em}
+.org-headline .org-todo{vertical-align:3px}
+.org-timestamp{border-radius:var(--r-sm);font-family:inherit;font-variant-numeric:tabular-nums;font-size:.88em}
+.org-planning{font-family:inherit}
+.org-planning-label{display:inline-block;color:var(--muted);font-weight:600;text-transform:lowercase}
+.org-planning-label::first-letter{text-transform:uppercase}
+.org-tag{font-family:inherit;border-color:transparent}
+.org-quote{border-left-width:3px;background:none;color:var(--muted);border-radius:0}
+.org-src-header{background:none;color:var(--muted);letter-spacing:0;text-transform:lowercase}
+.org-table-wrap,.org-src-block{box-shadow:none;border-color:var(--border-soft)}
+.org-table th{background:var(--bg2);color:var(--muted);font-weight:600}
+.org-table tbody tr:nth-child(even) td{background:none}
+
+/* selecția e un fundal, fără bară laterală */
+.file-item.active,.outline button.active{box-shadow:none}
+#tabbar .tab.active::before{display:none}
+.file-badge{text-transform:none;letter-spacing:0;border:0;font-size:11px}
+.btn.primary{font-weight:600}
+
+/* controale proprii în locul celor standard din browser */
+select{appearance:none;min-height:30px;padding:4px 30px 4px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--input-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23858da5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 9px center/14px no-repeat;color:var(--text);font-size:13px;cursor:pointer}
+select:hover{border-color:color-mix(in srgb,var(--muted) 60%,var(--border))}
+.settings-row input[type=checkbox]{appearance:none;flex:none;position:relative;width:36px;height:20px;margin:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--muted) 60%,var(--panel));cursor:pointer;transition:background var(--dur)}
+.settings-row input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform var(--dur) var(--ease)}
+.settings-row input[type=checkbox]:checked{background:var(--accent2)}
+.settings-row input[type=checkbox]:checked::after{transform:translateX(16px)}
+.settings-row input[type=checkbox]:disabled{opacity:.4;cursor:default}
+
+/* butonul de închidere: X, cu textul păstrat pentru cititoarele de ecran */
+#modalClose{display:grid;place-items:center;width:30px;height:30px;padding:0;font-size:0}
+#modalClose::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:var(--ico-x) center/contain no-repeat;mask:var(--ico-x) center/contain no-repeat}
+:root{--ico-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
+#modal>header{background:none}
+
+/* setări: secțiuni în stânga */
+#modal[data-kind="settings"]{width:min(920px,94vw);height:min(680px,88vh)}
+.settings-row>:first-child{flex:1 1 0;min-width:0}
+.settings-row>:not(:first-child){flex:none}
+#modal[data-kind="settings"] #modalBody{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 26px;align-content:start;flex:1}
+.settings-nav{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:2px}
+.settings-nav button{padding:8px 11px;border:0;border-radius:var(--r-md);background:none;color:var(--muted);font-size:13.5px;text-align:left;cursor:pointer}
+.settings-nav button:hover{background:var(--surface-hover);color:var(--text)}
+.settings-nav button[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:600}
+.settings-sec{min-width:0}
+.settings-sec[hidden]{display:none}
+.settings-sec>.settings-row:first-child{padding-top:4px}
+.settings-row:last-child{border-bottom:0}
+@media (max-width:640px){
+  #modal[data-kind="settings"] #modalBody{grid-template-columns:minmax(0,1fr)}
+  .settings-nav{position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px}
+}
+
+/* kanban și agendă */
+.kb-col{border-color:transparent}
+.kb-col>header{border-bottom:0;padding-bottom:4px}
+.kb-card{background:var(--panel);box-shadow:var(--shadow-1)}
+.kb-card:hover{transform:none}
+.kb-date,.day-icon{display:inline-flex;align-items:center;gap:4px}
+.kb-date svg{width:13px;height:13px}
+.day-icon{flex:none;align-self:center;margin-right:2px;color:var(--muted)}
+.day-icon svg{width:15px;height:15px}
+.day-deadline .day-icon{color:var(--c1)}
+.kb-act span{display:block}
+.kb-act svg{display:block;width:13px;height:16px}
+.palette-kind{font:500 11.5px/1 var(--ui-font);letter-spacing:0;text-transform:none;background:none;border:0}
+.gitbar::before{content:"";display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;background:currentColor;-webkit-mask:var(--ico-git) center/contain no-repeat;mask:var(--ico-git) center/contain no-repeat}
+:root{--ico-git:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3v12'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M18 9a9 9 0 0 1-9 9'/%3E%3C/svg%3E")}

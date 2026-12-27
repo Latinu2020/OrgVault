@@ -4,7 +4,7 @@
   var Org = window.OrgModern;
   var MdImport = window.MdImport;
   var FindReplace = window.FindReplace;
-  var APP_VERSION = '3.14.2';
+  var APP_VERSION = '3.15.0';
   var STORE_KEY = 'orgvault.v1';
   var LANG_KEY = 'orgvault.lang';
 
@@ -14,7 +14,7 @@
       search: 'Caută în notițe…  ( / )', newNote: 'Notă nouă', agenda: 'Agendă', graph: 'Graf',
       calendarTab: 'Calendar', linksTab: 'Legături', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
       collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral', structureTab: 'Structură',
-      explorer: 'VAULT', files: 'FIȘIERE', importOrg: 'Importă .org / .md', openFolder: 'Importă folder', noteTab: 'Notă', importOpen: 'Importă / Deschide',
+      explorer: 'Vault', files: 'Fișiere', importOrg: 'Importă .org / .md', openFolder: 'Importă folder', noteTab: 'Notă', importOpen: 'Importă / Deschide',
       downloadNote: 'Descarcă nota', hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
       rename: 'Redenumește', delete: 'Șterge', editor: 'Editor', split: 'Împărțit', render: 'Randare',
       structure: 'Structură', backlinks: 'Backlinkuri', outgoing: 'Linkuri din notă', tags: 'Etichete',
@@ -60,7 +60,7 @@
       search: 'Search notes…  ( / )', newNote: 'New note', agenda: 'Agenda', graph: 'Graph',
       calendarTab: 'Calendar', linksTab: 'Links', clearSearch: 'Clear search', themeTitle: 'Theme',
       collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel', structureTab: 'Outline',
-      explorer: 'VAULT', files: 'FILES', importOrg: 'Import .org / .md', openFolder: 'Import folder', noteTab: 'Note', importOpen: 'Import / Open',
+      explorer: 'Vault', files: 'Files', importOrg: 'Import .org / .md', openFolder: 'Import folder', noteTab: 'Note', importOpen: 'Import / Open',
       downloadNote: 'Download note', hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
       rename: 'Rename', delete: 'Delete', editor: 'Editor', split: 'Split', render: 'Render',
       structure: 'Outline', backlinks: 'Backlinks', outgoing: 'Links from this note', tags: 'Tags',
@@ -131,6 +131,8 @@
   GLYPH_SVG['⧉'] = GLYPH_SVG['⎘']; GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
   // Iconițe Lucide (ISC, vezi THIRD-PARTY-NOTICES.txt) pentru meniuri și paletă.
   Object.assign(GLYPH_SVG, {
+    '⏰': '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
+    '‹': '<path d="m15 18-6-6 6-6" />',
     '↗': '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
     '⧉': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
     '＋': '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 15h6" /><path d="M12 18v-6" />',
@@ -364,6 +366,7 @@
   function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function baseName(name) { return String(name || '').replace(/\.org$/i, ''); }
   function displayName(name) { return baseName(String(name || '').split('/').pop()).replace(/\.canvas$/i, ''); }
+  function folderOf(name) { return String(name).split('/').slice(0, -1).join(' / '); }
   function normalizeName(raw) {
     // Păstrează subfolderele: "Proiecte/Plan" -> "Proiecte/Plan.org"
     var parts = String(raw || '').trim().replace(/\\/g, '/').split('/')
@@ -768,12 +771,11 @@
     if (tabs.indexOf(name) === -1) tabs.push(name);
     lastDiskContent = files[name];
     editor.value = files[name];
-    activeFileName.textContent = name;
-    var tb = $('tbFileName'); if (tb) tb.textContent = name;
+    activeFileName.textContent = displayName(name); activeFileName.title = name;
     var cf = $('crumbFolder');
     if (cf) {
       var slash = name.lastIndexOf('/');
-      cf.textContent = slash > -1 ? 'vault / ' + name.slice(0, slash).split('/').join(' / ') : 'vault';
+      cf.textContent = slash > -1 ? folderOf(name) : 'vault';
     }
     document.title = 'OrgVault — ' + displayName(name);
     renderFileList(searchEl.value || '');
@@ -822,7 +824,6 @@
     if (tabs.indexOf(path) === -1) tabs.push(path);
     $('main').classList.add('canvas-mode');
     document.title = 'OrgVault — ' + displayName(path);
-    var tb = $('tbFileName'); if (tb) tb.textContent = path;
     renderCanvas(path);
     renderFileList(searchEl.value || '');
     renderTabs();
@@ -1269,7 +1270,7 @@
           found++;
           var b = el('button', '', '');
           b.type = 'button';
-          b.appendChild(el('span', '', name));
+          b.appendChild(el('span', '', displayName(name))); b.title = name;
           var sn = el('small', '', Org.plainText(line).slice(0, 90));
           b.appendChild(sn);
           b.addEventListener('click', function () { openFile(name, i); });
@@ -1286,11 +1287,11 @@
     if (!targets.length) outgoingEl.appendChild(el('div', 'empty rp-empty empty-outgoing', t('noOutgoing')));
     targets.forEach(function (tg) {
       var resolved = resolveLink(tg);
-      var label = resolved ? baseName(resolved) + (resolved === tg ? '' : '  →  ' + tg) : tg + '  ＋';
-      var key = label; if (seen[key]) return; seen[key] = true;
+      var label = resolved ? displayName(resolved) : tg + '  ＋';
+      var key = resolved || label; if (seen[key]) return; seen[key] = true;
       var b = el('button', '', label);
       b.type = 'button';
-      b.title = label;
+      b.title = resolved || tg;
       b.addEventListener('click', function () { openOrCreate(tg); });
       outgoingEl.appendChild(b);
       outCount++;
@@ -2017,13 +2018,20 @@
     });
     return out;
   }
+  // „28 dec.” în loc de 2026-12-28; anul apare doar când e altul
+  function dateChip(cls, deadline, iso) {
+    var s = icoSpan(cls, deadline ? '⏰' : '📅'), d = new Date(iso + 'T00:00'), far = d.getFullYear() !== new Date().getFullYear();
+    s.appendChild(document.createTextNode(isNaN(d) ? iso : d.toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'short', year: far ? 'numeric' : undefined })));
+    s.title = iso;
+    return s;
+  }
   function dayItemButton(it) {
     var b = el('button', 'agenda-item day-' + it.kind, '');
-    var icon = { daily: '📅', dated: '📄', scheduled: '▶', deadline: '⏰' }[it.kind] || '';
-    b.appendChild(el('span', 'day-icon', icon));
+    var icon = { daily: '▤', dated: '▤', scheduled: '📅', deadline: '⏰' }[it.kind] || '';
+    b.appendChild(icoSpan('day-icon', icon));
     if (it.keyword) b.appendChild(el('span', 'org-todo org-todo-' + it.keyword.toLowerCase(), it.keyword));
     b.appendChild(el('span', '', it.title || t('untitled')));
-    b.appendChild(el('small', '', it.name));
+    if (displayName(it.name) !== it.title) b.appendChild(el('small', '', displayName(it.name)));
     b.title = (it.title || '') + ' — ' + it.name;
     b.addEventListener('click', function () { if (modalKind) closeModal(); openFile(it.name, it.line); });
     return b;
@@ -2233,13 +2241,13 @@
         if (c.pri) card.appendChild(el('span', 'kb-pri', c.pri));
         card.appendChild(el('div', 'kb-title', c.title || t('untitled')));
         var meta = el('div', 'kb-meta', '');
-        if (c.plan) meta.appendChild(el('span', 'kb-date' + (c.plan.d < today && !isDoneKw(c.kw) ? ' overdue' : ''), (c.plan.k === 'DEADLINE' ? '⏰ ' : '▶ ') + c.plan.d));
+        if (c.plan) meta.appendChild(dateChip('kb-date' + (c.plan.d < today && !isDoneKw(c.kw) ? ' overdue' : ''), c.plan.k === 'DEADLINE', c.plan.d));
         c.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
         if (c.progress) meta.appendChild(el('span', 'kb-progress', '☑ ' + c.progress));
         if (kanbanScope === 'vault') meta.appendChild(el('small', 'kb-file', displayName(c.name)));
         if (meta.childNodes.length) card.appendChild(meta);
         var acts = el('div', 'kb-acts', ''), at = cols.indexOf(kw);
-        [[-1, '◀', ro ? 'Mută la stânga' : 'Move left'], [1, '▶', ro ? 'Mută la dreapta' : 'Move right']].forEach(function (d) {
+        [[-1, '‹', ro ? 'Mută la stânga' : 'Move left'], [1, '›', ro ? 'Mută la dreapta' : 'Move right']].forEach(function (d) {
           var to = cols[at + d[0]];
           if (to) acts.appendChild(cardButton(d[1], d[2], function () { moveKanbanCard(c, to); }));
         });
@@ -2263,7 +2271,7 @@
 
   /* ---------------- planificare ---------------- */
   function cardButton(text, label, fn) {
-    var b = el('button', 'kb-act', text); b.type = 'button';
+    var b = el('button', 'kb-act', ''); b.type = 'button'; b.appendChild(icoSpan('', text));
     b.title = label; b.setAttribute('aria-label', label);
     b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
     b.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
@@ -2339,7 +2347,7 @@
         var card = el('article', 'kb-card' + (i.pri ? ' pri-' + i.pri.toLowerCase() : ''), ''); card.draggable = true; card.tabIndex = 0;
         card.appendChild(el('div', 'kb-title', i.title || t('untitled')));
         var meta = el('div', 'kb-meta', '');
-        if (i.date) meta.appendChild(el('span', 'kb-date' + (i.date < today ? ' overdue' : ''), (i.deadline ? '⏰ ' : '▶ ') + i.date));
+        if (i.date) meta.appendChild(dateChip('kb-date' + (i.date < today ? ' overdue' : ''), i.deadline, i.date));
         i.tags.forEach(function (tg) { meta.appendChild(el('span', 'org-tag', tg)); });
         meta.appendChild(el('small', 'kb-file', displayName(i.name)));
         card.appendChild(meta);
@@ -2556,7 +2564,7 @@
           ordered.slice(0, 30).forEach(function (name) {
             var isTab = tabs.indexOf(name) > -1;
             items.push({
-              type: 'note', label: baseName(name), hint: name, kind: isTab ? 'tab' : '.org',
+              type: 'note', label: displayName(name), hint: folderOf(name), kind: isTab ? (lang === 'ro' ? 'deschisă' : 'open') : '',
               run: (function (nm) { return function () { openFile(nm); }; })(name)
             });
           });
@@ -2568,7 +2576,7 @@
             else if (disp.indexOf(qf) > -1) score = 1;
             else if (nm.indexOf(qf) > -1) score = 2;
             if (score > -1) {
-              scored.push({ score: score, type: 'note', label: baseName(name), hint: name, kind: '.org', run: (function (nm2) { return function () { openFile(nm2); }; })(name) });
+              scored.push({ score: score, type: 'note', label: displayName(name), hint: folderOf(name), run: (function (nm2) { return function () { openFile(nm2); }; })(name) });
             }
             var found = 0;
             Org.parseHeadings(files[name]).forEach(function (h) {
@@ -5006,6 +5014,7 @@
     if (!data || !data.root) return false;
     try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
     applyFolderData(data, 'electron', data.root, false);
+    setTimeout(autoBackup, 5000); // mai târziu, ca să nu încetinească deschiderea
     return true;
   }
   async function openBrowserVault() {
@@ -5089,14 +5098,14 @@
     if (!bridge()) {
       statusEl.textContent = t('gitDesktopHint');
       statusEl.className = 'git-status';
-      bar.textContent = '⑂ Git —';
+      bar.textContent = 'Git';
       setScmBadge(0);
       setGitButtons({});
       return;
     }
     if (vaultMode !== 'electron' || !vaultRoot) {
       statusEl.textContent = t('noFolder');
-      bar.textContent = '⑂ —';
+      bar.textContent = 'Git';
       setScmBadge(0);
       setGitButtons({});
       return;
@@ -5106,7 +5115,7 @@
       statusEl.className = 'git-status';
       if (!st || !st.isRepo) {
         statusEl.textContent = t('gitNotRepo');
-        bar.textContent = '⑂ git';
+        bar.textContent = 'Git';
         setScmBadge(0);
         setGitButtons({ gitInitBtn: true });
         return;
@@ -5116,7 +5125,7 @@
       if (st.behind) parts.push('↓' + st.behind);
       parts.push(st.changes.length + ' ' + t('gitChangesWord'));
       statusEl.textContent = parts.join(' · ') + (st.remote ? '\n' + st.remote : '');
-      bar.textContent = '⑂ ' + st.branch + ' · ' + st.changes.length + ' ●';
+      bar.textContent = st.branch + (st.changes.length ? ' · ' + st.changes.length : '');
       setScmBadge(st.changes.length);
       renderConflicts(st);
       st.changes.slice(0, 40).forEach(function (ch) {
@@ -5128,7 +5137,7 @@
     } catch (e) {
       statusEl.className = 'git-status err';
       statusEl.textContent = String(e && e.message || e).slice(0, 240);
-      bar.textContent = '⑂ ✕';
+      bar.textContent = 'Git ✕';
       setGitButtons({ gitInitBtn: true });
     }
   }
@@ -5168,6 +5177,15 @@
     else openBrowserVault();
   });
   applyAutoCommit();
+  // Backup automat (aplicația .exe): verifică din oră în oră dacă există copia de azi.
+  var lastBackup = null;
+  function backupOn() { try { return localStorage.getItem('orgvault.autobackup') !== '0'; } catch (e) { return true; } }
+  async function autoBackup() {
+    if (!backupOn() || vaultMode !== 'electron' || !bridge() || !bridge().autoBackup) return;
+    try { lastBackup = await bridge().autoBackup(stickyBackup()) || lastBackup; }
+    catch (e) { showToast((lang === 'ro' ? 'Backup-ul automat nu a reușit: ' : 'Automatic backup failed: ') + String(e && e.message || e).slice(0, 120), 'err'); }
+  }
+  setInterval(autoBackup, 3600 * 1000);
   $('refreshFolderBtn').addEventListener('click', function () { reloadCurrentFolder(); });
   $('gitSyncBtn').addEventListener('click', function () { gitAction('sync'); });
   $('gitPullBtn').addEventListener('click', function () { gitAction('pull'); });
@@ -5443,13 +5461,27 @@
     });
     row(ro2 ? 'Resetează aspectul' : 'Reset appearance', ro2 ? 'Accent, densitate, text și layout-ul panourilor (lățimi, taburi, secțiuni).' : 'Accent, density, text size and panel layout (widths, tabs, sections).', rb);
   }
+  var settingsTab = 'look';
   function renderSettings() {
     modalBody.innerHTML = '';
-    var ro2 = lang === 'ro';
+    var ro2 = lang === 'ro', sec = {}, nav = el('nav', 'settings-nav', '');
+    modalBody.appendChild(nav);
+    [['look', ro2 ? 'Aspect' : 'Appearance'], ['notes', ro2 ? 'Note și calendar' : 'Notes and calendar'], ['vault', ro2 ? 'Vault și siguranță' : 'Vault and safety'], ['sticky', 'Sticky notes'], ['about', ro2 ? 'Despre' : 'About']].forEach(function (d) {
+      var b = el('button', '', d[1]), s = sec[d[0]] = el('section', 'settings-sec', ''); b.type = 'button'; b.setAttribute('data-sec', d[0]);
+      b.addEventListener('click', function () { settingsTab = d[0]; showTab(); modalBody.scrollTop = 0; });
+      nav.appendChild(b); modalBody.appendChild(s);
+    });
+    function showTab() {
+      nav.querySelectorAll('button').forEach(function (b) {
+        var id = b.getAttribute('data-sec'), on = id === settingsTab;
+        b.setAttribute('aria-current', String(on)); sec[id].hidden = !on;
+      });
+    }
+    showTab();
     var rowTheme = el('div', 'settings-row', '');
     var lt = el('div', '', '');
     lt.appendChild(el('strong', '', t('theme')));
-    lt.appendChild(el('div', 'desc', 'Nord Night · Tokyo Night · City Lights · Midnight'));
+    lt.appendChild(el('div', 'desc', ro2 ? 'Culorile întregii aplicații.' : 'Colours of the whole app.'));
     var sel = el('select', 'theme-select-settings', '');
     ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
       var o = el('option', '', ({ 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
@@ -5457,8 +5489,7 @@
     });
     sel.addEventListener('change', function () { applyTheme(sel.value); });
     rowTheme.appendChild(lt); rowTheme.appendChild(sel);
-    modalBody.appendChild(rowTheme);
-    renderAppearanceRows(modalBody, ro2);
+    sec.look.appendChild(rowTheme);
 
     var rowFont = el('div', 'settings-row', ''), lf = el('div', 'grow', '');
     lf.appendChild(el('strong', '', ro2 ? 'Font' : 'Font'));
@@ -5470,7 +5501,8 @@
     selFont.value = window.OVAppearance.get().font;
     selFont.addEventListener('change', function () { window.OVAppearance.set({ font: selFont.value }); });
     rowFont.appendChild(lf); rowFont.appendChild(selFont);
-    modalBody.appendChild(rowFont);
+    sec.look.appendChild(rowFont);
+    renderAppearanceRows(sec.look, ro2);
 
     var rowSound = el('div', 'settings-row', ''), lsn = el('div', 'grow', '');
     lsn.appendChild(el('strong', '', ro2 ? 'Sunet la memento' : 'Reminder sound'));
@@ -5485,7 +5517,7 @@
     var chkSound = el('input', '', ''); chkSound.type = 'checkbox'; chkSound.id = 'soundChk'; chkSound.checked = soundOn();
     chkSound.addEventListener('change', function () { try { localStorage.setItem(SOUND_KEY, chkSound.checked ? '1' : '0'); } catch (e) { /* noop */ } });
     rowSound.appendChild(lsn); rowSound.appendChild(bTest); rowSound.appendChild(chkSound);
-    modalBody.appendChild(rowSound);
+    sec.notes.appendChild(rowSound);
 
     var rowLive = el('div', 'settings-row', '');
     var ll = el('div', 'grow', '');
@@ -5494,7 +5526,7 @@
     var chkLive = el('input', '', ''); chkLive.type = 'checkbox'; chkLive.checked = liveEnabled;
     chkLive.addEventListener('change', function () { setLiveEnabled(chkLive.checked); });
     rowLive.appendChild(ll); rowLive.appendChild(chkLive);
-    modalBody.appendChild(rowLive);
+    sec.notes.appendChild(rowLive);
 
     var rowVault = el('div', 'settings-row', '');
     var lv = el('div', 'grow', '');
@@ -5503,7 +5535,7 @@
     var bFolder = el('button', 'btn small', t('openVaultFolder'));
     bFolder.addEventListener('click', function () { closeModal(); $('folderBtn').click(); });
     rowVault.appendChild(lv); rowVault.appendChild(bFolder);
-    modalBody.appendChild(rowVault);
+    sec.vault.appendChild(rowVault);
 
     var rowStart = el('div', 'settings-row', '');
     var lsStart = el('div', 'grow', '');
@@ -5521,7 +5553,7 @@
       try { chkStart.checked = await bridge().setStartupStickies(chkStart.checked); } catch (e) { /* noop */ }
     });
     rowStart.appendChild(lsStart); rowStart.appendChild(chkStart);
-    modalBody.appendChild(rowStart);
+    sec.sticky.appendChild(rowStart);
 
     var rowHot = el('div', 'settings-row', '');
     var lh = el('div', 'grow', '');
@@ -5548,7 +5580,7 @@
     });
     hotWrap.appendChild(hotInp); hotWrap.appendChild(bHot);
     rowHot.appendChild(lh); rowHot.appendChild(hotWrap);
-    modalBody.appendChild(rowHot);
+    sec.sticky.appendChild(rowHot);
 
     var rowSync = el('div', 'settings-row', ''), ls = el('div', 'grow', '');
     ls.appendChild(el('strong', '', ro2 ? 'Sincronizare automată cu GitHub / GitLab' : 'Automatic GitHub / GitLab sync'));
@@ -5559,7 +5591,7 @@
     try { chkSync.checked = localStorage.getItem(SYNC_KEY) === '1'; } catch (e) { /* noop */ }
     chkSync.addEventListener('change', function () { try { localStorage.setItem(SYNC_KEY, chkSync.checked ? '1' : '0'); } catch (e) { /* noop */ } applyAutoSync(); });
     rowSync.appendChild(ls); rowSync.appendChild(chkSync);
-    modalBody.appendChild(rowSync);
+    sec.vault.appendChild(rowSync);
 
     var rowAuto = el('div', 'settings-row', '');
     var la = el('div', 'grow', '');
@@ -5569,7 +5601,7 @@
     try { chkAuto.checked = localStorage.getItem('orgvault.autocommit') === '1'; } catch (e) { /* noop */ }
     chkAuto.addEventListener('change', function () { try { localStorage.setItem('orgvault.autocommit', chkAuto.checked ? '1' : '0'); } catch (e) { /* noop */ } applyAutoCommit(); });
     rowAuto.appendChild(la); rowAuto.appendChild(chkAuto);
-    modalBody.appendChild(rowAuto);
+    sec.vault.appendChild(rowAuto);
 
     [['weekStart', ro2 ? 'Săptămâna începe duminica' : 'Week starts on Sunday', ro2 ? 'Implicit luni.' : 'Monday by default.'],
      ['weekNums', ro2 ? 'Numărul săptămânii în calendar' : 'Show week numbers in calendar', ro2 ? 'Coloană ISO în stânga lunii.' : 'ISO column left of the month.']].forEach(function (def) {
@@ -5583,7 +5615,7 @@
         try { localStorage.setItem('orgvault.cal', JSON.stringify(next)); } catch (e) { /* noop */ }
         scheduleRightCal();
       });
-      row.appendChild(lab); row.appendChild(chk); modalBody.appendChild(row);
+      row.appendChild(lab); row.appendChild(chk); sec.notes.appendChild(row);
     });
 
     var rowBackup = el('div', 'settings-row', '');
@@ -5605,14 +5637,27 @@
       } catch (e) { lb.lastChild.textContent = '✕ ' + String(e && e.message || e).slice(0, 120); }
     });
     rowBackup.appendChild(lb); rowBackup.appendChild(bBackup);
-    modalBody.appendChild(rowBackup);
+    sec.vault.appendChild(rowBackup);
+
+    var rowDaily = el('div', 'settings-row', ''), ld = el('div', 'grow', ''), hasDaily = !!(bridge() && bridge().autoBackup);
+    ld.appendChild(el('strong', '', ro2 ? 'Backup automat zilnic' : 'Automatic daily backup'));
+    ld.appendChild(el('div', 'desc', !hasDaily ? (ro2 ? 'Doar în aplicația .exe.' : 'Desktop app only.')
+      : (ro2 ? 'O copie pe zi, cu ultimele 7 păstrate pe acest calculator.' : 'One copy a day; the last 7 are kept on this computer.')
+        + (lastBackup ? (ro2 ? ' Ultima: ' : ' Last: ') + lastBackup.day + '.' : '')
+        + (lastBackup && lastBackup.notesOnly ? (ro2 ? ' Vaultul e mare, deci fără atașamente.' : ' The vault is large, so attachments are left out.') : '')));
+    var bDaily = el('button', 'btn small', ro2 ? 'Vezi copiile' : 'Show copies'); bDaily.type = 'button'; bDaily.hidden = !hasDaily || vaultMode !== 'electron';
+    bDaily.addEventListener('click', function () { bridge().openBackups(); });
+    var chkDaily = el('input', '', ''); chkDaily.type = 'checkbox'; chkDaily.id = 'autoBackupChk'; chkDaily.disabled = !hasDaily; chkDaily.checked = hasDaily && backupOn();
+    chkDaily.addEventListener('change', function () { try { localStorage.setItem('orgvault.autobackup', chkDaily.checked ? '1' : '0'); } catch (e) { /* noop */ } autoBackup(); });
+    rowDaily.appendChild(ld); rowDaily.appendChild(bDaily); rowDaily.appendChild(chkDaily);
+    sec.vault.appendChild(rowDaily);
 
     if (bridge() && vaultMode === 'electron' && bridge().trashList) {
       var hTrash = el('h3', '', ro2 ? 'Coș (notițe șterse)' : 'Trash (deleted notes)');
       hTrash.style.margin = '18px 0 6px';
-      modalBody.appendChild(hTrash);
+      sec.vault.appendChild(hTrash);
       var trashBox = el('div', '', '');
-      modalBody.appendChild(trashBox);
+      sec.vault.appendChild(trashBox);
       bridge().trashList().then(function (list) {
         if (!list.length) trashBox.appendChild(el('p', 'empty', ro2 ? 'Coșul este gol.' : 'Trash is empty.'));
         list.slice(0, 30).forEach(function (it) {
@@ -5628,10 +5673,10 @@
       }).catch(function () { /* fără coș */ });
     }
 
-    var hSticky = el('h3', '', t('stickyNew'));
+    var hSticky = el('h3', '', ro2 ? 'Notele tale sticky' : 'Your stickies');
     hSticky.style.margin = '18px 0 6px';
-    modalBody.appendChild(hSticky);
-    if (!stickies.length) modalBody.appendChild(el('p', 'empty', lang === 'ro' ? 'Niciun sticky încă. Apasă butonul sticky din ribbon.' : 'No stickies yet. Press the sticky button in the ribbon.'));
+    sec.sticky.appendChild(hSticky);
+    if (!stickies.length) sec.sticky.appendChild(el('p', 'empty', lang === 'ro' ? 'Niciun sticky încă. Apasă butonul sticky din ribbon.' : 'No stickies yet. Press the sticky button in the ribbon.'));
     else {
       var bulk = el('div', 'sticky-bulk', '');
       var bOpenAll = el('button', 'btn small', lang === 'ro' ? 'Deschide toate' : 'Open all'); bOpenAll.type = 'button';
@@ -5639,7 +5684,7 @@
       var bCloseAll = el('button', 'btn small', lang === 'ro' ? 'Închide toate' : 'Close all'); bCloseAll.type = 'button';
       bCloseAll.addEventListener('click', function () { stickies.forEach(function (s) { closeSticky(s); }); renderSettings(); });
       bulk.appendChild(bOpenAll); bulk.appendChild(bCloseAll);
-      modalBody.appendChild(bulk);
+      sec.sticky.appendChild(bulk);
     }
     stickies.forEach(function (s) {
       var row = el('div', 'sticky-row', '');
@@ -5668,12 +5713,11 @@
         saveStore(); renderSettings();
       });
       row.appendChild(grow); row.appendChild(bOpen); row.appendChild(bDup); row.appendChild(bClose); row.appendChild(bDel);
-      modalBody.appendChild(row);
+      sec.sticky.appendChild(row);
     });
     var about = el('div', 'about-body', '');
-    about.style.marginTop = '16px';
     String(t('aboutBody')).split('\n\n').forEach(function (para) { about.appendChild(el('p', '', para)); });
-    modalBody.appendChild(about);
+    sec.about.appendChild(about);
   }
 
   /* ---------------- istoric versiuni: modal + restaurare ---------------- */

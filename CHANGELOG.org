@@ -388,3 +388,7 @@ inner headlines.
 
 * OrgVault 3.14.2 — Sticky notes în backup / Sticky notes in the backup
 - Backup-ul .zip cuprinde și sticky notes, în =_sticky-notes/= / The .zip backup now includes sticky notes.
+
+* OrgVault 3.15.0 — backup automat și interfață mai curată / automatic backup and a cleaner interface
+- Backup automat zilnic în aplicația Windows, cu ultimele 7 copii / Automatic daily backup in the Windows app, last 7 kept.
+- Interfață mai curată: setări pe secțiuni, comutatoare și liste proprii, etichete de stare discrete, nume fără repetiții, temă luminoasă nouă / Cleaner interface: settings in sections, own switches and lists, calmer state labels, no repeated names, new light theme.

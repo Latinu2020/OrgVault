@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   readBinary: (relPath) => ipcRenderer.invoke('vault:read-binary', { relPath }),
   trashList: () => ipcRenderer.invoke('vault:trash-list'),
   trashRestore: (id) => ipcRenderer.invoke('vault:trash-restore', { id }),
+  autoBackup: (extra) => ipcRenderer.invoke('vault:auto-backup', extra),
+  openBackups: () => ipcRenderer.invoke('vault:open-backups'),
   backupVault: (extra) => ipcRenderer.invoke('vault:backup', extra),
   saveBinary: (bytes, suggestedName, filters) => ipcRenderer.invoke('file:save-binary', { bytes, suggestedName, filters }),
   onVaultChanged: (cb) => ipcRenderer.on('vault:changed', (event, payload) => cb(payload)),
