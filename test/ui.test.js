@@ -1069,6 +1069,17 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.waitForFunction(() => window.__zipped.length > 0);
     assert((await page.evaluate(() => window.__zipped)).includes('Board.canvas'), 'backup includes canvases');
     check('Browser backup includes canvases');
+    // și sticky notes, care altfel stau doar în memoria aplicației (două cu același titlu rămân două)
+    await page.keyboard.press('Escape');
+    await page.click('#ribbonSticky'); await page.click('#ribbonSticky');
+    await page.evaluate(() => { window.__zipped = []; });
+    await page.click('#ribbonSettings');
+    await page.click('#modalBody button:has-text("Backup"), #modalBody button:has-text(".zip")');
+    await page.waitForFunction(() => window.__zipped.length > 0);
+    const kept = (await page.evaluate(() => window.__zipped)).filter((n) => n.startsWith('_sticky-notes/'));
+    assert.strictEqual(new Set(kept.map((n) => n.toLowerCase())).size, 2, kept.join());
+    await page.keyboard.press('Escape');
+    check('Browser backup includes sticky notes');
 
     // textele de sincronizare numesc și GitLab, în ambele limbi
     for (const lg of ['ro', 'en']) {
