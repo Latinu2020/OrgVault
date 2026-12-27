@@ -1087,6 +1087,22 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.keyboard.press('Escape');
     check('Browser backup includes sticky notes');
 
+    // Ctrl+E apoi Ctrl+H: cursorul ajunge imediat unde trebuie și nu mai e mutat după aceea (altfel textul scris repede intră în alt câmp)
+    const focus = await page.evaluate(async () => {
+      const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, cancelable: true }));
+      const id = () => document.activeElement.id, out = [];
+      key('h'); document.getElementById('modalClose').click(); // închide tabla deschisă, arată nota
+      document.querySelector('[data-view="preview"]').click();
+      key('e'); out.push(id());
+      key('h'); out.push(id());
+      document.getElementById('replaceWith').focus();
+      await new Promise((r) => setTimeout(r, 120));
+      return out.concat(id());
+    });
+    assert.deepStrictEqual(focus, ['editor', 'replaceFind', 'replaceWith']);
+    await page.keyboard.press('Escape');
+    check('Find and replace takes the cursor at once and never moves it back');
+
     // textele de sincronizare numesc și GitLab, în ambele limbi
     for (const lg of ['ro', 'en']) {
       await page.evaluate((lg) => localStorage.setItem('orgvault.lang', lg), lg);

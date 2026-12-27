@@ -2805,10 +2805,7 @@
 
     modalBody.appendChild(wrap);
     updateReplacePreview();
-    setTimeout(function () {
-      if (overlay.hidden || modalKind !== 'replace') return;
-      try { findInp.focus(); findInp.select(); } catch (e) { /* noop */ }
-    }, 40);
+    findInp.focus(); findInp.select(); // imediat: mai târziu ar muta cursorul în timp ce scrii
   }
   async function applyReplaceAll() {
     var ro = lang === 'ro';
@@ -4720,7 +4717,7 @@
     saveStore();
   }
   function toggleEditRead() {
-    if (currentView === 'preview') { setView('editor'); setTimeout(function () { editor.focus(); }, 30); }
+    if (currentView === 'preview') { setView('editor'); editor.focus(); }
     else setView('preview');
   }
   function focusSearch() {
