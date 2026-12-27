@@ -5006,6 +5006,7 @@
     if (!data || !data.root) return false;
     try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
     applyFolderData(data, 'electron', data.root, false);
+    setTimeout(autoBackup, 5000); // mai târziu, ca să nu încetinească deschiderea
     return true;
   }
   async function openBrowserVault() {
@@ -5168,6 +5169,15 @@
     else openBrowserVault();
   });
   applyAutoCommit();
+  // Backup automat (aplicația .exe): verifică din oră în oră dacă există copia de azi.
+  var lastBackup = null;
+  function backupOn() { try { return localStorage.getItem('orgvault.autobackup') !== '0'; } catch (e) { return true; } }
+  async function autoBackup() {
+    if (!backupOn() || vaultMode !== 'electron' || !bridge() || !bridge().autoBackup) return;
+    try { lastBackup = await bridge().autoBackup(stickyBackup()) || lastBackup; }
+    catch (e) { showToast((lang === 'ro' ? 'Backup-ul automat nu a reușit: ' : 'Automatic backup failed: ') + String(e && e.message || e).slice(0, 120), 'err'); }
+  }
+  setInterval(autoBackup, 3600 * 1000);
   $('refreshFolderBtn').addEventListener('click', function () { reloadCurrentFolder(); });
   $('gitSyncBtn').addEventListener('click', function () { gitAction('sync'); });
   $('gitPullBtn').addEventListener('click', function () { gitAction('pull'); });
@@ -5606,6 +5616,19 @@
     });
     rowBackup.appendChild(lb); rowBackup.appendChild(bBackup);
     modalBody.appendChild(rowBackup);
+
+    var rowDaily = el('div', 'settings-row', ''), ld = el('div', 'grow', ''), hasDaily = !!(bridge() && bridge().autoBackup);
+    ld.appendChild(el('strong', '', ro2 ? 'Backup automat zilnic' : 'Automatic daily backup'));
+    ld.appendChild(el('div', 'desc', !hasDaily ? (ro2 ? 'Doar în aplicația .exe.' : 'Desktop app only.')
+      : (ro2 ? 'O copie pe zi, cu ultimele 7 păstrate pe acest calculator.' : 'One copy a day; the last 7 are kept on this computer.')
+        + (lastBackup ? (ro2 ? ' Ultima: ' : ' Last: ') + lastBackup.day + '.' : '')
+        + (lastBackup && lastBackup.notesOnly ? (ro2 ? ' Vaultul e mare, deci fără atașamente.' : ' The vault is large, so attachments are left out.') : '')));
+    var bDaily = el('button', 'btn small', ro2 ? 'Vezi copiile' : 'Show copies'); bDaily.type = 'button'; bDaily.hidden = !hasDaily || vaultMode !== 'electron';
+    bDaily.addEventListener('click', function () { bridge().openBackups(); });
+    var chkDaily = el('input', '', ''); chkDaily.type = 'checkbox'; chkDaily.id = 'autoBackupChk'; chkDaily.disabled = !hasDaily; chkDaily.checked = hasDaily && backupOn();
+    chkDaily.addEventListener('change', function () { try { localStorage.setItem('orgvault.autobackup', chkDaily.checked ? '1' : '0'); } catch (e) { /* noop */ } autoBackup(); });
+    rowDaily.appendChild(ld); rowDaily.appendChild(bDaily); rowDaily.appendChild(chkDaily);
+    modalBody.appendChild(rowDaily);
 
     if (bridge() && vaultMode === 'electron' && bridge().trashList) {
       var hTrash = el('h3', '', ro2 ? 'Coș (notițe șterse)' : 'Trash (deleted notes)');

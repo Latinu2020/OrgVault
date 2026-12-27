@@ -3,6 +3,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut, screen, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { autoSync } = require('./gitsync');
 const { execFile } = require('child_process');
 const OrgZip = require('../zip.js');
@@ -324,6 +325,44 @@ ipcMain.handle('vault:trash-restore', async (event, payload) => {
   return path.relative(vaultRoot, to).split(path.sep).join('/');
 });
 // Backup: tot vaultul (fără .git, .trash, node_modules) într-un .zip ales de utilizator.
+const vaultFiles = () => walkFiles(vaultRoot, vaultRoot, new Set(['.git', '.trash', 'node_modules']), []);
+async function backupEntries(list, extra) {
+  const entries = [];
+  for (const f of list) entries.push({ name: f.rel, data: await fs.promises.readFile(f.full) });
+  for (const e of Array.isArray(extra) ? extra : []) entries.push({ name: String(e.name), data: String(e.data) });
+  return entries;
+}
+// Backup automat: o copie pe zi pentru fiecare vault, în datele aplicației (nu în vault, ca să nu ajungă în Git).
+const KEEP_BACKUPS = 7;
+const AUTO_BACKUP_MAX = 300 * 1024 * 1024;
+const backupDir = () => path.join(app.getPath('userData'), 'backups',
+  path.basename(vaultRoot) + '-' + crypto.createHash('sha1').update(vaultRoot).digest('hex').slice(0, 8));
+ipcMain.handle('vault:auto-backup', async (event, extra) => {
+  if (!vaultRoot) return null;
+  const now = new Date(), two = n => String(n).padStart(2, '0');
+  const day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());
+  const dir = backupDir(), target = path.join(dir, 'OrgVault-backup-' + day + '.zip');
+  if (fs.existsSync(target)) return { created: false, day };
+  let list = await vaultFiles();
+  if (!list.length) return null; // un folder golit sau deconectat nu împinge afară copiile bune
+  let size = 0;
+  for (const f of list) size += (await fs.promises.stat(f.full)).size;
+  // shortcut: zip-ul se face în memorie; peste limită intră doar notele și tablele, schimbă dacă zip.js scrie direct pe disc
+  const notesOnly = size > AUTO_BACKUP_MAX;
+  if (notesOnly) list = list.filter(f => /\.(org|canvas)$/i.test(f.rel));
+  const data = Buffer.from(OrgZip.zip(await backupEntries(list, extra)));
+  await fs.promises.mkdir(dir, { recursive: true });
+  await fs.promises.writeFile(target + '.tmp', data);
+  await fs.promises.rename(target + '.tmp', target); // o întrerupere nu lasă un zip pe jumătate
+  const old = (await fs.promises.readdir(dir)).filter(n => /^OrgVault-backup-\d{4}-\d{2}-\d{2}\.zip$/.test(n)).sort().slice(0, -KEEP_BACKUPS);
+  for (const n of old) await fs.promises.unlink(path.join(dir, n));
+  return { created: true, day, notesOnly };
+});
+ipcMain.handle('vault:open-backups', async () => {
+  if (!vaultRoot) return false;
+  await fs.promises.mkdir(backupDir(), { recursive: true });
+  return (await shell.openPath(backupDir())) === '';
+});
 ipcMain.handle('vault:backup', async (event, extra) => {
   if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   const parent = BrowserWindow.fromWebContents(event.sender);
@@ -334,10 +373,7 @@ ipcMain.handle('vault:backup', async (event, extra) => {
     filters: [{ name: 'ZIP (.zip)', extensions: ['zip'] }]
   });
   if (result.canceled || !result.filePath) return null;
-  const list = await walkFiles(vaultRoot, vaultRoot, new Set(['.git', '.trash', 'node_modules']), []);
-  const entries = [];
-  for (const f of list) entries.push({ name: f.rel, data: await fs.promises.readFile(f.full) });
-  for (const e of Array.isArray(extra) ? extra : []) entries.push({ name: String(e.name), data: String(e.data) });
+  const entries = await backupEntries(await vaultFiles(), extra);
   await fs.promises.writeFile(result.filePath, Buffer.from(OrgZip.zip(entries)));
   return { path: result.filePath, count: entries.length };
 });

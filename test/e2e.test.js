@@ -187,6 +187,23 @@ async function waitUntil(fn, message, timeout = 10000) {
     await mainPage.keyboard.press('Escape');
     check('Vault backup includes sticky notes');
 
+    // ---- backup automat: o copie pe zi, ultimele 7 ----
+    const backups = path.join(userData, 'backups');
+    const zips = () => { const d = fs.existsSync(backups) ? fs.readdirSync(backups) : []; return d.length ? fs.readdirSync(path.join(backups, d[0])).sort() : []; };
+    await waitUntil(async () => zips().length === 1, 'automatic backup at start');
+    const zipDir = path.join(backups, fs.readdirSync(backups)[0]), today = zips()[0];
+    assert(fs.readFileSync(path.join(zipDir, today)).includes('Alpha.org'));
+    const runBackup = () => mainPage.evaluate(() => window.orgvaultElectron.autoBackup([{ name: '_sticky-notes/x.org', data: 'x' }]));
+    assert.strictEqual((await runBackup()).created, false, 'one backup a day');
+    fs.unlinkSync(path.join(zipDir, today));
+    for (let i = 1; i <= 9; i++) fs.writeFileSync(path.join(zipDir, 'OrgVault-backup-2020-01-0' + i + '.zip'), 'old');
+    fs.writeFileSync(path.join(zipDir, 'al meu.zip'), 'keep');
+    assert.strictEqual((await runBackup()).created, true);
+    assert.deepStrictEqual(zips().filter((n) => /^OrgVault/.test(n)), [4, 5, 6, 7, 8, 9].map((i) => 'OrgVault-backup-2020-01-0' + i + '.zip').concat(today));
+    assert(zips().includes('al meu.zip'), 'other files are never deleted');
+    assert(fs.readFileSync(path.join(zipDir, today)).includes('_sticky-notes/x.org'));
+    check('A daily backup is made automatically and the last 7 are kept');
+
     // ---- foldere reale pe disc ----
     await mainPage.click('#newFolderBtn');
     await mainPage.fill('#promptInput', 'Proiecte/Gol');
