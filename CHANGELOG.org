@@ -385,3 +385,6 @@ inner headlines.
 * OrgVault 3.14.1 — Fluență și stabilitate / Smoother and safer
 - Mai fluent: zoom, scris și mutat pe table mari; tastare în vaulturi mari / Smoother boards and typing in large vaults.
 - „Salvat” nu mai apare când salvarea nu reușește / A failed save is no longer reported as saved.
+
+* Nepublicat / Unreleased
+- Backup-ul .zip cuprinde și sticky notes, în =_sticky-notes/= / The .zip backup now includes sticky notes.

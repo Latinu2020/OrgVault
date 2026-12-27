@@ -324,7 +324,7 @@ ipcMain.handle('vault:trash-restore', async (event, payload) => {
   return path.relative(vaultRoot, to).split(path.sep).join('/');
 });
 // Backup: tot vaultul (fără .git, .trash, node_modules) într-un .zip ales de utilizator.
-ipcMain.handle('vault:backup', async (event) => {
+ipcMain.handle('vault:backup', async (event, extra) => {
   if (!vaultRoot) throw new Error(tr('Niciun folder vault deschis', 'No vault folder open'));
   const parent = BrowserWindow.fromWebContents(event.sender);
   const day = new Date().toISOString().slice(0, 10);
@@ -337,6 +337,7 @@ ipcMain.handle('vault:backup', async (event) => {
   const list = await walkFiles(vaultRoot, vaultRoot, new Set(['.git', '.trash', 'node_modules']), []);
   const entries = [];
   for (const f of list) entries.push({ name: f.rel, data: await fs.promises.readFile(f.full) });
+  for (const e of Array.isArray(extra) ? extra : []) entries.push({ name: String(e.name), data: String(e.data) });
   await fs.promises.writeFile(result.filePath, Buffer.from(OrgZip.zip(entries)));
   return { path: result.filePath, count: entries.length };
 });

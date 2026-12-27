@@ -178,6 +178,15 @@ async function waitUntil(fn, message, timeout = 10000) {
     await stickyClosePromise;
     check('Sticky window closes cleanly');
 
+    const zipPath = path.join(tmpDir, 'backup.zip');
+    await electronApp.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, zipPath);
+    await mainPage.click('#ribbonSettings');
+    await mainPage.click('#modalBody button:has-text("Create backup")');
+    await waitUntil(async () => fs.existsSync(zipPath) && fs.readFileSync(zipPath).includes('Alpha.org'), 'backup zip written');
+    assert(fs.readFileSync(zipPath).includes('_sticky-notes/'), 'backup includes sticky notes');
+    await mainPage.keyboard.press('Escape');
+    check('Vault backup includes sticky notes');
+
     // ---- foldere reale pe disc ----
     await mainPage.click('#newFolderBtn');
     await mainPage.fill('#promptInput', 'Proiecte/Gol');

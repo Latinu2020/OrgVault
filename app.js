@@ -5182,6 +5182,17 @@
   /* ---------------- sticky notes pe ecran ---------------- */
   var stickyFileHandles = {};
   function newStickyId() { return 'sticky-' + Date.now().toString(36) + Math.floor(Math.random() * 999); }
+  // sticky notes există doar în memoria aplicației: intră în backup ca fișiere .org
+  function stickyBackup() {
+    var used = {};
+    return stickies.map(function (s) {
+      var base = '_sticky-notes/' + (String(s.title || '').replace(/[\\/:*?"<>|]/g, '-').trim().slice(0, 80) || 'Sticky');
+      var name = base + '.org', n = 1;
+      while (used[name.toLowerCase()]) name = base + ' ' + (++n) + '.org';
+      used[name.toLowerCase()] = true;
+      return { name: name, data: String(s.body || '') };
+    });
+  }
   function stickyById(id) { return stickies.filter(function (s) { return s.id === id; })[0] || null; }
   function createSticky(init) {
     var s = Object.assign({
@@ -5583,11 +5594,11 @@
     bBackup.addEventListener('click', async function () {
       try {
         if (bridge() && vaultMode === 'electron' && bridge().backupVault) {
-          var r = await bridge().backupVault();
+          var r = await bridge().backupVault(stickyBackup());
           if (r) lb.lastChild.textContent = '✓ ' + r.count + ' ' + (ro2 ? 'fișiere' : 'files') + ' → ' + r.path;
         } else {
           var entries = Object.keys(files).map(function (n) { return { name: n, data: files[n] }; })
-            .concat(Object.keys(canvases).map(function (n) { return { name: n, data: canvases[n] }; }));
+            .concat(Object.keys(canvases).map(function (n) { return { name: n, data: canvases[n] }; }), stickyBackup());
           downloadBytes('OrgVault-backup-' + isoOfDate(new Date()) + '.zip', OrgZip.zip(entries), 'application/zip');
           lb.lastChild.textContent = '✓ ' + entries.length + ' ' + (ro2 ? 'fișiere' : 'files');
         }

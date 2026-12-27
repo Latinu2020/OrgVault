@@ -95,7 +95,7 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 
 ### Sync, safety and export
 - Optional automatic Git sync, plus a Git panel with conflict resolution.
-- Local version history, trash for deleted notes and zip backup of the vault.
+- Local version history, trash for deleted notes and zip backup of the vault and sticky notes.
 - Export to HTML, PDF and Word (`.docx`) with images and page numbers.
 
 ### Desktop
