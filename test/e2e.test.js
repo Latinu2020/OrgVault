@@ -181,6 +181,7 @@ async function waitUntil(fn, message, timeout = 10000) {
     const zipPath = path.join(tmpDir, 'backup.zip');
     await electronApp.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, zipPath);
     await mainPage.click('#ribbonSettings');
+    await mainPage.click('.settings-nav [data-sec="vault"]');
     await mainPage.click('#modalBody button:has-text("Create backup")');
     await waitUntil(async () => fs.existsSync(zipPath) && fs.readFileSync(zipPath).includes('Alpha.org'), 'backup zip written');
     assert(fs.readFileSync(zipPath).includes('_sticky-notes/'), 'backup includes sticky notes');

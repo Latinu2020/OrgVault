@@ -391,3 +391,4 @@ inner headlines.
 
 * Nepublicat / Unreleased
 - Backup automat zilnic în aplicația Windows, cu ultimele 7 copii / Automatic daily backup in the Windows app, last 7 kept.
+- Interfață mai curată: setări pe secțiuni, comutatoare și liste proprii, etichete de stare discrete, nume fără repetiții, temă luminoasă nouă / Cleaner interface: settings in sections, own switches and lists, calmer state labels, no repeated names, new light theme.

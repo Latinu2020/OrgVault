@@ -333,6 +333,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.click('#ribbonSettings');
     await page.selectOption('#fontSelect', 'nunito');
     assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Nunito Sans Variable'));
+    await page.click('.settings-nav [data-sec="notes"]');
+    assert.strictEqual(await page.locator('.settings-sec:visible').count(), 1, 'one section at a time');
+    assert.strictEqual(await page.locator('#soundChk').evaluate((e) => e.offsetWidth), 36, 'switch');
     await page.click('#testNotifyBtn');
     assert(await page.evaluate(() => window.__tones) > 0, 'chime');
     assert.strictEqual(await page.evaluate(() => window.__sent.length), 1);
@@ -1065,15 +1068,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await openBoard({ nodes: [], edges: [] });
     await page.evaluate(() => { window.__zipped = []; const z = window.OrgZip.zip; window.OrgZip.zip = (e) => { window.__zipped = e.map((x) => x.name); return z(e); }; });
     await page.click('#ribbonSettings');
+    await page.click('.settings-nav [data-sec="vault"]');
     await page.click('#modalBody button:has-text("Backup"), #modalBody button:has-text(".zip")');
     await page.waitForFunction(() => window.__zipped.length > 0);
     assert((await page.evaluate(() => window.__zipped)).includes('Board.canvas'), 'backup includes canvases');
+    assert(await page.locator('#autoBackupChk').isDisabled(), 'daily backup needs the desktop app');
     check('Browser backup includes canvases');
     // și sticky notes, care altfel stau doar în memoria aplicației (două cu același titlu rămân două)
     await page.keyboard.press('Escape');
     await page.click('#ribbonSticky'); await page.click('#ribbonSticky');
     await page.evaluate(() => { window.__zipped = []; });
     await page.click('#ribbonSettings');
+    await page.click('.settings-nav [data-sec="vault"]');
     await page.click('#modalBody button:has-text("Backup"), #modalBody button:has-text(".zip")');
     await page.waitForFunction(() => window.__zipped.length > 0);
     const kept = (await page.evaluate(() => window.__zipped)).filter((n) => n.startsWith('_sticky-notes/'));
