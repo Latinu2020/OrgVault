@@ -24,14 +24,14 @@
 - **Plain text you own.** Ticking a task, moving a card or renaming a note is written back to the `.org` source. No database, no lock-in.
 - **Works next to Emacs.** Open the same folder in both.
 - **Tasks are first class.** TODO states, schedules, deadlines and reminders, not just checkboxes.
-- **Offline, no account.** Sync is optional and goes through your own Git repository.
+- **Offline, no account.** Sync is optional and goes through your own Git repository or your own Google Drive.
 
 | | OrgVault | Obsidian |
 | --- | --- | --- |
 | Note format | Org Mode (`.org`) | Markdown (`.md`) |
 | Source code | Open (MIT) | Closed |
 | Kanban, planning, agenda | Built in | Mostly through plugins |
-| Sync | Your Git repository | Obsidian Sync (paid) or plugins |
+| Sync | Your Git repository or Google Drive | Obsidian Sync (paid) or plugins |
 | Plugin ecosystem | None | Large |
 | Platforms | Windows | Windows, macOS, Linux, Android, iOS |
 
@@ -117,6 +117,8 @@ Pick Obsidian if you need plugins or mobile apps. Pick OrgVault if you want Org 
 
 ## Sync between computers
 
+### Git
+
 Use a **private** Git repository for your notes, on GitHub, GitLab or any Git server. In the vault folder:
 
 ```bash
@@ -128,6 +130,24 @@ git push -u origin main
 ```
 
 Then enable **Settings → Automatic GitHub / GitLab sync**. OrgVault syncs at start, after a minute without typing and every five minutes. On a conflict it stops and lets you choose a version; it never force-pushes. On phones, any Org app that works with the same repository can read and edit the notes.
+
+### Google Drive
+
+No Google program is needed: OrgVault talks to Drive directly. Once, create a free access key in your own Google account:
+
+1. In [Google Cloud](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+2. Under **Google Auth Platform → Audience**, choose **External**, then **Publish app**. In "Testing" the sign-in expires after 7 days.
+3. Under **Clients**, create a client of type **Desktop app** and copy its Client ID and Client secret.
+4. In OrgVault: **Settings → Vault and safety → Google Drive**. Paste the two values, sign in in the browser, then choose or create the folder.
+
+Sync runs by itself: at start, after a minute without typing, every five minutes and when you quit OrgVault (it waits at most 20 seconds). Shutting down Windows without quitting first skips that last sync; it happens at the next start.
+
+On your other computers use the same Client ID and secret, and pick the same folder.
+
+- OrgVault can only see the files it created in Drive. Files added to that folder by other apps are not synced.
+- If a note changed on two computers, both versions are kept: the one from Drive is saved next to yours as `name (Drive date).org`.
+- Deleted files go to the trash (`.trash` in the vault, the trash in Drive). If more than half of the vault would be deleted, sync stops and asks.
+- Files and folders whose name starts with a dot (including `.git`), empty folders and Google Docs are not synced.
 
 ## Keyboard shortcuts
 

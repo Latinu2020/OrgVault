@@ -328,9 +328,62 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert(git(remote, 'log', '--oneline', 'main').includes('OrgVault auto'), 'notes reached the remote');
     check('Auto-sync sends the vault to the Git remote');
 
+    // ---- Google Drive, prin procesul principal real; doar serviciul Google este simulat ----
+    await electronApp.evaluate(({ shell, safeStorage }) => {
+      const files = global.__drive = [], real = global.fetch, FOLDER = 'application/vnd.google-apps.folder';
+      if (process.platform === 'linux') safeStorage.setUsePlainTextEncryption(true); // fără keyring în CI
+      const hash = (b) => process.getBuiltinModule('crypto').createHash('md5').update(b).digest('hex');
+      const view = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, parents: f.parents, trashed: !!f.trashed, md5Checksum: f.body ? hash(f.body) : undefined });
+      const add = (d) => { const f = Object.assign({ id: 'id' + files.length, parents: ['root'] }, d); files.push(f); return f; };
+      shell.openExternal = async (u) => { const q = new URL(u).searchParams; await real(q.get('redirect_uri') + '/?code=c&state=' + q.get('state')); };
+      global.fetch = async (url, opt = {}) => {
+        const u = new URL(url), id = u.pathname.split('/files/')[1], json = (d, h) => new Response(JSON.stringify(d), { headers: h });
+        if (u.host === 'oauth2.googleapis.com') return json({ access_token: 'a', refresh_token: 'r', expires_in: 3600 });
+        if (u.host === 'up.test') { const d = JSON.parse(u.searchParams.get('d')), body = Buffer.from(opt.body); const old = files.find((f) => f.id === d.id); return json(view(old ? Object.assign(old, { body }) : add(Object.assign(d, { body, mimeType: 'x' })))); }
+        if (u.pathname.startsWith('/upload/')) return json({}, { location: 'https://up.test/?d=' + encodeURIComponent(JSON.stringify(Object.assign(id ? { id } : {}, JSON.parse(opt.body)))) });
+        if (opt.method === 'POST') return json(view(add(JSON.parse(opt.body))));
+        const f = files.find((x) => x.id === id);
+        if (opt.method === 'PATCH') return json(view(Object.assign(f, JSON.parse(opt.body))));
+        if (f) return u.searchParams.get('alt') ? new Response(f.body) : json(view(f));
+        return json({ files: files.filter((x) => !x.trashed && (!u.searchParams.get('q').includes('mimeType') || x.mimeType === FOLDER)).map(view) });
+      };
+    });
+    const inDrive = (name) => electronApp.evaluate((_, name) => { const f = global.__drive.find((x) => x.name === name && !x.trashed); return f ? f.body.toString() : null; }, name);
+    await mainPage.click('#ribbonSettings');
+    await mainPage.click('.settings-nav [data-sec="vault"]');
+    await mainPage.click('#driveBtn');
+    await mainPage.fill('#driveId', '1-a.apps.googleusercontent.com');
+    await mainPage.fill('#driveSecret', 'SECRET-VALUE');
+    await mainPage.click('#driveConnect');
+    await mainPage.waitForSelector('#driveCreate', { timeout: 20000 });
+    await mainPage.click('#driveCreate');
+    await waitUntil(async () => (await mainPage.locator('#driveStatus').textContent()).includes('synced'), 'Drive sync finishes', 30000);
+    assert.strictEqual(await inDrive('Alpha.org'), fs.readFileSync(alphaPath, 'utf8'));
+    assert.strictEqual(await inDrive('config'), null, '.git stays local');
+    await electronApp.evaluate(() => { global.__drive.find((x) => x.name === 'Alpha.org').body = Buffer.from('* From another computer\n'); });
+    await mainPage.click('#driveSync');
+    await waitUntil(() => fs.readFileSync(alphaPath, 'utf8') === '* From another computer\n', 'remote change reaches the disk');
+    const stored = fs.readdirSync(path.join(userData, 'gdrive')).map((f) => fs.readFileSync(path.join(userData, 'gdrive', f), 'utf8')).join('');
+    assert(!stored.includes('SECRET-VALUE'), 'the secret is not stored in clear');
+    await mainPage.keyboard.press('Escape');
+    check('Google Drive: sign in, link a folder, send and receive notes');
+
     assert.deepStrictEqual(consoleErrors, [], 'main window console errors: ' + consoleErrors.join(' | '));
     assert.deepStrictEqual(stickyErrors, [], 'sticky window console errors: ' + stickyErrors.join(' | '));
     check('No renderer console errors');
+
+    // ---- ieșire imediat după o modificare: ajunge în Drive înainte să se închidă ----
+    const sentFile = path.join(tmpDir, 'sent.txt');
+    await electronApp.evaluate(({ app }, out) => {
+      app.on('will-quit', () => process.getBuiltinModule('fs').writeFileSync(out, global.__drive.find((x) => x.name === 'Alpha.org').body));
+    }, sentFile);
+    await findFile('Alpha').click();
+    await mainPage.evaluate(() => { const e = document.getElementById('editor'); e.value = '* Written just before quitting\n'; e.dispatchEvent(new Event('input')); });
+    const closed = new Promise((r) => electronApp.process().once('exit', r));
+    await electronApp.evaluate(({ app }) => { app.quit(); });
+    await closed;
+    assert.strictEqual(fs.readFileSync(sentFile, 'utf8'), '* Written just before quitting\n');
+    check('Quitting right after an edit still sends it to Drive');
 
     console.log('\nToate cele ' + passed + ' verificări E2E au trecut.');
   } finally {

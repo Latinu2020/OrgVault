@@ -326,7 +326,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.clock.install({ time: new Date(2026, 11, 22, 14, 0) });
     await page.reload();
     await page.evaluate(() => { const w = document.getElementById('welcome'); if (!w.hidden) document.getElementById('welcomeExample').click(); });
-    assert.strictEqual(await page.getAttribute('html', 'data-theme'), 'nord-night');
+    assert.strictEqual(await page.getAttribute('html', 'data-theme'), 'obsidian');
     const fontOk = () => page.evaluate(async () => (await document.fonts.load('14px "Inter Variable"', 'șț')).length > 0);
     assert(await fontOk(), 'bundled font loads, with Romanian letters');
     assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('Inter Variable'));
@@ -1113,6 +1113,79 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       for (const text of texts) assert(/GitLab/i.test(text), lg + ': ' + text);
     }
     check('Git sync texts mention GitLab as well as GitHub');
+
+    // tema Obsidian: căutarea e o iconiță care se deschide la focus
+    page = await open(() => localStorage.setItem('orgvault.v1', JSON.stringify({ files: { 'A.org': '* a' }, active: 'A.org', panels: { left: true, right: false } })));
+    if (!(await visible(page, '#newNoteBtn'))) await page.click('#ribbonFiles');
+    const width = () => page.locator('#search').evaluate((e) => e.offsetWidth);
+    assert(await width() < 40, 'collapsed search');
+    await page.click('#ribbonSearch');
+    assert(await width() > 150, 'search opens');
+    await page.fill('#search', 'zzz');
+    await page.focus('#newNoteBtn');
+    assert(await width() > 150, 'stays open while it has text');
+    assert.strictEqual(await page.locator('#newNoteBtn').evaluate((e) => e.offsetWidth), 28);
+    await page.evaluate(() => document.getElementById('app').classList.add('left-collapsed'));
+    await page.setViewportSize({ width: 1000, height: 700 });
+    assert(await page.locator('#main').evaluate((e) => e.offsetWidth) > 900, 'the note fills a narrow window');
+    check('Obsidian theme: compact explorer toolbar, search opens on use');
+
+    // Google Drive: conectare, folder, sincronizare, confirmarea ștergerilor
+    page = await open(() => {
+      localStorage.setItem('orgvault.lang', 'en');
+      localStorage.setItem('orgvault.vaultRoot', 'C:\\Users\\x\\Notes');
+      window.__calls = []; window.__st = { connected: false, clientId: '', folder: '' }; window.__results = [];
+      const log = (n, r) => async (...a) => { window.__calls.push([n, ...a]); return typeof r === 'function' ? r(...a) : r; };
+      window.__reads = 0;
+      window.orgvaultElectron = { openVault: async () => { window.__reads++; return { root: 'C:\\Users\\x\\Notes', files: [{ path: 'A.org', content: '* a\n' }] }; }, writeVaultFile: async () => true,
+        gitStatus: async () => ({ isRepo: false }), minimize() {}, toggleMaximize() {}, close() {}, setLanguage() {},
+        drive: { status: async () => Object.assign({}, window.__st), cancel: log('cancel'), openConsole: log('console'),
+          connect: log('connect', (id) => { if (window.__deny) return { error: 'auth', message: 'no' }; Object.assign(window.__st, { connected: true, clientId: id }); return window.__st; }),
+          folders: async () => ({ folders: [{ id: 'f1', name: 'Old notes' }] }), createFolder: log('create', (name) => ({ id: 'f2', name })),
+          link: log('link', (root, id, name) => { window.__st.folder = id ? name : ''; return window.__st; }), disconnect: log('disconnect', () => { window.__st.connected = false; return window.__st; }),
+          sync: log('sync', () => window.__results.shift() || { state: 'ok' }) } };
+    });
+    await page.waitForFunction(() => window.__reads === 1);
+    assert(!(await visible(page, '#driveStatus')));
+    await page.click('#ribbonSettings');
+    await page.click('.settings-nav [data-sec="vault"]');
+    await page.click('#driveBtn');
+    await page.fill('#driveId', 'gresit');
+    await page.click('#driveConnect');
+    const calls = (n) => page.evaluate((n) => window.__calls.filter((c) => c[0] === n), n);
+    assert.strictEqual((await calls('connect')).length, 0, 'bad ID is caught before the browser opens');
+    await page.fill('#driveId', '1-a.apps.googleusercontent.com');
+    await page.fill('#driveSecret', 'sec');
+    await page.click('#driveConnect');
+    await page.waitForSelector('#driveCreate');
+    assert.strictEqual(await page.inputValue('#driveName'), 'Notes', 'suggests the vault name');
+    await page.evaluate(() => { window.__results = [{ state: 'ok', pulled: true }]; });
+    await page.click('#driveCreate');
+    await page.waitForSelector('#driveSync');
+    await page.waitForFunction(() => /synced/.test(document.getElementById('driveStatus').textContent));
+    assert.deepStrictEqual((await calls('link'))[0], ['link', 'C:\\Users\\x\\Notes', 'f2', 'Notes']);
+    await page.waitForFunction(() => window.__reads === 2);
+    assert(!(await visible(page, '#driveForce')));
+    await page.evaluate(() => { window.__results = [{ state: 'guard', deletions: 9 }]; });
+    await page.click('#driveSync');
+    await page.waitForSelector('#driveForce');
+    assert((await page.textContent('#driveState')).includes('9 files'));
+    await page.click('#driveForce');
+    await page.waitForSelector('#driveForce', { state: 'hidden' });
+    assert.strictEqual((await calls('sync')).pop()[1], true, 'confirmed deletions');
+    await page.click('#driveUnlink');
+    await page.click('.drive-folders button');
+    await page.waitForSelector('#driveOff');
+    assert.strictEqual((await calls('link')).pop()[2], 'f1');
+    await page.evaluate(() => { window.__results = [{ error: 'auth', message: 'expired' }]; });
+    await page.waitForFunction(() => /synced/.test(document.getElementById('driveStatus').textContent));
+    await page.click('#driveSync');
+    await page.waitForFunction(() => /sign in again/.test(document.getElementById('driveStatus').title));
+    await page.keyboard.press('Escape');
+    await page.click('#driveStatus');
+    await page.waitForSelector('#driveConnect');
+    assert.strictEqual(await page.inputValue('#driveId'), '1-a.apps.googleusercontent.com');
+    check('Google Drive: sign in, choose the folder, sync, confirm mass deletions, sign in again');
 
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');

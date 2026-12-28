@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   setStartupStickies: (enabled) => ipcRenderer.invoke('app:set-startup', enabled),
   getStartupStickies: () => ipcRenderer.invoke('app:get-startup'),
   setStickyShortcut: (accel) => ipcRenderer.invoke('app:set-sticky-shortcut', accel),
+  onQuitting: (cb) => ipcRenderer.on('app:quitting', () => cb().catch(() => {}).then(() => ipcRenderer.send('app:quit-ready'))),
   onAppCommand: (cb) => ipcRenderer.on('app:command', (event, payload) => cb(payload)),
   renameVaultFile: (from, to) => ipcRenderer.invoke('vault:rename', { from, to }),
   deleteVaultFile: (relPath) => ipcRenderer.invoke('vault:delete', { relPath }),
@@ -49,6 +50,19 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   gitResolve: (path, choice) => ipcRenderer.invoke('git:resolve', { path, choice }),
   gitCommit: (message) => ipcRenderer.invoke('git:commit', { message }),
   openRemote: () => ipcRenderer.invoke('git:open-remote'),
+
+  // Google Drive
+  drive: {
+    status: () => ipcRenderer.invoke('gdrive:status'),
+    connect: (clientId, clientSecret) => ipcRenderer.invoke('gdrive:connect', { clientId, clientSecret }),
+    cancel: () => ipcRenderer.invoke('gdrive:cancel'),
+    openConsole: () => ipcRenderer.invoke('gdrive:console'),
+    folders: () => ipcRenderer.invoke('gdrive:folders'),
+    createFolder: (name) => ipcRenderer.invoke('gdrive:create-folder', { name }),
+    link: (root, id, name) => ipcRenderer.invoke('gdrive:link', { root, id, name }),
+    disconnect: () => ipcRenderer.invoke('gdrive:disconnect'),
+    sync: (force) => ipcRenderer.invoke('gdrive:sync', { force })
+  },
 
   // Sticky notes
   openSticky: (data) => ipcRenderer.invoke('sticky:open', data),

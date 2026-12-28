@@ -1,10 +1,11 @@
 /* OrgVault — proces principal Electron (aplicația .exe): fereastră principală,
    vault pe folder real, Git/GitHub sync, sticky notes plutitoare, export PDF. */
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut, screen, Notification } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, Tray, globalShortcut, screen, Notification, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { autoSync } = require('./gitsync');
+const gdrive = require('./gdrive');
 const { execFile } = require('child_process');
 const OrgZip = require('../zip.js');
 
@@ -619,6 +620,80 @@ ipcMain.handle('git:open-remote', async () => {
   return true;
 });
 
+/* ---------------- Google Drive ---------------- */
+// Datele stau în profilul aplicației, nu în vault: autentificarea criptată și, pentru fiecare vault, folderul legat.
+const driveFile = (name) => path.join(app.getPath('userData'), 'gdrive', name + '.json');
+const driveLinkFile = (root) => driveFile(crypto.createHash('sha1').update(root).digest('hex').slice(0, 16));
+async function readDriveJson(file) {
+  try { return JSON.parse(await fs.promises.readFile(file, 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT' || e instanceof SyntaxError) return null; throw e; }
+}
+async function writeDriveJson(file, data) {
+  await fs.promises.mkdir(path.dirname(file), { recursive: true });
+  await fs.promises.writeFile(file + '.tmp', JSON.stringify(data));
+  await fs.promises.rename(file + '.tmp', file);
+}
+let driveClient = null, driveSignIn = null;
+async function openDrive() {
+  if (driveClient) return driveClient;
+  const saved = await readDriveJson(driveFile('auth'));
+  let secret = null;
+  try { secret = JSON.parse(safeStorage.decryptString(Buffer.from(saved.secret, 'base64'))); } catch (e) { /* neconectat sau alt cont Windows */ }
+  if (!secret) throw Object.assign(new Error(tr('Google Drive nu este conectat', 'Google Drive is not connected')), { code: 'auth' });
+  return (driveClient = gdrive.createDrive(Object.assign({ clientId: saved.clientId }, secret)));
+}
+// Erorile ajung în interfață ca { error, message }, ca să poată fi explicate.
+const driveSafe = (fn) => async (event, payload) => {
+  try { return await fn(payload || {}); } catch (e) { return { error: e.code || 'error', message: String(e.message || e).slice(-300) }; }
+};
+async function driveStatus() {
+  const saved = await readDriveJson(driveFile('auth')), link = vaultRoot ? await readDriveJson(driveLinkFile(vaultRoot)) : null;
+  return { connected: !!saved, clientId: saved ? saved.clientId : '', folder: link ? link.folderName : '' };
+}
+ipcMain.handle('gdrive:status', driveSafe(driveStatus));
+ipcMain.handle('gdrive:connect', driveSafe(async ({ clientId, clientSecret }) => {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error(tr('Windows nu poate cripta datele de conectare', 'The system cannot encrypt the sign-in data'));
+  if (driveSignIn) driveSignIn.abort();
+  const mine = driveSignIn = new AbortController();
+  const timer = setTimeout(() => mine.abort(), 5 * 60000);
+  try {
+    const refreshToken = await gdrive.signIn({ clientId, clientSecret, signal: mine.signal, openUrl: (url) => shell.openExternal(url),
+      doneText: tr('Gata. Poți închide pagina și te poți întoarce în OrgVault.', 'Done. You can close this page and return to OrgVault.') });
+    const secret = safeStorage.encryptString(JSON.stringify({ clientSecret, refreshToken })).toString('base64');
+    await writeDriveJson(driveFile('auth'), { clientId, secret });
+    driveClient = null;
+  } finally { clearTimeout(timer); if (driveSignIn === mine) driveSignIn = null; }
+  showMain();
+  return driveStatus();
+}));
+ipcMain.handle('gdrive:cancel', () => { if (driveSignIn) driveSignIn.abort(); });
+ipcMain.handle('gdrive:console', () => shell.openExternal('https://console.cloud.google.com/auth/clients'));
+ipcMain.handle('gdrive:folders', driveSafe(async () => ({ folders: await gdrive.topFolders(await openDrive()) })));
+ipcMain.handle('gdrive:create-folder', driveSafe(async ({ name }) => {
+  if (!gdrive.safeName(name)) throw new Error(tr('Nume de folder nevalid', 'Invalid folder name'));
+  const f = await (await openDrive()).mkdir(name);
+  return { id: f.id, name: f.name };
+}));
+// Rulează la rând cu Git: ambele scriu în același folder.
+gitHandle('gdrive:link', driveSafe(async ({ root, id, name }) => {
+  if (!root || root !== vaultRoot) throw new Error(tr('Deschide întâi un folder vault', 'Open a vault folder first'));
+  if (id) await writeDriveJson(driveLinkFile(root), { folderId: String(id), folderName: String(name), files: {} });
+  else await fs.promises.rm(driveLinkFile(root), { force: true });
+  return driveStatus();
+}));
+gitHandle('gdrive:disconnect', driveSafe(async () => {
+  driveClient = null;
+  await fs.promises.rm(driveFile('auth'), { force: true });
+  return driveStatus();
+}));
+gitHandle('gdrive:sync', driveSafe(async ({ force }) => {
+  const root = vaultRoot, file = root && driveLinkFile(root), link = root && await readDriveJson(file);
+  if (!link) return { state: 'nolink' };
+  const drive = await openDrive();
+  try { return await gdrive.syncVault({ root, link, drive, force: force === true }); }
+  finally { await writeDriveJson(file, link); }
+}));
+
 /* ---------------- sticky notes (ferestre plutitoare) ---------------- */
 function clampStickyBounds(data) {
   const w = Math.max(240, Number(data.w) || 340);
@@ -984,8 +1059,27 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('before-quit', () => {
+// La ieșire, fereastra trimite întâi ce a rămas nesincronizat; fără răspuns în 20 de secunde, ieșim oricum.
+const QUIT_WAIT = 20000;
+let quitPhase = '';
+function finishQuit() {
+  if (quitPhase === 'done') return;
+  quitPhase = 'done';
+  app.quit();
+}
+ipcMain.on('app:quit-ready', () => { if (quitPhase === 'waiting') finishQuit(); });
+app.on('before-quit', (event) => {
   isQuitting = true;
+  if (quitPhase !== 'done' && mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isCrashed()) {
+    event.preventDefault();
+    if (quitPhase) return;
+    quitPhase = 'waiting';
+    mainWindow.hide();
+    if (tray) tray.setToolTip(tr('OrgVault: se sincronizează înainte de ieșire…', 'OrgVault: syncing before quitting…'));
+    setTimeout(finishQuit, QUIT_WAIT);
+    sendToMain('app:quitting');
+    return;
+  }
   if (tray) { try { tray.destroy(); } catch (e) { /* ignore */ } tray = null; }
 });
 app.on('will-quit', () => {
