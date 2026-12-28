@@ -318,7 +318,7 @@
   var canvases = {}, activeCanvas = null;
   var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
-  var currentTheme = 'nord-night';
+  var currentTheme = 'obsidian';
   try { var __th0 = localStorage.getItem('orgvault.theme'); if (__th0) currentTheme = __th0; } catch (e) { /* noop */ }
   try {
     var raw = localStorage.getItem(STORE_KEY);
@@ -1862,6 +1862,7 @@
     if (kind === 'palette') { paletteQuery = typeof arg === 'string' ? arg : ''; modalTitle.textContent = t('paletteTitle'); renderPalette(paletteQuery); }
     if (kind === 'about') { modalTitle.textContent = t('aboutTitle'); renderAbout(); }
     if (kind === 'settings') { modalTitle.textContent = t('settingsTitle'); renderSettings(); }
+    if (kind === 'drive') { modalTitle.textContent = 'Google Drive'; renderDrive(); }
     if (kind === 'newnote') { modalTitle.textContent = t('newNote').replace('＋ ', ''); renderNewNote(); }
     if (kind === 'capture') { modalTitle.textContent = t('captureTitle'); renderCapture(); }
     if (kind === 'calendar') { modalTitle.textContent = t('dailyTitle'); renderCalendar(); }
@@ -2455,8 +2456,8 @@
       var go = NOTE_COMMANDS.indexOf(enL) === -1 ? run : function () { showNote(); run(); };
       return { icon: icon, label: ro ? roL : enL, hint: ro ? roH : enH, keys: keys || '', run: go };
     }
-    var themes = ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
-    var themeNames = { 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
+    var themes = ['obsidian', 'nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'];
+    var themeNames = { 'obsidian': 'Obsidian', 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' };
     return [
       c('＋', 'Notă nouă', 'New note', 'Creează o notiță (cu șablon)', 'Create a note (with template)', '', function () { openModal('newnote'); }),
       c('⚡', 'Captură rapidă', 'Quick capture', 'Adaugă o idee în Inbox', 'Add an idea to Inbox', 'Ctrl+Alt+N', function () { openModal('capture'); }),
@@ -2491,6 +2492,7 @@
         applyTheme(next);
         showToast((ro ? 'Temă: ' : 'Theme: ') + themeNames[next]);
       }),
+      c('☁', 'Google Drive', 'Google Drive', 'Conectare, folder și sincronizare', 'Connection, folder and sync', '', function () { openModal('drive'); }),
       c('⚙', 'Setări', 'Settings', 'Temă, vault, calendar, backup, sticky', 'Theme, vault, calendar, backup, stickies', '', function () { openModal('settings'); }),
       c('⌨', 'Comenzi rapide', 'Keyboard shortcuts', 'Toate scurtăturile aplicației', 'All app shortcuts', 'F1', function () { openModal('shortcuts'); }),
       c('?', 'Despre OrgVault', 'About OrgVault', 'Versiune și detalii', 'Version and details', '', function () { openModal('about'); })
@@ -5011,6 +5013,7 @@
     if (!data || !data.root) return false;
     try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
     applyFolderData(data, 'electron', data.root, false);
+    refreshDrive();
     setTimeout(autoBackup, 5000); // mai târziu, ca să nu încetinească deschiderea
     return true;
   }
@@ -5480,8 +5483,8 @@
     lt.appendChild(el('strong', '', t('theme')));
     lt.appendChild(el('div', 'desc', ro2 ? 'Culorile întregii aplicații.' : 'Colours of the whole app.'));
     var sel = el('select', 'theme-select-settings', '');
-    ['nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
-      var o = el('option', '', ({ 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
+    ['obsidian', 'nord-night', 'default', 'tokyo-night', 'tokyo-storm', 'tokyo-day', 'city-lights', 'midnight'].forEach(function (v) {
+      var o = el('option', '', ({ 'obsidian': 'Obsidian', 'nord-night': 'Nord Night', 'default': 'OrgVault Dark', 'tokyo-night': 'Tokyo Night', 'tokyo-storm': 'Tokyo Night Storm', 'tokyo-day': 'Tokyo Night Day', 'city-lights': 'City Lights', 'midnight': 'Midnight' })[v]);
       o.value = v; if (v === currentTheme) o.selected = true; sel.appendChild(o);
     });
     sel.addEventListener('change', function () { applyTheme(sel.value); });
@@ -5589,6 +5592,17 @@
     chkSync.addEventListener('change', function () { try { localStorage.setItem(SYNC_KEY, chkSync.checked ? '1' : '0'); } catch (e) { /* noop */ } applyAutoSync(); });
     rowSync.appendChild(ls); rowSync.appendChild(chkSync);
     sec.vault.appendChild(rowSync);
+
+    var rowDrive = el('div', 'settings-row', ''), lg = el('div', 'grow', '');
+    lg.appendChild(el('strong', '', 'Google Drive'));
+    lg.appendChild(el('div', 'desc', !drive() ? (ro2 ? 'Doar în aplicația .exe.' : 'Desktop app only.')
+      : driveLinked ? (ro2 ? 'Legat de folderul: ' : 'Linked to folder: ') + driveLinked
+      : (ro2 ? 'Leagă vaultul de un folder din Drive-ul tău personal, fără alt program instalat.' : 'Link the vault to a folder in your own Drive, with nothing else to install.')));
+    var bDrive = el('button', 'btn small', driveLinked ? (ro2 ? 'Administrează' : 'Manage') : (ro2 ? 'Conectează' : 'Connect'));
+    bDrive.type = 'button'; bDrive.id = 'driveBtn'; bDrive.disabled = !drive();
+    bDrive.addEventListener('click', function () { openModal('drive'); });
+    rowDrive.appendChild(lg); rowDrive.appendChild(bDrive);
+    sec.vault.appendChild(rowDrive);
 
     var rowAuto = el('div', 'settings-row', '');
     var la = el('div', 'grow', '');
@@ -6037,7 +6051,7 @@
   });
   $('menuArchiveBtn').addEventListener('click', function () { closeNoteMenu(); archiveLines(Org.finishedSubtrees(editor.value)); });
 
-  /* ---------------- sincronizare automată cu GitHub ---------------- */
+  /* ---------------- sincronizare automată cu GitHub și Google Drive ---------------- */
   var SYNC_KEY = 'orgvault.autosync';
   var syncTimer = null, syncIdleTimer = null, syncing = false, lastEditAt = 0, lastSyncState = '';
   function autoSyncOn() {
@@ -6052,22 +6066,24 @@
       error: ro ? '⇅ eroare la sincronizare' : '⇅ sync error' };
     node.textContent = state ? text[state] || '' : '';
   }
-  async function runAutoSync() {
-    if (!autoSyncOn() || syncing || vaultMode !== 'electron' || !vaultRoot) return;
+  function syncOn() { return autoSyncOn() || !!driveLinked; }
+  async function runAutoSync(force) {
+    if (!syncOn() || syncing || vaultMode !== 'electron' || !vaultRoot) return;
     syncing = true;
     try {
       // întâi scriem pe disc ce e în editor
       clearTimeout(vaultWriteTimer);
       if (active && editor.value !== lastDiskContent && await writeVaultFile(active, editor.value)) lastDiskContent = editor.value;
       var before = editor.value, name = active;
-      var r = await bridge().gitAutoSync();
+      var r = autoSyncOn() ? await bridge().gitAutoSync() : { state: '' };
       showSyncState(r.state);
       if (r.state === 'conflict' && lastSyncState !== 'conflict') {
         showToast((lang === 'ro' ? 'Conflict la sincronizare. Alege versiunea în Source Control: ' : 'Sync conflict. Choose a version in Source Control: ') + (r.files || []).join(', '), 'err');
       }
       $('syncStatus').title = r.message || '';
       lastSyncState = r.state;
-      if (r.pulled || r.state === 'conflict') {
+      var d = driveLinked ? await syncDrive(force === true) : {};
+      if (r.pulled || r.state === 'conflict' || d.pulled) {
         clearTimeout(vaultWriteTimer);
         await reloadCurrentFolder();
         // ai scris în aceeași notă care a venit modificată: păstrăm textul tău, iar cealaltă versiune intră în istoric
@@ -6086,14 +6102,155 @@
   function noteEdited() {
     lastEditAt = Date.now();
     clearTimeout(syncIdleTimer);
-    if (autoSyncOn()) syncIdleTimer = setTimeout(runAutoSync, 60000);
+    if (syncOn()) syncIdleTimer = setTimeout(runAutoSync, 60000);
   }
   function applyAutoSync() {
     clearInterval(syncTimer); clearTimeout(syncIdleTimer); syncTimer = null;
     lastSyncState = ''; showSyncState('');
-    if (!autoSyncOn()) return;
+    if (!syncOn()) return;
     syncTimer = setInterval(function () { if (Date.now() - lastEditAt >= 60000) runAutoSync(); }, 5 * 60000);
     runAutoSync();
+  }
+
+  /* ---- Google Drive ---- */
+  var driveLinked = '', driveLast = null; // numele folderului legat de vaultul deschis
+  function drive() { return bridge() && bridge().drive || null; }
+  function driveText(r) {
+    var ro = lang === 'ro';
+    return ({
+      ok: (ro ? 'sincronizat ' : 'synced ') + r.time, offline: ro ? 'fără conexiune la Google Drive' : 'cannot reach Google Drive',
+      auth: ro ? 'trebuie să te conectezi din nou' : 'you need to sign in again', quota: ro ? 'spațiul din Drive este plin' : 'your Drive is full',
+      nofolder: ro ? 'folderul din Drive nu mai există; notele locale nu au fost atinse' : 'the Drive folder is gone; local notes were not touched',
+      guard: ro ? 'oprit: s-ar șterge ' + r.deletions + ' fișiere' : 'stopped: ' + r.deletions + ' files would be deleted',
+      busy: ro ? 'se sincronizează…' : 'syncing…'
+    })[r.state] || (ro ? 'eroare: ' : 'error: ') + (r.message || '');
+  }
+  function showDriveState(r) {
+    if (r) driveLast = Object.assign({ time: new Date().toLocaleTimeString(lang === 'ro' ? 'ro-RO' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }, r);
+    var node = $('driveStatus');
+    node.hidden = !driveLinked;
+    var text = driveLast ? driveText(driveLast) : '';
+    node.title = 'Google Drive: ' + text;
+    node.textContent = '☁ ' + (driveLast && driveLast.state !== 'ok' && driveLast.state !== 'busy' ? '✕ ' : '') + (text.length > 40 ? text.slice(0, 40) + '…' : text);
+    if (!overlay.hidden && modalKind === 'drive' && $('driveState')) {
+      $('driveState').textContent = text;
+      $('driveForce').hidden = !driveLast || driveLast.state !== 'guard';
+      $('driveSync').disabled = !!driveLast && driveLast.state === 'busy';
+    }
+  }
+  async function syncDrive(force) {
+    var before = driveLast && driveLast.state, r;
+    showDriveState({ state: 'busy' });
+    try { r = await drive().sync(force); } catch (e) { r = { state: 'error', message: String(e && e.message || e) }; }
+    if (r.error) r = { state: r.error, message: r.message };
+    showDriveState(r);
+    if (r.conflicts && r.conflicts.length) {
+      showToast((lang === 'ro' ? 'Modificat și pe alt calculator. Versiunea din Drive e salvată alături: ' : 'Also changed on another computer. The Drive version is saved next to it: ') + r.conflicts.slice(0, 5).join(', '), 'err', { duration: 20000 });
+    }
+    if (['auth', 'guard', 'nofolder', 'quota'].indexOf(r.state) > -1 && before !== r.state) {
+      showToast('Google Drive: ' + driveText(driveLast), 'err', { actionLabel: lang === 'ro' ? 'Deschide' : 'Open', onAction: function () { openModal('drive'); } });
+    }
+    return r;
+  }
+  // Citește legătura vaultului deschis și repornește sincronizarea.
+  async function refreshDrive() {
+    var root = vaultRoot, st = drive() && vaultMode === 'electron' ? await drive().status() : {};
+    if (root !== vaultRoot) return;
+    driveLinked = st.folder || ''; driveLast = null;
+    showDriveState();
+    applyAutoSync();
+  }
+  $('driveStatus').addEventListener('click', function () { openModal('drive'); });
+
+  async function renderDrive() {
+    var ro = lang === 'ro';
+    modalBody.innerHTML = '';
+    var box = el('div', 'drive-box', ''), msg = el('p', 'git-status', ''); msg.setAttribute('role', 'status');
+    modalBody.appendChild(box);
+    function button(id, text, primary, fn) {
+      var b = el('button', 'btn' + (primary ? ' primary' : ''), text); b.type = 'button'; b.id = id;
+      b.addEventListener('click', async function () { b.disabled = true; try { await fn(); } catch (e) { say(String(e && e.message || e), true); } b.disabled = false; });
+      return b;
+    }
+    function say(text, bad) { msg.className = 'git-status' + (bad ? ' err' : ''); msg.textContent = text; }
+    function bad(r) { if (!r || !r.error) return false; say(r.error === 'cancelled' ? (ro ? 'Conectarea a fost anulată.' : 'Sign-in was cancelled.') : driveText({ state: r.error, message: r.message }), true); return true; }
+    function field(id, label, type) {
+      var l = el('label', '', ''), i = el('input', '', ''); i.id = id; i.type = type; i.autocomplete = 'off'; i.spellcheck = false;
+      l.appendChild(el('span', '', label)); l.appendChild(i); box.appendChild(l); return i;
+    }
+    function actions(list) { var a = el('div', 'drive-actions', ''); list.forEach(function (b) { a.appendChild(b); }); box.appendChild(a); box.appendChild(msg); }
+    if (!drive() || vaultMode !== 'electron' || !vaultRoot) {
+      box.appendChild(el('p', '', !drive() ? (ro ? 'Disponibil doar în aplicația .exe.' : 'Available in the desktop app only.') : (ro ? 'Deschide întâi un folder vault.' : 'Open a vault folder first.')));
+      return;
+    }
+    var root = vaultRoot, st = await drive().status();
+    if (modalKind !== 'drive' || !box.isConnected) return;
+    if (st.connected && st.folder && !(driveLast && driveLast.state === 'auth')) {
+      box.appendChild(el('p', '', (ro ? 'Vaultul este legat de folderul din Drive: ' : 'The vault is linked to the Drive folder: ') + st.folder));
+      var state = el('p', 'desc', ''); state.id = 'driveState'; box.appendChild(state);
+      var force = button('driveForce', ro ? 'Da, mută-le în coș' : 'Yes, move them to trash', false, function () { return runAutoSync(true); });
+      actions([
+        button('driveSync', ro ? 'Sincronizează acum' : 'Sync now', true, runAutoSync),
+        force,
+        button('driveUnlink', ro ? 'Schimbă folderul' : 'Change folder', false, async function () { if (bad(await drive().link(root, null))) return; await refreshDrive(); await renderDrive(); }),
+        button('driveOff', ro ? 'Deconectează' : 'Disconnect', false, async function () { if (bad(await drive().link(root, null)) || bad(await drive().disconnect())) return; await refreshDrive(); await renderDrive(); })
+      ]);
+      showDriveState();
+      return;
+    }
+    if (st.connected && !(driveLast && driveLast.state === 'auth')) {
+      say(ro ? 'Se citesc folderele…' : 'Loading folders…'); box.appendChild(msg);
+      var r = await drive().folders();
+      if (modalKind !== 'drive' || !box.isConnected) return;
+      say('');
+      var link = async function (id, name) {
+        if (bad(await drive().link(root, id, name))) return;
+        await refreshDrive(); await renderDrive();
+      };
+      if (!bad(r) && r.folders.length) {
+        box.insertBefore(el('strong', '', ro ? 'Alege folderul în care se salvează notele' : 'Choose the folder where notes are saved'), msg);
+        var list = el('div', 'mini-list drive-folders', '');
+        r.folders.forEach(function (f) { var b = el('button', '', '📁 ' + f.name); b.type = 'button'; b.addEventListener('click', function () { link(f.id, f.name); }); list.appendChild(b); });
+        box.insertBefore(list, msg);
+      }
+      var name = field('driveName', ro ? 'Folder nou în Drive' : 'New folder in Drive', 'text');
+      name.value = root.split(/[\\/]/).pop();
+      box.appendChild(el('p', 'desc', ro ? 'Se văd doar folderele create de OrgVault; restul Drive-ului rămâne inaccesibil aplicației.' : 'Only folders created by OrgVault are shown; the app cannot see the rest of your Drive.'));
+      actions([
+        button('driveCreate', ro ? 'Creează și leagă' : 'Create and link', true, async function () { var f = await drive().createFolder(name.value.trim()); if (!bad(f)) await link(f.id, f.name); }),
+        button('driveOff', ro ? 'Deconectează' : 'Disconnect', false, async function () { if (!bad(await drive().disconnect())) await renderDrive(); })
+      ]);
+      return;
+    }
+    box.appendChild(el('p', '', ro ? 'O singură dată, îți faci o cheie de acces gratuită în contul tău Google:' : 'Once, create a free access key in your own Google account:'));
+    var ol = el('ol', '', '');
+    (ro ? ['În Google Cloud, creează un proiect și activează „Google Drive API”.',
+      'La „Audience” alege External, apoi apasă „Publish app”. Altfel conectarea expiră după 7 zile.',
+      'La „Clients” creează un client de tip „Desktop app”.',
+      'Copiază aici Client ID și Client secret. Pe celelalte calculatoare folosește aceleași valori.']
+      : ['In Google Cloud, create a project and enable the “Google Drive API”.',
+        'Under “Audience” choose External, then press “Publish app”. Otherwise the sign-in expires after 7 days.',
+        'Under “Clients” create a client of type “Desktop app”.',
+        'Copy the Client ID and Client secret here. Use the same values on your other computers.'])
+      .forEach(function (x) { ol.appendChild(el('li', '', x)); });
+    box.appendChild(ol);
+    var cid = field('driveId', 'Client ID', 'text'), sec = field('driveSecret', 'Client secret', 'password');
+    cid.value = st.clientId || '';
+    var cancel = button('driveCancel', ro ? 'Anulează' : 'Cancel', false, function () { return drive().cancel(); });
+    cancel.hidden = true;
+    actions([
+      button('driveConnect', ro ? 'Conectează-te' : 'Sign in', true, async function () {
+        if (!/\.apps\.googleusercontent\.com$/.test(cid.value.trim()) || !sec.value.trim()) { say(ro ? 'Completează Client ID (se termină cu .apps.googleusercontent.com) și Client secret.' : 'Fill in the Client ID (it ends with .apps.googleusercontent.com) and the Client secret.', true); return; }
+        say(ro ? 'Continuă în browserul care s-a deschis…' : 'Continue in the browser window that opened…');
+        cancel.hidden = false;
+        try { var c = await drive().connect(cid.value.trim(), sec.value.trim()); } finally { cancel.hidden = true; }
+        if (bad(c)) return;
+        await refreshDrive();
+        if (modalKind === 'drive' && box.isConnected) await renderDrive();
+      }),
+      button('driveConsole', ro ? 'Deschide Google Cloud ↗' : 'Open Google Cloud ↗', false, function () { return drive().openConsole(); }),
+      cancel
+    ]);
   }
 
   /* ---------------- mementouri pentru sarcini cu oră ---------------- */
@@ -6224,6 +6381,7 @@
         if (!data || !data.root) return false;
         try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
         applyFolderData(data, 'electron', data.root, false);
+        refreshDrive();
         return true;
       }
       var parent = await window.showDirectoryPicker({ mode: 'readwrite' });
@@ -6311,7 +6469,6 @@
     if (!openedFolder) { var board = activeCanvas; openFile(active); if (board) openCanvas(board); }
     if (firstRun) setWelcome(true);
     checkReminders();
-    applyAutoSync();
     // Sticky notes deschise la pornire
     stickies.filter(function (s) { return s.open; }).forEach(function (s) {
       if (bridge() && bridge().openSticky) {

@@ -395,3 +395,6 @@ inner headlines.
 
 * Nepublicat / Unreleased
 - La Ctrl+E și Ctrl+H cursorul ajunge imediat în locul potrivit și nu mai e mutat după aceea / Ctrl+E and Ctrl+H place the cursor at once and no longer move it afterwards.
+- Sincronizare cu Google Drive, fără program instalat: te conectezi în browser și alegi folderul / Google Drive sync with nothing else to install: sign in with the browser and choose the folder.
+- Temă nouă „Obsidian”, implicită la instalările noi / New "Obsidian" theme, the default for new installs.
+- În ferestre înguste, nota ocupă tot spațiul când panoul din stânga e închis / In narrow windows the note fills the space when the left panel is closed.

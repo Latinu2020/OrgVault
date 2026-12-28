@@ -264,7 +264,8 @@ label.btn{user-select:none}
 .empty{color:var(--muted)}
 
 @media (max-width:1100px){
-  #shell,#app.left-collapsed #shell,#app.right-collapsed #shell,#app.left-collapsed.right-collapsed #shell{grid-template-columns:48px 260px minmax(0,1fr)}
+  #shell,#app.right-collapsed #shell{grid-template-columns:48px 260px minmax(0,1fr)}
+  #app.left-collapsed #shell,#app.left-collapsed.right-collapsed #shell{grid-template-columns:48px minmax(0,1fr)}
   #rightbar,.resizer{display:none!important}
   .view-split #workspace{grid-template-columns:1fr 1fr}
 }
@@ -430,24 +431,24 @@ html[data-theme="city-lights"]{
   --editor-bg:#1d252c; --preview-bg:#212d36; --input-bg:#141c22;
   --c1:#f2897c; --c2:#5ccfe6; --c3:#b5cea8; --c4:#ffd580; --c5:#c792ea; --c6:#7fdbca;
 }
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #titlebar,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #ribbon{background:var(--panel)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #editor{background:var(--editor-bg);color:var(--text)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-preview{background:var(--preview-bg)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #search,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #commitMsg,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #themeSelect,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #paletteInput,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #promptInput{background:var(--input-bg)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-preview p{color:var(--text)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-preview strong,
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-title{color:var(--text)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-src-block{background:var(--code-bg)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-src-header{background:var(--bg3)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .org-example{background:var(--input-bg)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .tab{background:var(--bg2)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) .tab.active{background:var(--bg3)}
-:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"]) #tabbar{background:var(--bg2)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #titlebar,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #ribbon{background:var(--panel)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #editor{background:var(--editor-bg);color:var(--text)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-preview{background:var(--preview-bg)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #search,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #commitMsg,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #themeSelect,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #paletteInput,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #promptInput{background:var(--input-bg)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-preview p{color:var(--text)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-preview strong,
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-title{color:var(--text)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-src-block{background:var(--code-bg)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-src-header{background:var(--bg3)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .org-example{background:var(--input-bg)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .tab{background:var(--bg2)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) .tab.active{background:var(--bg3)}
+:is(html[data-theme="tokyo-night"],html[data-theme="tokyo-storm"],html[data-theme="tokyo-day"],html[data-theme="city-lights"],html[data-theme="midnight"],html[data-theme="nord-night"],html[data-theme="obsidian"]) #tabbar{background:var(--bg2)}
 html[data-theme="tokyo-day"] .org-headline{background:none!important}
 html[data-theme="tokyo-day"] .btn.primary{color:#fff}
 html[data-theme="tokyo-day"] .org-preview code.org-verbatim{background:#fff}
@@ -1393,3 +1394,57 @@ select:hover{border-color:color-mix(in srgb,var(--muted) 60%,var(--border))}
 .palette-kind{font:500 11.5px/1 var(--ui-font);letter-spacing:0;text-transform:none;background:none;border:0}
 .gitbar::before{content:"";display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;background:currentColor;-webkit-mask:var(--ico-git) center/contain no-repeat;mask:var(--ico-git) center/contain no-repeat}
 :root{--ico-git:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3v12'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M18 9a9 9 0 0 1-9 9'/%3E%3C/svg%3E")}
+
+/* ---------- Obsidian: culorile și așezarea din Obsidian ---------- */
+html[data-theme="obsidian"]{
+  --bg:#161b22; --bg2:#11161d; --bg3:#21262c; --panel:#11161d;
+  --text:#dedede; --muted:#9aa3ae; --faint:#7d8794;
+  --accent:#6f9bea; --accent2:#3a66bd;
+  --border:#424958; --border-soft:#2f3641; --code-bg:#11161d;
+  --editor-bg:#161b22; --preview-bg:#161b22; --input-bg:#11161d;
+  --c1:#e5727c; --c2:#6cb0e6; --c3:#8fc27f; --c4:#dcb56a; --c5:#b39ae0; --c6:#64bfc9;
+  --chrome:#11161d;
+}
+.sw-obsidian{--sw-side:#11161d;--sw-bg:#161b22;--sw-accent:#6f9bea}
+html[data-theme="obsidian"] .org-timestamp{background:var(--bg3);color:var(--text)}
+html[data-theme="obsidian"] .org-properties th,html[data-theme="obsidian"] .org-src-header,html[data-theme="obsidian"] .org-preview code.org-verbatim,html[data-theme="obsidian"] .slash-icon{background:var(--code-bg)}
+html[data-theme="obsidian"] .org-src-block code,html[data-theme="obsidian"] .org-example code{color:var(--text)}
+html[data-theme="obsidian"] .btn.primary{color:#fff}
+html[data-theme="obsidian"] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="obsidian"] ::-webkit-scrollbar-track{background:transparent}
+html[data-theme="obsidian"] ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+html[data-theme="obsidian"] ::selection{background:rgba(111,155,234,.3)}
+html[data-theme="obsidian"] .org-preview,html[data-theme="obsidian"] #editor{line-height:1.65}
+/* tabul activ se continuă în editor */
+html[data-theme="obsidian"] #tabbar{border-bottom-color:var(--border)}
+html[data-theme="obsidian"] #tabbar .tab.active{background:var(--bg);border-color:var(--border);border-radius:10px 10px 0 0}
+html[data-theme="obsidian"] #topbar{background:var(--bg);border-bottom:0}
+html[data-theme="obsidian"] .view-seg{border-color:transparent;background:transparent}
+/* arbore: doar nume, rândul activ e un fundal neutru */
+html[data-theme="obsidian"] .file-item:not(.is-canvas)::before,html[data-theme="obsidian"] .folder-node>summary .folder-name::before{display:none}
+html[data-theme="obsidian"] .file-item{color:var(--muted)}
+html[data-theme="obsidian"] .file-item.active{background:var(--bg3);color:var(--text);font-weight:400}
+html[data-theme="obsidian"] .folder-node>summary{color:var(--muted);font-weight:400}
+/* bara de iconițe de deasupra arborelui; căutarea se deschide când o folosești */
+html[data-theme="obsidian"] #explorerView{flex-flow:row wrap;align-items:center;align-content:flex-start;gap:4px}
+html[data-theme="obsidian"] #explorerView>:is(.search-results,#fileList,.vault-stats){flex:0 0 100%;min-width:0;order:4}
+html[data-theme="obsidian"] #newNoteBtn{order:1;flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;box-shadow:none;font-size:0;color:var(--muted)}
+html[data-theme="obsidian"] #newNoteBtn::before{content:"";display:block;width:16px;height:16px;margin:auto;background:currentColor;-webkit-mask:var(--ico-new) center/contain no-repeat;mask:var(--ico-new) center/contain no-repeat;--ico-new:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'/%3E%3Cpath d='M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z'/%3E%3C/svg%3E")}
+html[data-theme="obsidian"] #newNoteBtn:hover{background:var(--surface-hover);color:var(--text)}
+html[data-theme="obsidian"] #explorerView .side-heading-row{order:2;flex:0 0 auto;margin:0}
+html[data-theme="obsidian"] #explorerView .side-heading-row>:is(.side-heading,.side-count){display:none}
+html[data-theme="obsidian"] .search-box{order:3;flex:0 0 28px;height:28px}
+html[data-theme="obsidian"] .search-box:not(:focus-within):not(:has(#search:not(:placeholder-shown))) #search{height:28px;padding:0 0 0 28px;border-color:transparent;background:transparent;cursor:pointer}
+html[data-theme="obsidian"] .search-box:not(:focus-within):not(:has(#search:not(:placeholder-shown))) .search-ico{left:6px}
+html[data-theme="obsidian"] .search-box:is(:focus-within,:has(#search:not(:placeholder-shown))){flex-basis:100%;height:auto}
+
+/* ---------- fereastra Google Drive ---------- */
+.drive-box{display:flex;flex-direction:column;gap:12px;max-width:560px}
+.drive-box p,.drive-box ol{margin:0;line-height:1.55}
+.drive-box ol{padding-left:20px}
+.drive-box .desc{color:var(--muted);font-size:12.5px}
+.drive-box label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted)}
+.drive-box input{padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--input-bg);color:var(--text);font:inherit;font-size:13.5px}
+.drive-actions{display:flex;flex-wrap:wrap;gap:8px}
+.drive-folders{max-height:220px;overflow-y:auto}
+#driveStatus::before{display:none}

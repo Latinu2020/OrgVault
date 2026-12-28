@@ -11,3 +11,5 @@
 Licență: [MIT](../LICENSE).
 
 Executabilele nu sunt încă semnate digital: la prima pornire, Windows SmartScreen poate afișa un avertisment — alege **Mai multe informații → Rulează oricum**.
+
+**Google Drive (fără program instalat):** în [Google Cloud](https://console.cloud.google.com/) creează un proiect, activează **Google Drive API**, la **Audience** alege External și apasă **Publish app** (altfel conectarea expiră după 7 zile), apoi la **Clients** creează un client **Desktop app**. În OrgVault: **Setări → Vault și siguranță → Google Drive**, lipești Client ID și Client secret, te conectezi în browser și alegi sau creezi folderul. Pe celelalte calculatoare folosești aceleași valori și același folder. Aplicația vede doar fișierele create de ea. Dacă o notă s-a schimbat în două locuri, rămân ambele versiuni; ștergerile merg în coș.
