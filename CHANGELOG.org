@@ -393,7 +393,7 @@ inner headlines.
 - Backup automat zilnic în aplicația Windows, cu ultimele 7 copii / Automatic daily backup in the Windows app, last 7 kept.
 - Interfață mai curată: setări pe secțiuni, comutatoare și liste proprii, etichete de stare discrete, nume fără repetiții, temă luminoasă nouă / Cleaner interface: settings in sections, own switches and lists, calmer state labels, no repeated names, new light theme.
 
-* Nepublicat / Unreleased
+* OrgVault 3.16.0 — Google Drive și tema Obsidian / Google Drive and the Obsidian theme
 - La Ctrl+E și Ctrl+H cursorul ajunge imediat în locul potrivit și nu mai e mutat după aceea / Ctrl+E and Ctrl+H place the cursor at once and no longer move it afterwards.
 - Sincronizare cu Google Drive, fără program instalat: te conectezi în browser și alegi folderul / Google Drive sync with nothing else to install: sign in with the browser and choose the folder.
 - Temă nouă „Obsidian”, implicită la instalările noi / New "Obsidian" theme, the default for new installs.
