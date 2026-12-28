@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('orgvaultElectron', {
   setStartupStickies: (enabled) => ipcRenderer.invoke('app:set-startup', enabled),
   getStartupStickies: () => ipcRenderer.invoke('app:get-startup'),
   setStickyShortcut: (accel) => ipcRenderer.invoke('app:set-sticky-shortcut', accel),
+  onQuitting: (cb) => ipcRenderer.on('app:quitting', () => cb().catch(() => {}).then(() => ipcRenderer.send('app:quit-ready'))),
   onAppCommand: (cb) => ipcRenderer.on('app:command', (event, payload) => cb(payload)),
   renameVaultFile: (from, to) => ipcRenderer.invoke('vault:rename', { from, to }),
   deleteVaultFile: (relPath) => ipcRenderer.invoke('vault:delete', { relPath }),

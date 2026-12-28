@@ -10,7 +10,7 @@
 ## Ce vede utilizatorul
 - **Temă „Obsidian”**: culorile din captură, taburi unite cu editorul, arbore fără iconițe de fișier, „Notă nouă” și căutarea ca iconițe. Implicită doar la instalări noi. Bara din stânga rămâne.
 - **Fereastră „Google Drive”** (Setări › Vault, paletă, bara de stare): conectare în browser, alegerea sau crearea folderului, stare, „Sincronizează acum”, schimbare folder, deconectare.
-- Sincronizare la pornire, după un minut fără tastare și la 5 minute, ca la git.
+- Sincronizare la pornire, după un minut fără tastare și la 5 minute, ca la git; în plus, la ieșire (cel mult 20 de secunde).
 
 ## Reguli de siguranță
 - Comparație în trei: local, Drive, ultima stare comună (md5).

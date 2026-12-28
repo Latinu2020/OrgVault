@@ -6099,6 +6099,17 @@
     } catch (e) { showSyncState('error'); }
     finally { syncing = false; }
   }
+  // Ieșire din aplicație: așteaptă sincronizarea în curs, scrie tablele rămase, apoi mai sincronizează o dată.
+  async function syncBeforeQuit() {
+    if (!syncOn()) return;
+    while (syncing) await new Promise(function (done) { setTimeout(done, 100); });
+    var boards = Object.keys(canvasWriteTimers);
+    for (var i = 0; i < boards.length; i++) {
+      clearTimeout(canvasWriteTimers[boards[i]]); delete canvasWriteTimers[boards[i]];
+      if (canvases[boards[i]] != null) await writeVaultFile(boards[i], canvases[boards[i]]);
+    }
+    await runAutoSync();
+  }
   function noteEdited() {
     lastEditAt = Date.now();
     clearTimeout(syncIdleTimer);
@@ -6427,6 +6438,7 @@
       });
     }
     // Comenzi din tray / scurtături globale (capture, sticky nou)
+    if (window.orgvaultElectron.onQuitting) window.orgvaultElectron.onQuitting(syncBeforeQuit);
     if (window.orgvaultElectron.onAppCommand) {
       window.orgvaultElectron.onAppCommand(function (p) {
         if (!p) return;

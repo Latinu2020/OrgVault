@@ -372,6 +372,19 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert.deepStrictEqual(stickyErrors, [], 'sticky window console errors: ' + stickyErrors.join(' | '));
     check('No renderer console errors');
 
+    // ---- ieșire imediat după o modificare: ajunge în Drive înainte să se închidă ----
+    const sentFile = path.join(tmpDir, 'sent.txt');
+    await electronApp.evaluate(({ app }, out) => {
+      app.on('will-quit', () => process.getBuiltinModule('fs').writeFileSync(out, global.__drive.find((x) => x.name === 'Alpha.org').body));
+    }, sentFile);
+    await findFile('Alpha').click();
+    await mainPage.evaluate(() => { const e = document.getElementById('editor'); e.value = '* Written just before quitting\n'; e.dispatchEvent(new Event('input')); });
+    const closed = new Promise((r) => electronApp.process().once('exit', r));
+    await electronApp.evaluate(({ app }) => { app.quit(); });
+    await closed;
+    assert.strictEqual(fs.readFileSync(sentFile, 'utf8'), '* Written just before quitting\n');
+    check('Quitting right after an edit still sends it to Drive');
+
     console.log('\nToate cele ' + passed + ' verificări E2E au trecut.');
   } finally {
     if (electronApp) {

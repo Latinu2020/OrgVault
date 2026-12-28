@@ -140,6 +140,8 @@ No Google program is needed: OrgVault talks to Drive directly. Once, create a fr
 3. Under **Clients**, create a client of type **Desktop app** and copy its Client ID and Client secret.
 4. In OrgVault: **Settings → Vault and safety → Google Drive**. Paste the two values, sign in in the browser, then choose or create the folder.
 
+Sync runs by itself: at start, after a minute without typing, every five minutes and when you quit OrgVault (it waits at most 20 seconds). Shutting down Windows without quitting first skips that last sync; it happens at the next start.
+
 On your other computers use the same Client ID and secret, and pick the same folder.
 
 - OrgVault can only see the files it created in Drive. Files added to that folder by other apps are not synced.

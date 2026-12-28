@@ -398,3 +398,4 @@ inner headlines.
 - Sincronizare cu Google Drive, fără program instalat: te conectezi în browser și alegi folderul / Google Drive sync with nothing else to install: sign in with the browser and choose the folder.
 - Temă nouă „Obsidian”, implicită la instalările noi / New "Obsidian" theme, the default for new installs.
 - În ferestre înguste, nota ocupă tot spațiul când panoul din stânga e închis / In narrow windows the note fills the space when the left panel is closed.
+- La ieșirea din aplicație se sincronizează ultimele modificări (Google Drive și Git) / Quitting the app syncs the latest changes (Google Drive and Git).

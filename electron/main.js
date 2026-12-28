@@ -1059,8 +1059,27 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('before-quit', () => {
+// La ieșire, fereastra trimite întâi ce a rămas nesincronizat; fără răspuns în 20 de secunde, ieșim oricum.
+const QUIT_WAIT = 20000;
+let quitPhase = '';
+function finishQuit() {
+  if (quitPhase === 'done') return;
+  quitPhase = 'done';
+  app.quit();
+}
+ipcMain.on('app:quit-ready', () => { if (quitPhase === 'waiting') finishQuit(); });
+app.on('before-quit', (event) => {
   isQuitting = true;
+  if (quitPhase !== 'done' && mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isCrashed()) {
+    event.preventDefault();
+    if (quitPhase) return;
+    quitPhase = 'waiting';
+    mainWindow.hide();
+    if (tray) tray.setToolTip(tr('OrgVault: se sincronizează înainte de ieșire…', 'OrgVault: syncing before quitting…'));
+    setTimeout(finishQuit, QUIT_WAIT);
+    sendToMain('app:quitting');
+    return;
+  }
   if (tray) { try { tray.destroy(); } catch (e) { /* ignore */ } tray = null; }
 });
 app.on('will-quit', () => {
