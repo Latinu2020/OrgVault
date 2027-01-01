@@ -392,6 +392,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const docx = await exportVia('#menuExportWordBtn');
     assert(docx.includes('word/footer1.xml') && docx.includes('NUMPAGES'));
     check('HTML and Word exports carry page layout and numbering');
+    page = await open(() => localStorage.setItem('orgvault.v1', JSON.stringify({ files: { 'P.org': "[[Ana's & co.png]]\n", "Ana's & co.png": 'data:image/png;base64,QUJD' }, active: 'P.org' })));
+    assert((await exportVia('#menuExportHtmlBtn')).includes('src="data:image/png;base64,QUJD"'));
+    check('Exports include pictures with an apostrophe in the name');
 
     // ---- linkuri, foldere, numărătoare ----
     const lf = { files: { 'A.org': '- [[id:abc-123]]\n- [[Tinta#Capitol]]\n- [[Tinta|alias]]\n- [[*Local]]\n- [[file:Proiecte/Tinta.org]]\n* Local\n', 'Proiecte/Tinta.org': '* Capitol\n:PROPERTIES:\n:ID: abc-123\n:END:\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };
@@ -1186,6 +1189,47 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.waitForSelector('#driveConnect');
     assert.strictEqual(await page.inputValue('#driveId'), '1-a.apps.googleusercontent.com');
     check('Google Drive: sign in, choose the folder, sync, confirm mass deletions, sign in again');
+
+    page = await open(() => {
+      localStorage.setItem('orgvault.lang', 'en');
+      localStorage.setItem('orgvault.v1', JSON.stringify({ files: { 'A.org': '* A\n:PROPERTIES:\n:ID: abc\n:END:\n', 'Empty.org': '', 'Plan.org': '* precious\n' }, active: 'A.org', panels: { left: false, right: false } }));
+    });
+    const noteItem = (name) => page.locator('#fileList .file-item', { hasText: name }).first();
+    const fromMenu = async (name, label) => { await noteItem(name).click({ button: 'right' }); await page.locator('.ctx-menu button', { hasText: label }).first().click(); };
+    await page.click('#preview .org-properties td');
+    await page.click('#promptCancel');
+    assert((await page.inputValue('#editor')).includes(':ID: abc'), 'Cancel changes nothing');
+    await page.click('#preview .org-properties td');
+    await page.fill('#promptInput', '$& x');
+    await page.click('#promptOk');
+    assert((await page.inputValue('#editor')).includes(':ID: $& x\n'));
+    check('Cancel leaves a property as it was');
+
+    await fromMenu('A', 'New note next to it');
+    await page.fill('#promptInput', 'plan');
+    await page.click('#promptOk');
+    assert.strictEqual(await page.inputValue('#editor'), '* precious\n', 'opens the note that has the name');
+    await fromMenu('A', 'Rename');
+    await page.fill('#promptInput', 'PLAN');
+    await page.click('#promptOk');
+    await page.click('#promptOk');
+    assert.deepStrictEqual((await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('orgvault.v1')).files))).sort(), ['A.org', 'Empty.org', 'Plan.org']);
+    await fromMenu('Plan', 'Rename');
+    await page.fill('#promptInput', 'plan');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['plan.org'] === '* precious\n');
+    check('Names that differ only in capitals never replace a note');
+
+    await noteItem('Empty').click();
+    assert.strictEqual(await page.inputValue('#editor'), '');
+    await fromMenu('Empty', 'Rename');
+    await page.fill('#promptInput', 'Blank');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('orgvault.v1')).files['Blank.org'] === '');
+    await fromMenu('Blank', 'Delete');
+    await page.click('#promptOk');
+    await page.waitForFunction(() => !('Blank.org' in JSON.parse(localStorage.getItem('orgvault.v1')).files));
+    check('Empty notes can be opened, renamed and deleted');
 
     assert.deepStrictEqual(errors, []);
     console.log('\nToate cele ' + passed + ' verificări UI au trecut.');

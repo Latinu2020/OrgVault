@@ -4,7 +4,7 @@
   var Org = window.OrgModern;
   var MdImport = window.MdImport;
   var FindReplace = window.FindReplace;
-  var APP_VERSION = '3.16.0';
+  var APP_VERSION = '3.16.1';
   var STORE_KEY = 'orgvault.v1';
   var LANG_KEY = 'orgvault.lang';
 
@@ -12,40 +12,39 @@
   var I18N = {
     ro: {
       search: 'Caută în notițe…  ( / )', newNote: 'Notă nouă', agenda: 'Agendă', graph: 'Graf',
-      calendarTab: 'Calendar', linksTab: 'Legături', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
-      collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral', structureTab: 'Structură',
+      calendarTab: 'Calendar', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
+      collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral',
       explorer: 'Vault', files: 'Fișiere', importOrg: 'Importă .org / .md', openFolder: 'Importă folder', noteTab: 'Notă', importOpen: 'Importă / Deschide',
-      downloadNote: 'Descarcă nota', hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
+      hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
       rename: 'Redenumește', delete: 'Șterge', editor: 'Editor', split: 'Împărțit', render: 'Randare',
       structure: 'Structură', backlinks: 'Backlinkuri', outgoing: 'Linkuri din notă', tags: 'Etichete',
-      close: 'Închide', saved: 'salvat', footer: 'OrgVault · fișiere .org · randare org-modern',
+      close: 'Închide', saved: 'salvat',
       newPrompt: 'Numele notei (fără .org):', renamePrompt: 'Noul nume (fără .org):',
       deleteConfirm: 'Ștergi definitiv nota', agendaTitle: 'Agendă', graphTitle: 'Graf de linkuri',
-      graphHint: 'Clic pe un nod pentru a deschide nota.',
       noAgenda: 'Nimic în agendă. Adaugă titluri * TODO … sau linii SCHEDULED: / DEADLINE:',
       noBacklinks: 'Nicio notiță nu face link aici.', noOutgoing: 'Niciun link spre altă notă.',
       noTags: 'Nicio etichetă încă.', noHeadings: 'Niciun titlu încă.',
       lines: 'linii', words: 'cuvinte', headings: 'titluri', tasks: 'sarcini',
       searchNo: 'Niciun rezultat pentru', untitled: 'Notă fără titlu', exists: 'Există deja o notă cu acest nume.',
       editorPh: '* TODO Scrie ceva…\n- [ ] o sarcină bifată modern\n[[link către altă notă]]',
-      templateFirst: 'Primul pas', templateTask: 'Bifează această sarcină din randare',
+      templateTask: 'Bifează această sarcină din randare',
       theme: 'Temă', gitHeading: 'GIT — SINCRONIZARE GITHUB / GITLAB', openVaultFolder: 'Deschide folder vault',
       refreshFolder: 'Reîmprospătează', commitMsgPh: 'Mesaj commit (opțional)', gitSyncBtn: 'Commit & Push',
       gitPull: 'Pull', gitInit: 'Inițializează git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync funcționează în aplicația .exe (Electron).',
       noFolder: 'Niciun folder deschis — notițele sunt doar în aplicație.', gitNotRepo: 'Nu este depozit git încă.',
       gitChangesWord: 'modificări', syncing: 'Se sincronizează…', ok: 'OK', cancel: 'Anulează',
-      stickyNew: 'Sticky nou', stickySaveFile: 'Salvează în fișier…', stickyNoFile: 'fără fișier asociat',
-      stickySaved: 'salvat în', settingsTitle: 'Setări OrgVault', folderWord: 'folder', filesWord: 'fișiere .org',
+      stickySaveFile: 'Salvează în fișier…', stickyNoFile: 'fără fișier asociat',
+      stickySaved: 'salvat în', settingsTitle: 'Setări OrgVault', filesWord: 'fișiere .org',
       splitView: 'Vizualizare împărțită', downloadOrg: 'Descarcă .org', moreActions: 'Mai multe acțiuni',
       saveAs: 'Salvează ca…', livePreview: 'Live Preview (editare blocuri)', captureTitle: 'Captură rapidă',
       captureDest: 'Fișier destinație', capturePh: 'Scrie o idee, o sarcină…', dailyTitle: 'Calendar — notițe și sarcini',
-      overdue: 'depășit', explorerWord: 'Explorator', tplBlank: 'Notă goală', tplMeeting: 'Ședință',
+      overdue: 'depășit', tplBlank: 'Notă goală', tplMeeting: 'Ședință',
       tplProject: 'Proiect', tplDaily: 'Jurnal zilnic', tplReading: 'Citire / carte',
       startupStickies: 'Pornește stickies la login (Windows)', saveAsCopied: 'copie salvată în',
       tableAddRow: '+ Rând', tableAddCol: '+ Coloană', tableDelRow: '− Rând', tableDelCol: '− Coloană', tableAlign: 'Aliniere',
       exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: 'Editează', viewRenderBtn: 'Randare',
       paletteTitle: 'Deschide nota — schimbare rapidă', palettePh: 'Scrie numele unei notițe sau al unui titlu…',
-      noPalette: 'Nicio notă potrivită.', aboutTitle: 'Despre OrgVault',
+      aboutTitle: 'Despre OrgVault',
       replaceTitle: 'Caută și înlocuiește', replaceAll: 'Înlocuiește tot',
       replaceFind: 'Caută', replaceWith: 'Înlocuiește cu', replaceScope: 'În',
       replaceScopeNote: 'Nota curentă', replaceScopeVault: 'Tot vaultul',
@@ -58,40 +57,39 @@
     },
     en: {
       search: 'Search notes…  ( / )', newNote: 'New note', agenda: 'Agenda', graph: 'Graph',
-      calendarTab: 'Calendar', linksTab: 'Links', clearSearch: 'Clear search', themeTitle: 'Theme',
-      collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel', structureTab: 'Outline',
+      calendarTab: 'Calendar', clearSearch: 'Clear search', themeTitle: 'Theme',
+      collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel',
       explorer: 'Vault', files: 'Files', importOrg: 'Import .org / .md', openFolder: 'Import folder', noteTab: 'Note', importOpen: 'Import / Open',
-      downloadNote: 'Download note', hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
+      hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
       rename: 'Rename', delete: 'Delete', editor: 'Editor', split: 'Split', render: 'Render',
       structure: 'Outline', backlinks: 'Backlinks', outgoing: 'Links from this note', tags: 'Tags',
-      close: 'Close', saved: 'saved', footer: 'OrgVault · .org files · org-modern rendering',
+      close: 'Close', saved: 'saved',
       newPrompt: 'Note name (without .org):', renamePrompt: 'New name (without .org):',
       deleteConfirm: 'Permanently delete note', agendaTitle: 'Agenda', graphTitle: 'Link graph',
-      graphHint: 'Click a node to open the note.',
       noAgenda: 'Nothing in the agenda. Add * TODO headlines or SCHEDULED: / DEADLINE: lines.',
       noBacklinks: 'No note links here yet.', noOutgoing: 'No links to other notes.',
       noTags: 'No tags yet.', noHeadings: 'No headlines yet.',
       lines: 'lines', words: 'words', headings: 'headings', tasks: 'tasks',
       searchNo: 'No results for', untitled: 'Untitled note', exists: 'A note with this name already exists.',
       editorPh: '* TODO Write something…\n- [ ] a modern checkbox task\n[[link to another note]]',
-      templateFirst: 'First step', templateTask: 'Tick this task from the rendered view',
+      templateTask: 'Tick this task from the rendered view',
       theme: 'Theme', gitHeading: 'GIT — GITHUB / GITLAB SYNC', openVaultFolder: 'Open vault folder',
       refreshFolder: 'Refresh', commitMsgPh: 'Commit message (optional)', gitSyncBtn: 'Commit & Push',
       gitPull: 'Pull', gitInit: 'Initialize git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync works in the .exe app (Electron).',
       noFolder: 'No folder open — notes live only inside the app.', gitNotRepo: 'Not a git repository yet.',
       gitChangesWord: 'changes', syncing: 'Syncing…', ok: 'OK', cancel: 'Cancel',
-      stickyNew: 'New sticky', stickySaveFile: 'Save to file…', stickyNoFile: 'no linked file',
-      stickySaved: 'saved to', settingsTitle: 'OrgVault settings', folderWord: 'folder', filesWord: '.org files',
+      stickySaveFile: 'Save to file…', stickyNoFile: 'no linked file',
+      stickySaved: 'saved to', settingsTitle: 'OrgVault settings', filesWord: '.org files',
       splitView: 'Split view', downloadOrg: 'Download .org', moreActions: 'More actions',
       saveAs: 'Save as…', livePreview: 'Live Preview (block editing)', captureTitle: 'Quick capture',
       captureDest: 'Destination file', capturePh: 'Write an idea, a task…', dailyTitle: 'Calendar — notes and tasks',
-      overdue: 'overdue', explorerWord: 'Explorer', tplBlank: 'Blank note', tplMeeting: 'Meeting',
+      overdue: 'overdue', tplBlank: 'Blank note', tplMeeting: 'Meeting',
       tplProject: 'Project', tplDaily: 'Daily note', tplReading: 'Reading / book',
       startupStickies: 'Start stickies at login (Windows)', saveAsCopied: 'copy saved to',
       tableAddRow: '+ Row', tableAddCol: '+ Column', tableDelRow: '− Row', tableDelCol: '− Column', tableAlign: 'Align',
       exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: 'Edit', viewRenderBtn: 'Render',
       paletteTitle: 'Open note — quick switcher', palettePh: 'Type a note name or a headline…',
-      noPalette: 'No matching note.', aboutTitle: 'About OrgVault',
+      aboutTitle: 'About OrgVault',
       replaceTitle: 'Find and replace', replaceAll: 'Replace all',
       replaceFind: 'Find', replaceWith: 'Replace with', replaceScope: 'In',
       replaceScopeNote: 'Current note', replaceScopeVault: 'Whole vault',
@@ -109,26 +107,25 @@
 
   /* Pictograme SVG pentru paletă, meniuri și comenzi (în loc de caractere Unicode / emoji) */
   var GLYPH_SVG = {
-    '＋': '<path d="M12 5v14M5 12h14"/>', '📅': '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    '📅': '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     '⚡': '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>', '▦': '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M3.5 15h17M10 4v16"/>',
     '☰': '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', '▥': '<rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="16.5" y="4" width="4" height="6" rx="1.2"/>',
     '◎': '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M8 8l8-1.5M7 9l4 7M17 8l-4 8"/>',
     '🔍': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', '🕘': '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
-    '✎': '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>', '◐': '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
+    '◐': '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
     '◉': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>', '🗒': '<path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-6h5"/>',
     '◑': '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>', '⚙': '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/>',
     '☑': '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/>', '✓': '<path d="m5 12.5 4.5 4.5L19 7.5"/>', '☐': '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/>',
-    '▤': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', '◷': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    '▶': '<path d="M8 5.5v13l11-6.5z"/>', '■': '<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>', '🗑': '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
-    '▸': '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', '⇄': '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
-    '⇤': '<path d="M20 12H8M12 7l-5 5 5 5M4 5v14"/>', '⇥': '<path d="M4 12h12M12 7l5 5-5 5M20 5v14"/>', '⇧': '<path d="M12 20V6M6 11l6-6 6 6"/>', '⇩': '<path d="M12 4v14M6 13l6 6 6-6"/>',
-    '⊟': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12h7"/>', '⌨': '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
-    '⎘': '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', '↗': '<path d="M7 17 17 7M9 7h8v8"/>',
+    '◷': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    '▶': '<path d="M8 5.5v13l11-6.5z"/>', '■': '<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',
+    '⇄': '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+    '⇤': '<path d="M20 12H8M12 7l-5 5 5 5M4 5v14"/>', '⇥': '<path d="M4 12h12M12 7l5 5-5 5M20 5v14"/>', '⇧': '<path d="M12 20V6M6 11l6-6 6 6"/>',
+    '⌨': '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
     '“': '<path d="M5 18v-5.5A5.5 5.5 0 0 1 10.5 7M13.5 18v-5.5A5.5 5.5 0 0 1 19 7"/>', '•': '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     '</>': '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>', '?': '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8h.01"/>',
-    '×': '<path d="M6 6l12 12M18 6 6 18"/>', '—': '<path d="M4 12h16"/>', '›': '<path d="m9 6 6 6-6 6"/>'
+    '—': '<path d="M4 12h16"/>', '›': '<path d="m9 6 6 6-6 6"/>'
   };
-  GLYPH_SVG['⧉'] = GLYPH_SVG['⎘']; GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
+  GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
   // Iconițe Lucide (ISC, vezi THIRD-PARTY-NOTICES.txt) pentru meniuri și paletă.
   Object.assign(GLYPH_SVG, {
     '⏰': '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
@@ -311,12 +308,12 @@
   };
 
   /* ---------------- stare ---------------- */
-  var files = {}, active = null, modalKind = null, saveTimer = null, previewTimer = null;
+  var files = {}, active = null, modalKind = null, previewTimer = null;
   var tabs = [], currentView = 'preview'; // implicit: nota se deschide randată automat, ca în Obsidian
   var panels = { left: true, right: true }; // interfață curată la pornire: panouri închise, ca în Obsidian
   var stickies = [];
   var canvases = {}, activeCanvas = null;
-  var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
+  var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, noteWriteTimers = {}; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
   var currentTheme = 'obsidian';
   try { var __th0 = localStorage.getItem('orgvault.theme'); if (__th0) currentTheme = __th0; } catch (e) { /* noop */ }
@@ -333,7 +330,7 @@
     }
   } catch (e) { files = {}; }
   if (!files || !Object.keys(files).length) files = JSON.parse(JSON.stringify(SEED));
-  if (!active || !files[active]) active = Object.keys(files)[0];
+  if (!active || files[active] == null) active = Object.keys(files)[0];
   if (activeCanvas && canvases[activeCanvas] == null) activeCanvas = null;
   tabs = tabs.filter(isDoc);
   if (tabs.indexOf(active) === -1) tabs.push(active);
@@ -373,6 +370,12 @@
       .map(function (seg) { return seg.trim().replace(/\.org$/i, '').replace(/[:*?"<>|]/g, '-').trim(); })
       .filter(function (seg) { return seg && seg !== '.' && seg !== '..'; });
     return parts.length ? parts.join('/') + '.org' : null;
+  }
+  // Documentul care ocupă deja numele: pe Windows „plan.org” și „Plan.org” sunt același fișier.
+  function takenName(name) {
+    if (isDoc(name)) return name;
+    var low = name.toLowerCase();
+    return Object.keys(files).concat(Object.keys(canvases)).filter(function (n) { return n.toLowerCase() === low; })[0] || null;
   }
   // Index al numelor, refăcut o dată pe rundă de lucru: altfel fiecare link parcurge tot vaultul.
   var noteIndex = null, foldedNames = new Map();
@@ -765,7 +768,7 @@
 
   function openFile(name, lineNo) {
     if (canvases[name] != null) { openCanvas(name); return; }
-    if (!files[name]) return;
+    if (files[name] == null) return;
     closeCanvasView();
     active = name;
     if (tabs.indexOf(name) === -1) tabs.push(name);
@@ -865,7 +868,7 @@
       createNote: async function (raw, md) {
         var name = normalizeName(raw), base = name.replace(/\.org$/i, ''), k = 2;
         if (!name) return null;
-        while (files[name] != null) name = base + ' ' + (k++) + '.org';
+        while (takenName(name)) name = base + ' ' + (k++) + '.org';
         files[name] = md == null ? templateFor(displayName(name)) : MdImport.toOrg(md, displayName(name));
         await writeVaultFile(name, files[name]);
         renderFileList(searchEl.value || ''); saveStore();
@@ -951,7 +954,7 @@
   }
   async function newCanvas(folder) {
     var k = 1, path;
-    do { path = (folder || '') + 'Canvas' + (k > 1 ? ' ' + k : '') + '.canvas'; k++; } while (canvases[path] != null);
+    do { path = (folder || '') + 'Canvas' + (k > 1 ? ' ' + k : '') + '.canvas'; k++; } while (takenName(path));
     canvases[path] = '{}';
     await writeVaultFile(path, '{}');
     openCanvas(path);
@@ -959,7 +962,8 @@
   async function renameCanvas(from, raw, quiet) {
     var to = canvasName(raw);
     if (!to || to === from) return false;
-    if (canvases[to] != null) { if (!quiet) await confirmText(t('exists'), to, t('ok')); return false; }
+    var hit = takenName(to);
+    if (hit && hit !== from) { if (!quiet) await confirmText(t('exists'), hit, t('ok')); return false; }
     clearTimeout(canvasWriteTimers[from]); delete canvasWriteTimers[from];
     var text = canvases[from];
     if (await renameVaultFile(from, to)) await writeVaultFile(to, text);
@@ -1140,7 +1144,7 @@
   async function inlineImages(html) {
     var map = {}, re = /<img [^>]*data-asset="([^"]+)"/g, m;
     while ((m = re.exec(html)) !== null) map[m[1]] = null;
-    for (var key in map) map[key] = await assetDataUrl(key.replace(/&amp;/g, '&'));
+    for (var key in map) map[key] = await assetDataUrl(new DOMParser().parseFromString(key, 'text/html').documentElement.textContent);
     return html.replace(/<img [^>]*>/g, function (tag) {
       var mm = /data-asset="([^"]+)"/.exec(tag), d = mm && map[mm[1]];
       return d ? tag.replace(/ src="[^"]*"/, ' src="' + d + '"') : tag;
@@ -1362,6 +1366,7 @@
     if (link.id) { showToast((lang === 'ro' ? 'Nu am găsit nicio notă cu ID ' : 'No note has the ID ') + link.id, 'err'); return; }
     var name = normalizeName(filePart);
     if (!name) return;
+    if (takenName(name)) { openFile(takenName(name)); return; }
     var ok = await confirmText(
       displayName(name),
       target + '\n' + (lang === 'ro' ? 'Nota nu există încă. O creezi acum?' : 'This note does not exist yet. Create it now?'),
@@ -1566,10 +1571,10 @@
     var key = keyEl ? keyEl.textContent.trim() : '';
     if (!key || isNaN(lineNo)) return;
     var raw = await promptText(key, ':' + key + ':', td.textContent.trim());
-    if (raw == null) return;
+    if (raw === false) return;
     var lines = editor.value.split('\n');
     if (!lines[lineNo]) return;
-    lines[lineNo] = lines[lineNo].replace(/^(\s*:[^:]+:\s*)(.*)$/, '$1' + raw);
+    lines[lineNo] = lines[lineNo].replace(/^(\s*:[^:]+:\s*)(.*)$/, function (all, head) { return head + raw; });
     editor.value = lines.join('\n');
     onContentChanged();
   }
@@ -1940,7 +1945,8 @@
     createBtn.addEventListener('click', async function () {
       var name = normalizeName(inp.value);
       if (!name) { inp.focus(); return; }
-      if (files[name]) { closeModal(); openFile(name); return; }
+      var hit = takenName(name);
+      if (hit) { closeModal(); openFile(hit); return; }
       files[name] = templateForKind(displayName(name), sel.value);
       await writeVaultFile(name, files[name]);
       closeModal();
@@ -1970,7 +1976,8 @@
       var text = ta.value.trim();
       if (!text) { ta.focus(); return; }
       var rel = normalizeName(dest.value) || 'Inbox.org';
-      if (!files[rel]) files[rel] = templateFor(displayName(rel));
+      rel = takenName(rel) || rel;
+      if (files[rel] == null) files[rel] = templateFor(displayName(rel));
       var lines = text.split('\n');
       var entry;
       if (/^\s*(\*+\s|- \[)/.test(lines[0])) entry = text;
@@ -1988,8 +1995,8 @@
 
   async function openDailyNote(dateObj) {
     var iso = isoOfDate(dateObj);
-    var dest = 'Daily/' + iso + '.org';
-    if (!files[dest]) {
+    var dest = takenName('Daily/' + iso + '.org') || 'Daily/' + iso + '.org';
+    if (files[dest] == null) {
       files[dest] = templateForKind(iso, 'daily');
       await writeVaultFile(dest, files[dest]);
       saveStore(); renderFileList(searchEl.value || '');
@@ -2130,7 +2137,7 @@
       var sd = new Date(selected + 'T00:00:00');
       var ph = el('div', 'cal-panel-head', '');
       ph.appendChild(el('strong', '', sd.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
-      var hasDaily = !!files['Daily/' + selected + '.org'];
+      var hasDaily = !!takenName('Daily/' + selected + '.org');
       var dailyBtn = el('button', 'btn small primary', hasDaily ? (lang === 'ro' ? 'Deschide jurnalul zilei' : 'Open daily note') : (lang === 'ro' ? '＋ Jurnal pentru această zi' : '＋ Daily note for this day'));
       dailyBtn.type = 'button';
       dailyBtn.addEventListener('click', function () { if (!compact) closeModal(); openDailyNote(sd); });
@@ -2311,7 +2318,7 @@
   function exportCalendar() {
     var items = calendarItems();
     if (!items.length) { showToast(lang === 'ro' ? 'Nicio sarcină cu dată de exportat.' : 'No dated tasks to export.', 'err'); return; }
-    downloadText('orgvault-calendar.ics', OrgIcs.build(items), 'text/calendar;charset=utf-8');
+    downloadText('orgvault-calendar.ics', OrgIcs.build(items, null, lang), 'text/calendar;charset=utf-8');
     showToast((lang === 'ro' ? 'Sarcini exportate în calendar: ' : 'Tasks exported to calendar: ') + items.length);
   }
   function dayFromNow(n) { var d = new Date(); d.setDate(d.getDate() + n); return isoOfDate(d); }
@@ -2835,7 +2842,6 @@
         t('replaceAll')
       );
       if (!ok) return;
-      clearTimeout(vaultWriteTimer);
       var prevVault = {};
       targets.forEach(function (x) {
         var oldText = x.name === active ? editor.value : files[x.name];
@@ -2866,7 +2872,6 @@
         actionLabel: ro ? 'Anulează' : 'Undo',
         duration: 10000,
         onAction: async function () {
-          clearTimeout(vaultWriteTimer);
           await Promise.all(Object.keys(prevVault).map(async function (name) {
             files[name] = prevVault[name];
             await writeVaultFile(name, prevVault[name]);
@@ -2889,7 +2894,6 @@
     if (!active) return;
     var res2 = FindReplace.replaceAll(editor.value, built.re, replaceState.replacement, replaceState.regex);
     if (!res2.count) { updateReplacePreview(); return; }
-    clearTimeout(vaultWriteTimer);
     var prevNote = editor.value, noteName = active;
     pushHistory(noteName, prevNote, 'before-replace');
     editor.value = res2.text;
@@ -2908,8 +2912,7 @@
       actionLabel: ro ? 'Anulează' : 'Undo',
       duration: 10000,
       onAction: async function () {
-        if (!files[noteName]) return;
-        clearTimeout(vaultWriteTimer);
+        if (files[noteName] == null) return;
         files[noteName] = prevNote;
         if (noteName === active) {
           editor.value = prevNote;
@@ -3063,7 +3066,7 @@
     function make(tag, attrs) { var e = document.createElementNS(svgNs, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
     var svg = make('svg', { 'class': 'graph-svg' }), view = { x: 0, y: 0, w: W, h: H };
     function applyView() { svg.setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h); }
-    var lines = edges.map(function (e) { var ln = make('line', { 'class': 'graph-edge' }); svg.appendChild(ln); return ln; });
+    var lines = edges.map(function () { var ln = make('line', { 'class': 'graph-edge' }); svg.appendChild(ln); return ln; });
     var groups = names.map(function (name, i) {
       var g = make('g', { 'class': 'graph-node' + (name === active ? ' active' : ''), 'data-name': name, tabindex: '0', role: 'button', 'aria-label': displayName(name) });
       var title = make('title'); title.textContent = name + ' · ' + deg[i] + (ro ? ' legături' : ' links'); g.appendChild(title);
@@ -3240,11 +3243,7 @@
       bodyHtml + '\n</article>\n</body>\n</html>\n';
   }
   function downloadText(filename, content, type) {
-    var blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 600);
+    downloadBytes(filename, content, type || 'text/plain;charset=utf-8');
   }
   async function exportHTML() {
     var name = baseName(active) + '.html';
@@ -3709,13 +3708,14 @@
   async function renameNote(oldActive, raw, quiet) {
     if (canvases[oldActive] != null) return renameCanvas(oldActive, raw, quiet);
     var name = normalizeName(raw);
-    if (!name || name === oldActive || !files[oldActive]) return false;
-    if (files[name]) {
-      if (!quiet) await confirmText(t('exists'), name, t('ok'));
+    if (!name || name === oldActive || files[oldActive] == null) return false;
+    var hit = takenName(name);
+    if (hit && hit !== oldActive) {
+      if (!quiet) await confirmText(t('exists'), hit, t('ok'));
       return false;
     }
-    clearTimeout(vaultWriteTimer);
     if (active) files[active] = editor.value;
+    await flushWrites(); // altfel ultimele taste rămân legate de numele vechi
     var before = {};
     Object.keys(files).forEach(function (fn) { before[fn] = files[fn]; });
     var oldBase = baseName(oldActive), newBase = baseName(name);
@@ -3761,13 +3761,12 @@
   $('menuDeleteBtn').addEventListener('click', function () { closeNoteMenu(); deleteNote(active); });
   async function deleteNote(victim, quiet) {
     if (canvases[victim] != null) return deleteCanvas(victim, quiet);
-    if (!files[victim]) return false;
+    if (files[victim] == null) return false;
     var ok = quiet || await confirmText(
       displayName(victim),
       t('deleteConfirm') + ' „' + victim + '”?\n' + (vaultMode === 'electron' ? (lang === 'ro' ? 'Va fi mutată în coș (Setări → Coș); poți anula imediat din notificare.' : 'It will be moved to the trash (Settings → Trash); you can undo right away from the toast.') : (lang === 'ro' ? 'Poți anula imediat din notificare.' : 'You can undo right away from the toast.')),
       t('delete'));
     if (!ok) return false;
-    clearTimeout(vaultWriteTimer);
     if (active && active !== victim) files[active] = editor.value;
     var deletedBody = files[victim];
     pushHistory(victim, deletedBody, 'before-delete');
@@ -3785,8 +3784,7 @@
         actionLabel: roDel ? 'Anulează' : 'Undo',
         duration: 8000,
         onAction: async function () {
-          if (files[victim]) return;
-          clearTimeout(vaultWriteTimer);
+          if (files[victim] != null) return;
           files[victim] = deletedBody;
           await writeVaultFile(victim, deletedBody);
           renderFileList(searchEl.value || '');
@@ -3801,7 +3799,8 @@
   }
   async function createNoteAt(rel) {
     if (!rel) return;
-    if (!files[rel]) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
+    rel = takenName(rel) || rel;
+    if (files[rel] == null) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
     openFile(rel); setView('editor'); editor.focus();
   }
   function filesIn(prefix) { return Object.keys(files).concat(Object.keys(canvases)).filter(function (n) { return n.indexOf(prefix) === 0; }); }
@@ -3852,7 +3851,7 @@
       { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
       { icon: '⧉', label: ro ? 'Duplică' : 'Duplicate', fn: async function () {
         var base = baseName(name), k = 2, rel;
-        do { rel = normalizeName(base + ' ' + k++); } while (files[rel]);
+        do { rel = normalizeName(base + ' ' + k++); } while (takenName(rel));
         files[rel] = name === active ? editor.value : files[name];
         await writeVaultFile(rel, files[rel]); openFile(rel);
       } },
@@ -3998,11 +3997,7 @@
     });
   })();
   function downloadCurrentNote() {
-    var blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = active.split('/').pop();
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+    downloadText(active.split('/').pop(), editor.value);
   }
 
   function importTexts(pairs) {
@@ -4014,11 +4009,11 @@
     pairs.forEach(function (p) {
       var rawName = String(p.name || '');
       var isMd = /\.(md|markdown|mkd)$/i.test(rawName);
-      var text = p.text;
+      var text = lf(p.text);
       if (isMd && MdImport) { text = MdImport.toOrg(text, rawName); converted++; }
       var name = normalizeName(isMd ? rawName.replace(/\.(md|markdown|mkd)$/i, '') : rawName) || ('Nota-' + Date.now() + '.org');
       var base = name, k = 2;
-      while (files[name]) { name = baseName(base) + '-' + (k++) + '.org'; }
+      while (takenName(name)) { name = baseName(base) + '-' + (k++) + '.org'; }
       files[name] = text; added.push(name); if (!first) first = name;
     });
     if (first) {
@@ -4604,7 +4599,7 @@
     slashMenu.style.left = x + 'px'; slashMenu.style.top = y + 'px';
   }
 
-  function renderSlashMenu(query) {
+  function renderSlashMenu() {
     slashMenu.innerHTML = '';
     var title = el('div', 'slash-title', slashTitle || (lang === 'ro' ? 'Comenzi — tastează / filtrează' : 'Commands — type / to filter'));
     slashMenu.appendChild(title);
@@ -4649,7 +4644,7 @@
       if (slashLastQuery !== 'wiki:' + wm[1]) { slashSelected = 0; slashLastQuery = 'wiki:' + wm[1]; }
       if (!slashFiltered.length) { closeSlashMenu(); return; }
       slashTitle = ro3 ? 'Link către notiță — alege' : 'Link to note — pick';
-      slashOpen = true; renderSlashMenu(wm[1]); slashMenu.hidden = false; positionSlashMenu();
+      slashOpen = true; renderSlashMenu(); slashMenu.hidden = false; positionSlashMenu();
       return;
     }
     slashTitle = '';
@@ -4664,7 +4659,7 @@
     if (slashLastQuery !== query) { slashSelected = 0; slashLastQuery = query; }
     if (slashSelected >= slashFiltered.length) slashSelected = Math.max(0, slashFiltered.length - 1);
     slashOpen = true;
-    renderSlashMenu(query);
+    renderSlashMenu();
     slashMenu.hidden = false;
     positionSlashMenu();
   }
@@ -4894,6 +4889,7 @@
     for (var i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
     await dir.removeEntry(parts[parts.length - 1]);
   }
+  function lf(text) { return String(text).replace(/\r\n/g, '\n'); } // restul codului împarte liniile doar după \n
   async function scanBrowserDir(dir, prefix, out) {
     for await (const entry of dir.values()) {
       var rel = prefix ? prefix + '/' + entry.name : entry.name;
@@ -4902,7 +4898,7 @@
         (out.folders = out.folders || []).push(rel);
         await scanBrowserDir(entry, rel, out);
       } else if (entry.kind === 'file' && /\.(org|canvas)$/i.test(entry.name)) {
-        out.push({ path: rel, content: await (await entry.getFile()).text() });
+        out.push({ path: rel, content: lf(await (await entry.getFile()).text()) });
       }
     }
     return out;
@@ -4923,7 +4919,14 @@
       try { await bridge().renameVaultFile(from, to); return true; } catch (e) { return false; }
     }
     if (vaultMode === 'browser' && vaultHandle) {
-      try { await browserWrite(to, files[from] || ''); await browserDelete(from); return true; } catch (e) { return false; }
+      try {
+        // doar majuscule schimbate: pe Windows e același fișier, deci ștergerea trebuie să fie prima
+        var same = to.toLowerCase() === from.toLowerCase();
+        if (same) await browserDelete(from);
+        await browserWrite(to, files[from] || '');
+        if (!same) await browserDelete(from);
+        return true;
+      } catch (e) { return false; }
     }
     return false;
   }
@@ -4937,14 +4940,30 @@
   function scheduleVaultWrite() {
     noteEdited();
     if (vaultMode === 'memory' || !active) return;
-    var rel = active, content = editor.value;
-    clearTimeout(vaultWriteTimer);
-    vaultWriteTimer = setTimeout(async function write() {
+    var rel = active;
+    clearTimeout(noteWriteTimers[rel]);
+    noteWriteTimers[rel] = setTimeout(async function write() {
       // în timpul sincronizării nu atingem fișierele
-      if (syncing) { vaultWriteTimer = setTimeout(write, 500); return; }
-      var ok = await writeVaultFile(rel, content);
-      if (ok) { if (rel === active) lastDiskContent = content; refreshGitStatus(); }
+      if (syncing) { noteWriteTimers[rel] = setTimeout(write, 500); return; }
+      if (await writePendingNote(rel)) refreshGitStatus();
     }, 500);
+  }
+  // Scrie textul de acum al notei, nu cel de la programare; o notă ștearsă sau redenumită între timp nu reapare.
+  async function writePendingNote(rel) {
+    clearTimeout(noteWriteTimers[rel]); delete noteWriteTimers[rel];
+    var content = files[rel];
+    if (content == null || !(await writeVaultFile(rel, content))) return false;
+    if (rel === active) lastDiskContent = content;
+    return true;
+  }
+  // Scrie acum tot ce așteaptă: la ieșire, înainte de redenumire, de sincronizare sau de alt folder.
+  async function flushWrites() {
+    var notes = Object.keys(noteWriteTimers), boards = Object.keys(canvasWriteTimers);
+    for (var n = 0; n < notes.length; n++) await writePendingNote(notes[n]);
+    for (var i = 0; i < boards.length; i++) {
+      clearTimeout(canvasWriteTimers[boards[i]]); delete canvasWriteTimers[boards[i]];
+      if (canvases[boards[i]] != null) await writeVaultFile(boards[i], canvases[boards[i]]);
+    }
   }
 
   function updateVaultUI() {
@@ -4969,11 +4988,25 @@
     return true;
   }
 
+  // Doar fișierele modificate pe disc (content null = șters), peste ce știm deja; null dacă nu e nimic nou.
+  function patchedFolderData(data) {
+    var known = {};
+    Object.keys(files).forEach(function (n) { known[n] = files[n]; });
+    Object.keys(canvases).forEach(function (n) { known[n] = canvases[n]; });
+    if (active && lastDiskContent != null && known[active] != null) known[active] = lastDiskContent;
+    var news = data.files.filter(function (f) { return f.content === null ? known[f.path] != null : known[f.path] !== f.content; });
+    if (!news.length) return null;
+    news.forEach(function (f) { if (f.content === null) delete known[f.path]; else known[f.path] = f.content; });
+    return { root: data.root, folders: Object.keys(folders), files: Object.keys(known).map(function (n) { return { path: n, content: known[n] }; }) };
+  }
+
   function applyFolderData(data, mode, rootLabel, preserveDirty) {
     var nf = {}, nc = {}, openPath = activeCanvas;
     (data.files || []).forEach(function (f) { if (f && f.path) (isCanvasPath(f.path) ? nc : nf)[f.path] = f.content || ''; });
     // un canvas cu o scriere în așteptare rămâne cel din aplicație
-    if (!preserveDirty) Object.keys(canvasWriteTimers).forEach(function (p) { clearTimeout(canvasWriteTimers[p]); delete canvasWriteTimers[p]; });
+    if (!preserveDirty) [canvasWriteTimers, noteWriteTimers].forEach(function (timers) {
+      Object.keys(timers).forEach(function (p) { clearTimeout(timers[p]); delete timers[p]; });
+    });
     var busy = Object.keys(canvasWriteTimers);
     if (preserveDirty && canvasView && canvasView.isEditing()) busy.push(openPath);
     busy.forEach(function (p) { if (nc[p] != null && canvases[p] != null) nc[p] = canvases[p]; });
@@ -4981,6 +5014,8 @@
     if (preserveDirty && active && nf[active] != null && editor.value !== lastDiskContent && editor.value !== nf[active]) {
       dirtyText = editor.value; dirtyActive = active; incomingActive = nf[active];
     }
+    // la fel și notele cu o scriere în așteptare
+    Object.keys(noteWriteTimers).forEach(function (p) { if (files[p] != null) nf[p] = files[p]; });
     files = nf;
     canvases = nc;
     folders = {};
@@ -4992,7 +5027,7 @@
     }
     if (dirtyActive && files[dirtyActive] != null) files[dirtyActive] = dirtyText;
     tabs = tabs.filter(isDoc);
-    if (!files[active]) {
+    if (files[active] == null) {
       var pref = Object.keys(files).filter(function (n) { return /bine ai venit|welcome/i.test(n); })[0];
       active = pref || Object.keys(files).sort()[0];
     }
@@ -5009,6 +5044,7 @@
 
   async function openElectronVault(useDialog, savedRoot) {
     if (!bridge()) return false;
+    await flushWrites(); // în folderul vechi, cât mai e deschis
     var data = useDialog ? await bridge().selectVault() : await bridge().openVault(savedRoot);
     if (!data || !data.root) return false;
     try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
@@ -5024,6 +5060,7 @@
     }
     try {
       var handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      await flushWrites();
       vaultHandle = handle;
       var arr = await scanBrowserDir(handle, '', []);
       applyFolderData({ files: arr, folders: arr.folders }, 'browser', handle.name, false);
@@ -5130,7 +5167,7 @@
       renderConflicts(st);
       st.changes.slice(0, 40).forEach(function (ch) {
         var b = el('button', '', ch.code + '  ' + ch.path);
-        b.addEventListener('click', function () { if (files[ch.path]) openFile(ch.path); });
+        b.addEventListener('click', function () { if (files[ch.path] != null) openFile(ch.path); });
         changesEl.appendChild(b);
       });
       setGitButtons({ gitSyncBtn: true, gitPullBtn: true, gitRemoteBtn: !!st.remote });
@@ -5148,6 +5185,7 @@
     statusEl.className = 'git-status';
     statusEl.textContent = t('syncing');
     try {
+      await flushWrites();
       var res = null;
       if (kind === 'init') res = await bridge().gitInit();
       else if (kind === 'pull') res = await bridge().gitPull();
@@ -5280,6 +5318,9 @@
     if (!raw) return null;
     var rel = normalizeName(raw);
     if (!rel) return null;
+    var hit = takenName(rel);
+    if (hit && s.filePath !== 'vault:' + hit) { await confirmText(t('exists'), hit, t('ok')); return null; }
+    rel = hit || rel;
     s.filePath = 'vault:' + rel; s.fileLabel = rel;
     files[rel] = s.body;
     await writeVaultFile(rel, s.body);
@@ -5676,7 +5717,7 @@
           var g = el('div', 'grow', ''); g.appendChild(el('span', '', it.rel)); g.appendChild(el('small', '', it.stamp.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*$/, '$1-$2-$3 $4:$5')));
           var bR = el('button', 'btn small', ro2 ? 'Restaurează' : 'Restore'); bR.type = 'button';
           bR.addEventListener('click', async function () {
-            try { var rel = await bridge().trashRestore(it.id); await reloadCurrentFolder(); closeModal(); if (files[rel]) openFile(rel); }
+            try { var rel = await bridge().trashRestore(it.id); await reloadCurrentFolder(); closeModal(); if (files[rel] != null) openFile(rel); }
             catch (e) { g.lastChild.textContent = '✕ ' + String(e && e.message || e).slice(0, 80); }
           });
           row.appendChild(g); row.appendChild(bR); trashBox.appendChild(row);
@@ -5737,7 +5778,6 @@
     var prev = files[name] != null ? files[name] : '';
     if (prev === body) return;
     pushHistory(name, prev, 'before-restore');
-    clearTimeout(vaultWriteTimer);
     files[name] = body;
     if (active === name) {
       editor.value = body;
@@ -5755,7 +5795,6 @@
       actionLabel: ro ? 'Anulează' : 'Undo',
       duration: 8000,
       onAction: async function () {
-        clearTimeout(vaultWriteTimer);
         files[name] = prev;
         if (active === name) {
           editor.value = prev;
@@ -5982,7 +6021,6 @@
   async function setNoteText(name, text) {
     files[name] = text;
     if (name === active) {
-      clearTimeout(vaultWriteTimer);
       editor.value = text; lastDiskContent = text; updatePreview(); updateCursorPos();
     }
     await writeVaultFile(name, text);
@@ -6028,6 +6066,7 @@
     var raw = await showDialog({ title: ro ? 'Mută în altă notă' : 'Move to another note', label: ro ? 'Notița destinație (poate fi nouă)' : 'Target note (may be new)', input: true, list: 'noteNames' });
     if (!raw || name !== active) return;
     var target = normalizeName(String(raw));
+    target = target && takenName(target) || target;
     if (!target || target === name) return;
     var cut = Org.extractSubtree(editor.value, line);
     if (!cut) return;
@@ -6072,7 +6111,7 @@
     syncing = true;
     try {
       // întâi scriem pe disc ce e în editor
-      clearTimeout(vaultWriteTimer);
+      await flushWrites();
       if (active && editor.value !== lastDiskContent && await writeVaultFile(active, editor.value)) lastDiskContent = editor.value;
       var before = editor.value, name = active;
       var r = autoSyncOn() ? await bridge().gitAutoSync() : { state: '' };
@@ -6084,7 +6123,6 @@
       lastSyncState = r.state;
       var d = driveLinked ? await syncDrive(force === true) : {};
       if (r.pulled || r.state === 'conflict' || d.pulled) {
-        clearTimeout(vaultWriteTimer);
         await reloadCurrentFolder();
         // ai scris în aceeași notă care a venit modificată: păstrăm textul tău, iar cealaltă versiune intră în istoric
         if (name === active && editor.value !== before && lastDiskContent !== before && lastDiskContent !== editor.value) {
@@ -6099,15 +6137,10 @@
     } catch (e) { showSyncState('error'); }
     finally { syncing = false; }
   }
-  // Ieșire din aplicație: așteaptă sincronizarea în curs, scrie tablele rămase, apoi mai sincronizează o dată.
+  // Ieșire din aplicație: așteaptă sincronizarea în curs, scrie ce a rămas, apoi mai sincronizează o dată.
   async function syncBeforeQuit() {
-    if (!syncOn()) return;
     while (syncing) await new Promise(function (done) { setTimeout(done, 100); });
-    var boards = Object.keys(canvasWriteTimers);
-    for (var i = 0; i < boards.length; i++) {
-      clearTimeout(canvasWriteTimers[boards[i]]); delete canvasWriteTimers[boards[i]];
-      if (canvases[boards[i]] != null) await writeVaultFile(boards[i], canvases[boards[i]]);
-    }
+    await flushWrites();
     await runAutoSync();
   }
   function noteEdited() {
@@ -6289,7 +6322,7 @@
     var body = (item.kind === 'DEADLINE' ? (ro ? 'Termen: ' : 'Deadline: ') : (ro ? 'Programat: ' : 'Scheduled: ')) + time + ' · ' + noteTitle;
     var go = function () {
       if (bridge() && bridge().showWindow) bridge().showWindow(); else window.focus();
-      if (name && files[name]) openFile(name, item.line);
+      if (name && files[name] != null) openFile(name, item.line);
     };
     showToast('⏰ ' + title + ' — ' + body, 'ok', { actionLabel: ro ? 'Deschide' : 'Open', duration: 24 * 3600000, onAction: go, more: [
       { label: '+10 min', fn: function () { snooze(item, name, noteTitle, Date.now() + 10 * 60000); } },
@@ -6387,6 +6420,7 @@
     name = String(name).trim();
     if (!validVaultName(name)) { showToast(ro ? 'Nume de folder nevalid.' : 'Invalid folder name.', 'err'); return false; }
     try {
+      await flushWrites();
       if (bridge()) {
         var data = await bridge().createVault(name);
         if (!data || !data.root) return false;
@@ -6434,7 +6468,9 @@
     // Modificări externe în folderul vault (editor extern, git pull…)
     if (window.orgvaultElectron.onVaultChanged) {
       window.orgvaultElectron.onVaultChanged(function (data) {
-        if (data && data.root === vaultRoot && !sameFolderData(data)) applyFolderData(data, 'electron', data.root, true);
+        if (!data || data.root !== vaultRoot) return;
+        if (data.partial) data = patchedFolderData(data);
+        if (data && !sameFolderData(data)) applyFolderData(data, 'electron', data.root, true);
       });
     }
     // Comenzi din tray / scurtături globale (capture, sticky nou)

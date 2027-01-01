@@ -35,6 +35,7 @@ check('ics: zi întreagă, cu oră, repetare și text protejat', () => {
   assert(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
   assert(ics.includes('DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101'));
   assert(ics.includes('SUMMARY:Termen: Ofertă\\, faza\\; 1'));
+  assert(Ics.build([{ uid: '1', title: 'Tax', date: '2027-01-05', time: '', deadline: true, note: 'n' }], null, 'en').includes('SUMMARY:Deadline: Tax'));
   assert(ics.includes('DTSTART:20270105T100000\r\nDTEND:20270105T103000'));
   assert(ics.includes('RRULE:FREQ=WEEKLY;INTERVAL=2') && ics.includes('BEGIN:VALARM'));
   assert(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
@@ -44,7 +45,7 @@ check('tabele din Excel și CSV', () => {
   const Tables = require('../tables.js');
   const csv = 'Articol;Preț;Note\n"Ușă; stejar";1200;"pe\ndouă rânduri"\nGeam;300;a|b\n';
   assert.strictEqual(Tables.detectSep(csv), ';');
-  assert.deepStrictEqual(Tables.toOrg(Tables.parse(csv, ';')), ['| Articol | Preț | Note |', '|-|', '| Ușă; stejar | 1200 | pe două rânduri |', '| Geam | 300 | a\\|b |']);
+  assert.deepStrictEqual(Tables.toOrg(Tables.parse(csv, ';')), ['| Articol | Preț | Note |', '|-|', '| Ușă; stejar | 1200 | pe două rânduri |', '| Geam | 300 | a\\vert{}b |']);
   assert.strictEqual(Tables.fromClipboard('a\tb\n1\t2\n', '').length, 2);
   assert.strictEqual(Tables.fromClipboard('a\tb\n', '<table></table>').length, 1);
   assert.strictEqual(Tables.fromClipboard('\tif (x)\n\treturn\n', ''), null);

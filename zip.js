@@ -46,7 +46,7 @@
     all.forEach(function (p) { out.set(p, pos); pos += p.length; });
     return out;
   }
-  var api = { zip: zip, crc32: crc32 };
+  var api = { zip: zip };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.OrgZip = api;
 })(typeof window !== 'undefined' ? window : globalThis);

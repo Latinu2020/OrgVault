@@ -103,7 +103,7 @@
     if (t.charAt(0) === '|') t = t.slice(1);
     if (t.charAt(t.length - 1) === '|' && t.charAt(t.length - 2) !== '\\') t = t.slice(0, -1);
     t = t.replace(/\\\|/g, '\u0001');
-    return t.split('|').map(function (c) { return c.replace(/\u0001/g, '\\|').trim(); });
+    return t.split('|').map(function (c) { return c.replace(/\u0001/g, '\\vert{}').trim(); });
   }
   function isSepRow(cells) {
     return cells.length > 0 && cells.every(function (c) { return /^:?-{1,}:?$/.test(c); });
@@ -278,7 +278,7 @@
 
   /* ---------------- antet YAML + titlu ---------------- */
   function parseFrontMatter(lines) {
-    var meta = { tags: [] }, bodyStart = 0;
+    var meta = { tags: [] };
     if (!lines.length || !/^---\s*$/.test(lines[0])) return { meta: meta, bodyStart: 0 };
     var end = -1;
     for (var i = 1; i < lines.length; i++) {
@@ -360,7 +360,7 @@
     return head.join('\n') + '\n' + (body ? '\n' + body + '\n' : '');
   }
 
-  var api = { toOrg: toOrg, inlineMd: inlineMd };
+  var api = { toOrg: toOrg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.MdImport = api;
 })(typeof window !== 'undefined' ? window : globalThis);

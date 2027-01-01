@@ -89,7 +89,7 @@
       var m = /^(FROM|WHERE|SORT|LIMIT)\b\s*(.*)$/i.exec(l);
       if (!m) throw new Error('Linie necunoscută|Unknown line: ' + l);
       var k = m[1].toUpperCase(), v = m[2];
-      if (k === 'FROM') q.from = v.split(/\s+OR\s+/i).map(function (s) { s = s.trim(); return s.charAt(0) === '#' ? { tag: fold(s.slice(1)) } : { path: fold(s.replace(/^"|"$/g, '')) }; });
+      if (k === 'FROM') q.from = splitOn('OR', v).map(function (s) { s = s.trim(); return s.charAt(0) === '#' ? { tag: fold(s.slice(1)) } : { path: fold(s.replace(/^"|"$/g, '')) }; });
       else if (k === 'WHERE') q.where = v;
       else if (k === 'SORT') q.sort = v.split(',').map(function (s) { var p = s.trim().split(/\s+/); return { field: p[0].toLowerCase(), desc: /^desc/i.test(p[1] || '') }; });
       else if (k === 'LIMIT') q.limit = Math.max(1, parseInt(v, 10) || 200);
@@ -129,10 +129,12 @@
     var x = an != null && !isNaN(an) && ln != null ? an : String(a), y = an != null && !isNaN(an) && ln != null ? ln : String(lit);
     return op === '<' ? x < y : op === '>' ? x > y : op === '<=' ? x <= y : x >= y;
   }
+  // Separă după OR / AND, dar nu în interiorul ghilimelelor.
+  function splitOn(word, text) { return text.split(new RegExp('\\s+' + word + '\\s+(?=(?:[^"]*"[^"]*")*[^"]*$)', 'i')); }
   function evalWhere(expr, row, today) {
     if (!expr) return true;
-    return expr.split(/\s+OR\s+/i).some(function (orPart) {
-      return orPart.split(/\s+AND\s+/i).every(function (c) { return evalCond(c, row, today); });
+    return splitOn('OR', expr).some(function (orPart) {
+      return splitOn('AND', orPart).every(function (c) { return evalCond(c, row, today); });
     });
   }
 
@@ -167,7 +169,7 @@
         return q.from.some(function (f) { return f.tag != null ? r.tags.some(function (t) { return fold(t) === f.tag; }) : fold(r._name).indexOf(f.path) > -1; });
       });
       rows = rows.filter(function (r) { return evalWhere(q.where, r, today); });
-      q.sort.forEach(function (s) { /* aplicate de la ultimul la primul pentru stabilitate */ });
+      // aplicate de la ultimul la primul pentru stabilitate
       q.sort.slice().reverse().forEach(function (s) {
         rows.sort(function (a, b) {
           var x = a[s.field], y = b[s.field];
