@@ -508,6 +508,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
     await page.click('#preview .org-video-play');
     assert.strictEqual(await page.locator('#preview .org-video iframe').getAttribute('src'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    assert(await page.evaluate(async () => {
+      const pictures = () => document.querySelectorAll('#preview img.org-image').length, before = pictures();
+      const dt = new DataTransfer();
+      dt.items.add(new File(['x'], 'alta.png', { type: 'image/png' }));
+      document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      while (pictures() === before) await new Promise((r) => setTimeout(r, 1));
+      document.querySelector('#preview .org-video-play').click();
+      await new Promise((r) => setTimeout(r, 400));
+      return !!document.querySelector('#preview .org-video iframe');
+    }), 'the player stays after a picture is pasted');
     check('A YouTube link shows a preview and plays in the note');
 
     const obsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'obs-'));

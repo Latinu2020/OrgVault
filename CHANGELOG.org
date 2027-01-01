@@ -414,5 +414,6 @@ inner headlines.
 - Linkurile web se deschid în browserul tău / Web links open in your browser.
 - Semnul =|= în tabele lipite din Excel, imaginile cu apostrof la export, „or” între ghilimele în interogări și „Deadline:” în calendarul în engleză / The =|= sign in tables pasted from Excel, pictures with an apostrophe in exports, "or" inside quotes in queries, and "Deadline:" in the English calendar.
 
-* Nepublicat / Unreleased
+* OrgVault 3.16.2 — Licența Apache 2.0 / Apache 2.0 license
 - Licența este acum Apache 2.0, © 2026 Florin Rotaru; versiunile până la 3.16.1 inclusiv rămân sub MIT / The license is now Apache 2.0, © 2026 Florin Rotaru; versions up to and including 3.16.1 stay under MIT.
+- Un videoclip pornit imediat după lipirea unei imagini nu se mai oprește / A video started right after pasting a picture no longer stops.

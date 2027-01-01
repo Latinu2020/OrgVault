@@ -4,7 +4,7 @@
   var Org = window.OrgModern;
   var MdImport = window.MdImport;
   var FindReplace = window.FindReplace;
-  var APP_VERSION = '3.16.1';
+  var APP_VERSION = '3.16.2';
   var STORE_KEY = 'orgvault.v1';
   var LANG_KEY = 'orgvault.lang';
 
@@ -1167,6 +1167,7 @@
   }
   function updateAlignButton(text) { $('alignTablesBtn').hidden = currentView === 'preview' || !/^\s*\|/m.test(text); }
   function updatePreview() {
+    clearTimeout(previewTimer); // o randare programată ar repeta-o pe aceasta și ar opri un videoclip abia pornit
     var text = editor.value;
     var wrap = /^\s*\|.{100,}/m.test(text) ? 'off' : 'soft';
     updateAlignButton(text);
