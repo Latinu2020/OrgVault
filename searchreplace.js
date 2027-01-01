@@ -79,7 +79,6 @@
   }
 
   var api = {
-    escapeRe: escapeRe,
     buildRegExp: buildRegExp,
     countMatches: countMatches,
     collectMatches: collectMatches,

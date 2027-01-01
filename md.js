@@ -278,7 +278,7 @@
 
   /* ---------------- antet YAML + titlu ---------------- */
   function parseFrontMatter(lines) {
-    var meta = { tags: [] }, bodyStart = 0;
+    var meta = { tags: [] };
     if (!lines.length || !/^---\s*$/.test(lines[0])) return { meta: meta, bodyStart: 0 };
     var end = -1;
     for (var i = 1; i < lines.length; i++) {
@@ -360,7 +360,7 @@
     return head.join('\n') + '\n' + (body ? '\n' + body + '\n' : '');
   }
 
-  var api = { toOrg: toOrg, inlineMd: inlineMd };
+  var api = { toOrg: toOrg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.MdImport = api;
 })(typeof window !== 'undefined' ? window : globalThis);

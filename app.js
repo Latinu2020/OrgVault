@@ -12,40 +12,39 @@
   var I18N = {
     ro: {
       search: 'Caută în notițe…  ( / )', newNote: 'Notă nouă', agenda: 'Agendă', graph: 'Graf',
-      calendarTab: 'Calendar', linksTab: 'Legături', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
-      collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral', structureTab: 'Structură',
+      calendarTab: 'Calendar', clearSearch: 'Șterge căutarea', themeTitle: 'Temă',
+      collapseFolders: 'Pliază folderele', expandFolders: 'Desfășoară folderele', sidePanel: 'Panou lateral',
       explorer: 'Vault', files: 'Fișiere', importOrg: 'Importă .org / .md', openFolder: 'Importă folder', noteTab: 'Notă', importOpen: 'Importă / Deschide',
-      downloadNote: 'Descarcă nota', hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
+      hint: 'Totul se salvează local, în browser. Fișierele `.org` și `.md` pot fi importate, descărcate sau exportate oricând.',
       rename: 'Redenumește', delete: 'Șterge', editor: 'Editor', split: 'Împărțit', render: 'Randare',
       structure: 'Structură', backlinks: 'Backlinkuri', outgoing: 'Linkuri din notă', tags: 'Etichete',
-      close: 'Închide', saved: 'salvat', footer: 'OrgVault · fișiere .org · randare org-modern',
+      close: 'Închide', saved: 'salvat',
       newPrompt: 'Numele notei (fără .org):', renamePrompt: 'Noul nume (fără .org):',
       deleteConfirm: 'Ștergi definitiv nota', agendaTitle: 'Agendă', graphTitle: 'Graf de linkuri',
-      graphHint: 'Clic pe un nod pentru a deschide nota.',
       noAgenda: 'Nimic în agendă. Adaugă titluri * TODO … sau linii SCHEDULED: / DEADLINE:',
       noBacklinks: 'Nicio notiță nu face link aici.', noOutgoing: 'Niciun link spre altă notă.',
       noTags: 'Nicio etichetă încă.', noHeadings: 'Niciun titlu încă.',
       lines: 'linii', words: 'cuvinte', headings: 'titluri', tasks: 'sarcini',
       searchNo: 'Niciun rezultat pentru', untitled: 'Notă fără titlu', exists: 'Există deja o notă cu acest nume.',
       editorPh: '* TODO Scrie ceva…\n- [ ] o sarcină bifată modern\n[[link către altă notă]]',
-      templateFirst: 'Primul pas', templateTask: 'Bifează această sarcină din randare',
+      templateTask: 'Bifează această sarcină din randare',
       theme: 'Temă', gitHeading: 'GIT — SINCRONIZARE GITHUB / GITLAB', openVaultFolder: 'Deschide folder vault',
       refreshFolder: 'Reîmprospătează', commitMsgPh: 'Mesaj commit (opțional)', gitSyncBtn: 'Commit & Push',
       gitPull: 'Pull', gitInit: 'Inițializează git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync funcționează în aplicația .exe (Electron).',
       noFolder: 'Niciun folder deschis — notițele sunt doar în aplicație.', gitNotRepo: 'Nu este depozit git încă.',
       gitChangesWord: 'modificări', syncing: 'Se sincronizează…', ok: 'OK', cancel: 'Anulează',
-      stickyNew: 'Sticky nou', stickySaveFile: 'Salvează în fișier…', stickyNoFile: 'fără fișier asociat',
-      stickySaved: 'salvat în', settingsTitle: 'Setări OrgVault', folderWord: 'folder', filesWord: 'fișiere .org',
+      stickySaveFile: 'Salvează în fișier…', stickyNoFile: 'fără fișier asociat',
+      stickySaved: 'salvat în', settingsTitle: 'Setări OrgVault', filesWord: 'fișiere .org',
       splitView: 'Vizualizare împărțită', downloadOrg: 'Descarcă .org', moreActions: 'Mai multe acțiuni',
       saveAs: 'Salvează ca…', livePreview: 'Live Preview (editare blocuri)', captureTitle: 'Captură rapidă',
       captureDest: 'Fișier destinație', capturePh: 'Scrie o idee, o sarcină…', dailyTitle: 'Calendar — notițe și sarcini',
-      overdue: 'depășit', explorerWord: 'Explorator', tplBlank: 'Notă goală', tplMeeting: 'Ședință',
+      overdue: 'depășit', tplBlank: 'Notă goală', tplMeeting: 'Ședință',
       tplProject: 'Proiect', tplDaily: 'Jurnal zilnic', tplReading: 'Citire / carte',
       startupStickies: 'Pornește stickies la login (Windows)', saveAsCopied: 'copie salvată în',
       tableAddRow: '+ Rând', tableAddCol: '+ Coloană', tableDelRow: '− Rând', tableDelCol: '− Coloană', tableAlign: 'Aliniere',
       exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: 'Editează', viewRenderBtn: 'Randare',
       paletteTitle: 'Deschide nota — schimbare rapidă', palettePh: 'Scrie numele unei notițe sau al unui titlu…',
-      noPalette: 'Nicio notă potrivită.', aboutTitle: 'Despre OrgVault',
+      aboutTitle: 'Despre OrgVault',
       replaceTitle: 'Caută și înlocuiește', replaceAll: 'Înlocuiește tot',
       replaceFind: 'Caută', replaceWith: 'Înlocuiește cu', replaceScope: 'În',
       replaceScopeNote: 'Nota curentă', replaceScopeVault: 'Tot vaultul',
@@ -58,40 +57,39 @@
     },
     en: {
       search: 'Search notes…  ( / )', newNote: 'New note', agenda: 'Agenda', graph: 'Graph',
-      calendarTab: 'Calendar', linksTab: 'Links', clearSearch: 'Clear search', themeTitle: 'Theme',
-      collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel', structureTab: 'Outline',
+      calendarTab: 'Calendar', clearSearch: 'Clear search', themeTitle: 'Theme',
+      collapseFolders: 'Collapse folders', expandFolders: 'Expand folders', sidePanel: 'Side panel',
       explorer: 'Vault', files: 'Files', importOrg: 'Import .org / .md', openFolder: 'Import folder', noteTab: 'Note', importOpen: 'Import / Open',
-      downloadNote: 'Download note', hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
+      hint: 'Everything is saved locally in your browser. `.org` and `.md` files can be imported, downloaded or exported at any time.',
       rename: 'Rename', delete: 'Delete', editor: 'Editor', split: 'Split', render: 'Render',
       structure: 'Outline', backlinks: 'Backlinks', outgoing: 'Links from this note', tags: 'Tags',
-      close: 'Close', saved: 'saved', footer: 'OrgVault · .org files · org-modern rendering',
+      close: 'Close', saved: 'saved',
       newPrompt: 'Note name (without .org):', renamePrompt: 'New name (without .org):',
       deleteConfirm: 'Permanently delete note', agendaTitle: 'Agenda', graphTitle: 'Link graph',
-      graphHint: 'Click a node to open the note.',
       noAgenda: 'Nothing in the agenda. Add * TODO headlines or SCHEDULED: / DEADLINE: lines.',
       noBacklinks: 'No note links here yet.', noOutgoing: 'No links to other notes.',
       noTags: 'No tags yet.', noHeadings: 'No headlines yet.',
       lines: 'lines', words: 'words', headings: 'headings', tasks: 'tasks',
       searchNo: 'No results for', untitled: 'Untitled note', exists: 'A note with this name already exists.',
       editorPh: '* TODO Write something…\n- [ ] a modern checkbox task\n[[link to another note]]',
-      templateFirst: 'First step', templateTask: 'Tick this task from the rendered view',
+      templateTask: 'Tick this task from the rendered view',
       theme: 'Theme', gitHeading: 'GIT — GITHUB / GITLAB SYNC', openVaultFolder: 'Open vault folder',
       refreshFolder: 'Refresh', commitMsgPh: 'Commit message (optional)', gitSyncBtn: 'Commit & Push',
       gitPull: 'Pull', gitInit: 'Initialize git', gitHub: 'GitHub / GitLab ↗', gitDesktopHint: 'Git sync works in the .exe app (Electron).',
       noFolder: 'No folder open — notes live only inside the app.', gitNotRepo: 'Not a git repository yet.',
       gitChangesWord: 'changes', syncing: 'Syncing…', ok: 'OK', cancel: 'Cancel',
-      stickyNew: 'New sticky', stickySaveFile: 'Save to file…', stickyNoFile: 'no linked file',
-      stickySaved: 'saved to', settingsTitle: 'OrgVault settings', folderWord: 'folder', filesWord: '.org files',
+      stickySaveFile: 'Save to file…', stickyNoFile: 'no linked file',
+      stickySaved: 'saved to', settingsTitle: 'OrgVault settings', filesWord: '.org files',
       splitView: 'Split view', downloadOrg: 'Download .org', moreActions: 'More actions',
       saveAs: 'Save as…', livePreview: 'Live Preview (block editing)', captureTitle: 'Quick capture',
       captureDest: 'Destination file', capturePh: 'Write an idea, a task…', dailyTitle: 'Calendar — notes and tasks',
-      overdue: 'overdue', explorerWord: 'Explorer', tplBlank: 'Blank note', tplMeeting: 'Meeting',
+      overdue: 'overdue', tplBlank: 'Blank note', tplMeeting: 'Meeting',
       tplProject: 'Project', tplDaily: 'Daily note', tplReading: 'Reading / book',
       startupStickies: 'Start stickies at login (Windows)', saveAsCopied: 'copy saved to',
       tableAddRow: '+ Row', tableAddCol: '+ Column', tableDelRow: '− Row', tableDelCol: '− Column', tableAlign: 'Align',
       exportHtml: 'Export HTML', exportWord: 'Export Word (.docx)', exportPdf: 'Export PDF', editNote: 'Edit', viewRenderBtn: 'Render',
       paletteTitle: 'Open note — quick switcher', palettePh: 'Type a note name or a headline…',
-      noPalette: 'No matching note.', aboutTitle: 'About OrgVault',
+      aboutTitle: 'About OrgVault',
       replaceTitle: 'Find and replace', replaceAll: 'Replace all',
       replaceFind: 'Find', replaceWith: 'Replace with', replaceScope: 'In',
       replaceScopeNote: 'Current note', replaceScopeVault: 'Whole vault',
@@ -109,26 +107,25 @@
 
   /* Pictograme SVG pentru paletă, meniuri și comenzi (în loc de caractere Unicode / emoji) */
   var GLYPH_SVG = {
-    '＋': '<path d="M12 5v14M5 12h14"/>', '📅': '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    '📅': '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     '⚡': '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>', '▦': '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M3.5 15h17M10 4v16"/>',
     '☰': '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', '▥': '<rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="16.5" y="4" width="4" height="6" rx="1.2"/>',
     '◎': '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M8 8l8-1.5M7 9l4 7M17 8l-4 8"/>',
     '🔍': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', '🕘': '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
-    '✎': '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>', '◐': '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
+    '◐': '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
     '◉': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>', '🗒': '<path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-6h5"/>',
     '◑': '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>', '⚙': '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/>',
     '☑': '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/>', '✓': '<path d="m5 12.5 4.5 4.5L19 7.5"/>', '☐': '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/>',
-    '▤': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', '◷': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    '▶': '<path d="M8 5.5v13l11-6.5z"/>', '■': '<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>', '🗑': '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
-    '▸': '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', '⇄': '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
-    '⇤': '<path d="M20 12H8M12 7l-5 5 5 5M4 5v14"/>', '⇥': '<path d="M4 12h12M12 7l5 5-5 5M20 5v14"/>', '⇧': '<path d="M12 20V6M6 11l6-6 6 6"/>', '⇩': '<path d="M12 4v14M6 13l6 6 6-6"/>',
-    '⊟': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12h7"/>', '⌨': '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
-    '⎘': '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', '↗': '<path d="M7 17 17 7M9 7h8v8"/>',
+    '◷': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    '▶': '<path d="M8 5.5v13l11-6.5z"/>', '■': '<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',
+    '⇄': '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+    '⇤': '<path d="M20 12H8M12 7l-5 5 5 5M4 5v14"/>', '⇥': '<path d="M4 12h12M12 7l5 5-5 5M20 5v14"/>', '⇧': '<path d="M12 20V6M6 11l6-6 6 6"/>',
+    '⌨': '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
     '“': '<path d="M5 18v-5.5A5.5 5.5 0 0 1 10.5 7M13.5 18v-5.5A5.5 5.5 0 0 1 19 7"/>', '•': '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     '</>': '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>', '?': '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8h.01"/>',
-    '×': '<path d="M6 6l12 12M18 6 6 18"/>', '—': '<path d="M4 12h16"/>', '›': '<path d="m9 6 6 6-6 6"/>'
+    '—': '<path d="M4 12h16"/>', '›': '<path d="m9 6 6 6-6 6"/>'
   };
-  GLYPH_SVG['⧉'] = GLYPH_SVG['⎘']; GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
+  GLYPH_SVG['1.'] = '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.4-1v5M3.6 14.2c.5-1.1 2.6-.9 2.6.4 0 1-2.2 1.8-2.6 2.9h2.8"/>';
   // Iconițe Lucide (ISC, vezi THIRD-PARTY-NOTICES.txt) pentru meniuri și paletă.
   Object.assign(GLYPH_SVG, {
     '⏰': '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
@@ -311,7 +308,7 @@
   };
 
   /* ---------------- stare ---------------- */
-  var files = {}, active = null, modalKind = null, saveTimer = null, previewTimer = null;
+  var files = {}, active = null, modalKind = null, previewTimer = null;
   var tabs = [], currentView = 'preview'; // implicit: nota se deschide randată automat, ca în Obsidian
   var panels = { left: true, right: true }; // interfață curată la pornire: panouri închise, ca în Obsidian
   var stickies = [];
@@ -3063,7 +3060,7 @@
     function make(tag, attrs) { var e = document.createElementNS(svgNs, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
     var svg = make('svg', { 'class': 'graph-svg' }), view = { x: 0, y: 0, w: W, h: H };
     function applyView() { svg.setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h); }
-    var lines = edges.map(function (e) { var ln = make('line', { 'class': 'graph-edge' }); svg.appendChild(ln); return ln; });
+    var lines = edges.map(function () { var ln = make('line', { 'class': 'graph-edge' }); svg.appendChild(ln); return ln; });
     var groups = names.map(function (name, i) {
       var g = make('g', { 'class': 'graph-node' + (name === active ? ' active' : ''), 'data-name': name, tabindex: '0', role: 'button', 'aria-label': displayName(name) });
       var title = make('title'); title.textContent = name + ' · ' + deg[i] + (ro ? ' legături' : ' links'); g.appendChild(title);
@@ -3240,11 +3237,7 @@
       bodyHtml + '\n</article>\n</body>\n</html>\n';
   }
   function downloadText(filename, content, type) {
-    var blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 600);
+    downloadBytes(filename, content, type || 'text/plain;charset=utf-8');
   }
   async function exportHTML() {
     var name = baseName(active) + '.html';
@@ -3998,11 +3991,7 @@
     });
   })();
   function downloadCurrentNote() {
-    var blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = active.split('/').pop();
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+    downloadText(active.split('/').pop(), editor.value);
   }
 
   function importTexts(pairs) {
@@ -4604,7 +4593,7 @@
     slashMenu.style.left = x + 'px'; slashMenu.style.top = y + 'px';
   }
 
-  function renderSlashMenu(query) {
+  function renderSlashMenu() {
     slashMenu.innerHTML = '';
     var title = el('div', 'slash-title', slashTitle || (lang === 'ro' ? 'Comenzi — tastează / filtrează' : 'Commands — type / to filter'));
     slashMenu.appendChild(title);
@@ -4649,7 +4638,7 @@
       if (slashLastQuery !== 'wiki:' + wm[1]) { slashSelected = 0; slashLastQuery = 'wiki:' + wm[1]; }
       if (!slashFiltered.length) { closeSlashMenu(); return; }
       slashTitle = ro3 ? 'Link către notiță — alege' : 'Link to note — pick';
-      slashOpen = true; renderSlashMenu(wm[1]); slashMenu.hidden = false; positionSlashMenu();
+      slashOpen = true; renderSlashMenu(); slashMenu.hidden = false; positionSlashMenu();
       return;
     }
     slashTitle = '';
@@ -4664,7 +4653,7 @@
     if (slashLastQuery !== query) { slashSelected = 0; slashLastQuery = query; }
     if (slashSelected >= slashFiltered.length) slashSelected = Math.max(0, slashFiltered.length - 1);
     slashOpen = true;
-    renderSlashMenu(query);
+    renderSlashMenu();
     slashMenu.hidden = false;
     positionSlashMenu();
   }

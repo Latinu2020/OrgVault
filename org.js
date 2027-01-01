@@ -747,7 +747,7 @@
     render: render,
     renderInline: renderInline,
     parseHeadings: memo(parseHeadings),
-    planTask: planTask, parseLink: parseLink, videoInfo: videoInfo, videoHtml: function (url) { return videoHtml(url, '', ''); }, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
+    planTask: planTask, parseLink: parseLink, videoHtml: function (url) { return videoHtml(url, '', ''); }, extractSubtree: extractSubtree, appendBlock: appendBlock, markArchived: markArchived, finishedSubtrees: finishedSubtrees,
     dueReminders: dueReminders, setScheduled: setScheduled,
     parseAgendaItems: memo(parseAgendaItems, 2e7),
     parseTasks: memo(parseTasks),

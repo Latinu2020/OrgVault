@@ -167,7 +167,7 @@
         return q.from.some(function (f) { return f.tag != null ? r.tags.some(function (t) { return fold(t) === f.tag; }) : fold(r._name).indexOf(f.path) > -1; });
       });
       rows = rows.filter(function (r) { return evalWhere(q.where, r, today); });
-      q.sort.forEach(function (s) { /* aplicate de la ultimul la primul pentru stabilitate */ });
+      // aplicate de la ultimul la primul pentru stabilitate
       q.sort.slice().reverse().forEach(function (s) {
         rows.sort(function (a, b) {
           var x = a[s.field], y = b[s.field];

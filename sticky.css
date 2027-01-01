@@ -30,7 +30,6 @@ body[data-color]:not([data-color="dark"]) .sticky-hint { color: var(--st); opaci
 .sticky-actions .btn { padding: 3px 7px; font-size: 11px; line-height: 1.4; }
 .sticky-progress, .sticky-deadline { font-size: 11px; font-weight: 700; white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.09); color: var(--st); }
 .sticky-deadline.overdue { color: #a8325e; }
-#stickyStatus { color: var(--muted); font-size: 11px; }
 
 /* ---- randare în culoarea sticky-ului (nu în tema aplicației) ---- */
 body[data-color="yellow"] { --sa:#8a6d00; } body[data-color="blue"] { --sa:#1d5f99; }
