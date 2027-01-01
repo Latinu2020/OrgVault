@@ -29,7 +29,7 @@
     var cols = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
     var lines = rows.map(function (r) {
       var cells = [];
-      for (var i = 0; i < cols; i++) cells.push(String(r[i] || '').replace(/\s*\n\s*/g, ' ').trim().replace(/\|/g, '\\|'));
+      for (var i = 0; i < cols; i++) cells.push(String(r[i] || '').replace(/\s*\n\s*/g, ' ').trim().replace(/\|/g, '\\vert{}')); // în Org, \| tot desparte coloanele
       return '| ' + cells.join(' | ') + ' |';
     });
     if (lines.length > 1) lines.splice(1, 0, '|-|');

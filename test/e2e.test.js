@@ -337,6 +337,36 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert(disk('Windows.org').includes('\r\n'), 'reading does not rewrite the file');
     check('Tasks are found in notes with Windows line endings');
 
+    // salvarea proprie aduce înapoi doar fișierul ei; modificările din afară se văd în continuare, și după înlocuirea fișierului
+    await mainPage.evaluate(() => { window.__seen = []; window.orgvaultElectron.onVaultChanged((d) => window.__seen.push([!!d.partial, d.files.length, d.files[0] && d.files[0].path])); });
+    await findFile('First').click();
+    await type('* First again\n');
+    await waitUntil(() => mainPage.evaluate(() => window.__seen.length), 'the save is noticed');
+    assert.deepStrictEqual((await mainPage.evaluate(() => window.__seen))[0], [true, 1, 'First.org']);
+    await sleep(600);
+    fs.writeFileSync(path.join(vaultDir, 'First.org'), '* First from Emacs\n');
+    await waitUntil(async () => (await mainPage.inputValue('#editor')) === '* First from Emacs\n', 'an outside edit is shown');
+    fs.writeFileSync(path.join(vaultDir, 'Third.org'), '* Third from Emacs\n');
+    await sleep(1200);
+    await findFile('Third').click();
+    assert.strictEqual(await mainPage.inputValue('#editor'), '* Third from Emacs\n');
+    fs.unlinkSync(path.join(vaultDir, 'Third.org'));
+    await waitUntil(async () => !(await findFile('Third').count()), 'an outside deletion is shown');
+    assert.deepStrictEqual(fs.readdirSync(vaultDir).filter((f) => f.startsWith('.ov-')), [], 'no temporary files stay');
+    check('A save reads back one file; outside edits and deletions are still seen');
+
+    await electronApp.evaluate(({ shell }) => { global.__opened = []; global.__open = shell.openExternal; shell.openExternal = async (u) => { global.__opened.push(u); }; });
+    await findFile('First').click();
+    await type('[[https://example.com/a][site]]\n');
+    await mainPage.waitForSelector('#preview a[href="https://example.com/a"]', { state: 'attached' });
+    await mainPage.evaluate(() => document.querySelector('#preview a[href="https://example.com/a"]').click());
+    await mainPage.evaluate(() => { location.href = 'https://example.com/b'; });
+    await waitUntil(async () => (await electronApp.evaluate(() => global.__opened.length)) === 2, 'links go to the browser');
+    assert.deepStrictEqual(await electronApp.evaluate(() => global.__opened), ['https://example.com/a', 'https://example.com/b']);
+    assert(mainPage.url().includes('index.html') && !electronApp.windows().some((w) => w.url().includes('example.com')));
+    await electronApp.evaluate(({ shell }) => { shell.openExternal = global.__open; });
+    check('Web links open in the system browser, never inside the app');
+
     const restored = await mainPage.evaluate(async () => {
       const b = window.orgvaultElectron, out = [];
       for (const text of ['one', 'two']) {
@@ -353,7 +383,7 @@ async function waitUntil(fn, message, timeout = 10000) {
     check('Restoring twice from the trash keeps both versions');
 
     await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).hide());
-    const second = spawn(electronApp.process().spawnfile, args, { env: envFor(userData), stdio: 'ignore' });
+    const second = spawn(await electronApp.evaluate(() => process.execPath), args, { env: envFor(userData), stdio: 'ignore' });
     try { await waitUntil(() => second.exitCode !== null, 'the second copy closes by itself', 20000); } finally { second.kill(); }
     await waitUntil(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).isVisible()), 'the open window comes back');
     check('Starting the app again shows the window that is already open');

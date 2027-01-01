@@ -1144,7 +1144,7 @@
   async function inlineImages(html) {
     var map = {}, re = /<img [^>]*data-asset="([^"]+)"/g, m;
     while ((m = re.exec(html)) !== null) map[m[1]] = null;
-    for (var key in map) map[key] = await assetDataUrl(key.replace(/&amp;/g, '&'));
+    for (var key in map) map[key] = await assetDataUrl(new DOMParser().parseFromString(key, 'text/html').documentElement.textContent);
     return html.replace(/<img [^>]*>/g, function (tag) {
       var mm = /data-asset="([^"]+)"/.exec(tag), d = mm && map[mm[1]];
       return d ? tag.replace(/ src="[^"]*"/, ' src="' + d + '"') : tag;
@@ -2318,7 +2318,7 @@
   function exportCalendar() {
     var items = calendarItems();
     if (!items.length) { showToast(lang === 'ro' ? 'Nicio sarcină cu dată de exportat.' : 'No dated tasks to export.', 'err'); return; }
-    downloadText('orgvault-calendar.ics', OrgIcs.build(items), 'text/calendar;charset=utf-8');
+    downloadText('orgvault-calendar.ics', OrgIcs.build(items, null, lang), 'text/calendar;charset=utf-8');
     showToast((lang === 'ro' ? 'Sarcini exportate în calendar: ' : 'Tasks exported to calendar: ') + items.length);
   }
   function dayFromNow(n) { var d = new Date(); d.setDate(d.getDate() + n); return isoOfDate(d); }
@@ -4988,6 +4988,18 @@
     return true;
   }
 
+  // Doar fișierele modificate pe disc (content null = șters), peste ce știm deja; null dacă nu e nimic nou.
+  function patchedFolderData(data) {
+    var known = {};
+    Object.keys(files).forEach(function (n) { known[n] = files[n]; });
+    Object.keys(canvases).forEach(function (n) { known[n] = canvases[n]; });
+    if (active && lastDiskContent != null && known[active] != null) known[active] = lastDiskContent;
+    var news = data.files.filter(function (f) { return f.content === null ? known[f.path] != null : known[f.path] !== f.content; });
+    if (!news.length) return null;
+    news.forEach(function (f) { if (f.content === null) delete known[f.path]; else known[f.path] = f.content; });
+    return { root: data.root, folders: Object.keys(folders), files: Object.keys(known).map(function (n) { return { path: n, content: known[n] }; }) };
+  }
+
   function applyFolderData(data, mode, rootLabel, preserveDirty) {
     var nf = {}, nc = {}, openPath = activeCanvas;
     (data.files || []).forEach(function (f) { if (f && f.path) (isCanvasPath(f.path) ? nc : nf)[f.path] = f.content || ''; });
@@ -6456,7 +6468,9 @@
     // Modificări externe în folderul vault (editor extern, git pull…)
     if (window.orgvaultElectron.onVaultChanged) {
       window.orgvaultElectron.onVaultChanged(function (data) {
-        if (data && data.root === vaultRoot && !sameFolderData(data)) applyFolderData(data, 'electron', data.root, true);
+        if (!data || data.root !== vaultRoot) return;
+        if (data.partial) data = patchedFolderData(data);
+        if (data && !sameFolderData(data)) applyFolderData(data, 'electron', data.root, true);
       });
     }
     // Comenzi din tray / scurtături globale (capture, sticky nou)

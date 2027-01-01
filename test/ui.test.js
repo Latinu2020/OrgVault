@@ -392,6 +392,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const docx = await exportVia('#menuExportWordBtn');
     assert(docx.includes('word/footer1.xml') && docx.includes('NUMPAGES'));
     check('HTML and Word exports carry page layout and numbering');
+    page = await open(() => localStorage.setItem('orgvault.v1', JSON.stringify({ files: { 'P.org': "[[Ana's & co.png]]\n", "Ana's & co.png": 'data:image/png;base64,QUJD' }, active: 'P.org' })));
+    assert((await exportVia('#menuExportHtmlBtn')).includes('src="data:image/png;base64,QUJD"'));
+    check('Exports include pictures with an apostrophe in the name');
 
     // ---- linkuri, foldere, numărătoare ----
     const lf = { files: { 'A.org': '- [[id:abc-123]]\n- [[Tinta#Capitol]]\n- [[Tinta|alias]]\n- [[*Local]]\n- [[file:Proiecte/Tinta.org]]\n* Local\n', 'Proiecte/Tinta.org': '* Capitol\n:PROPERTIES:\n:ID: abc-123\n:END:\n' }, active: 'A.org', tabs: ['A.org'], panels: { left: false, right: false } };

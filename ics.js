@@ -18,11 +18,11 @@
   function addDays(date, n) { var p = date.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); }
 
   // items: { uid, title, date:'YYYY-MM-DD', time:'HH:MM'|'', deadline, note, repeat:{n,unit} }
-  function build(items, now) {
+  function build(items, now, lang) {
     var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OrgVault//Tasks//RO', 'CALSCALE:GREGORIAN'];
     var created = stampLocal(now || new Date()) + 'Z';
     items.forEach(function (it) {
-      var title = (it.deadline ? 'Termen: ' : '') + it.title;
+      var title = (it.deadline ? (lang === 'en' ? 'Deadline: ' : 'Termen: ') : '') + it.title;
       lines.push('BEGIN:VEVENT', 'UID:' + it.uid + '@orgvault', 'DTSTAMP:' + created);
       if (it.time) {
         var p = it.date.split('-'), t = it.time.split(':');

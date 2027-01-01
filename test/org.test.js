@@ -321,6 +321,22 @@ check('o repetare zilnică sau săptămânală începută acum mulți ani apare 
   assert.deepStrictEqual(Org.expandRepeats('<2027-01-02 Sat +0d>', '2027-01-01', '2027-01-08'), ['2027-01-02']);
   assert.strictEqual(Org.shiftTimestamp('<2020-01-01 Wed ++1d>', '2027-01-01'), '<2027-01-02 Sat ++1d>');
 });
+check('o repetare lunară din 31 revine pe 31 după februarie', () => {
+  assert.deepStrictEqual(Org.expandRepeats('<2027-01-31 Sun +1m>', '2027-01-01', '2027-05-31'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']);
+  assert.deepStrictEqual(Org.expandRepeats('<2024-02-29 Thu +1y>', '2027-01-01', '2028-12-31'), ['2027-02-28', '2028-02-29']);
+  assert.strictEqual(Org.shiftTimestamp('<2027-01-31 Sun ++1m>', '2027-03-05'), '<2027-03-31 Wed ++1m>');
+});
+check('o bară | dintr-o celulă nu rupe tabelul', () => {
+  const html = Org.render(require('../tables.js').toOrg([['cmd', 'x'], ['a|b', 'c']]).join('\n'));
+  assert.deepStrictEqual(html.match(/<td[^>]*>.*?<\/td>/g).map((c) => c.replace(/<[^>]+>/g, '')), ['a|b', 'c']);
+  assert.strictEqual((Org.render(require('../md.js').toOrg('| a | b |\n|---|---|\n| x \\| y | z |\n', 'n.md')).match(/<td/g) || []).length, 2);
+});
+check('dataview: „or” și „and” din ghilimele fac parte din text', () => {
+  const DV = require('../dataview.js'), files = { 'a.org': '#+TITLE: Work or Home and Away\n', 'b.org': '#+TITLE: Beta\n', 'c.org': '#+TITLE: Gamma\n' };
+  const list = (w) => ['Work', 'Beta', 'Gamma'].filter((n) => DV.run('LIST\nWHERE ' + w, files, '2027-01-01', 'en').includes(n));
+  assert.deepStrictEqual(list('title = "Work or Home and Away"'), ['Work']);
+  assert.deepStrictEqual(list('title = "Work or Home and Away" OR title = "Beta"'), ['Work', 'Beta']);
+});
 check('sarcinile unui vault mare nu se recitesc la fiecare calendar', () => {
   const texts = Array.from({ length: 50 }, (_, i) => '* TODO t' + i + '\nSCHEDULED: <2026-01-01>\n');
   const first = texts.map(Org.parseAgendaItems);

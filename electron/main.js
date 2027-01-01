@@ -21,6 +21,17 @@ app.on('second-instance', (event, argv) => {
   if (!isQuitting && !argv.includes('--startup-stickies')) showMain();
 });
 
+// Linkurile se deschid în browserul sistemului; ferestrele aplicației nu părăsesc niciodată pagina lor.
+function openOutside(url) { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url).catch(() => {}); }
+app.on('web-contents-created', (event, contents) => {
+  contents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
+  contents.on('will-navigate', (ev, url) => {
+    if (url.split('#')[0] === contents.getURL().split('#')[0]) return;
+    ev.preventDefault();
+    openOutside(url);
+  });
+});
+
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
@@ -28,6 +39,7 @@ const startHidden = process.argv.includes('--startup-stickies');
 let vaultRoot = null;
 let vaultWatcher = null;
 let vaultWatchTimer = null;
+let knownNotes = new Set(); // notele și tablele văzute la ultima citire a folderului
 const stickyWindows = new Map();
 const stickyPayloads = new Map();
 const notifiedDeadlines = new Set();
@@ -162,6 +174,8 @@ function safeVaultPath(rel) {
   return target;
 }
 
+// restul codului împarte liniile doar după \n
+const readNote = async (file) => (await fs.promises.readFile(file, 'utf8')).replace(/\r\n/g, '\n');
 async function scanVault(root) {
   const files = [];
   const folders = [];
@@ -173,13 +187,28 @@ async function scanVault(root) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
       else if (entry.isFile() && /\.(org|canvas)$/i.test(entry.name)) {
-        const content = (await fs.promises.readFile(full, 'utf8')).replace(/\r\n/g, '\n'); // restul codului împarte liniile doar după \n
+        const content = await readNote(full);
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
       }
     }
   }
   await walk(root);
+  knownNotes = new Set(files.map((f) => f.path));
   return { root, files, folders };
+}
+// Citește doar fișierele modificate; null când trebuie recitit tot folderul (fișier nou sau redenumit).
+async function readChanged(root, names) {
+  const files = [];
+  for (const rel of names) {
+    if (!knownNotes.has(rel)) return null;
+    try { files.push({ path: rel, content: await readNote(path.join(root, rel)) }); }
+    catch (e) {
+      if (e.code !== 'ENOENT') return null;
+      files.push({ path: rel, content: null });
+    }
+  }
+  files.forEach((f) => { if (f.content === null) knownNotes.delete(f.path); });
+  return { root, files, partial: true };
 }
 
 function syncLinkedStickies(data) {
@@ -203,11 +232,20 @@ async function setVaultRoot(root) {
   vaultRoot = path.resolve(root);
   if (vaultWatcher) { try { vaultWatcher.close(); } catch (e) { /* ignore */ } vaultWatcher = null; }
   try {
-    vaultWatcher = fs.watch(vaultRoot, { recursive: true }, () => {
+    let changed = new Set(), everything = false;
+    clearTimeout(vaultWatchTimer);
+    vaultWatcher = fs.watch(vaultRoot, { recursive: true }, (type, name) => {
+      const rel = name ? String(name).split(path.sep).join('/') : '';
+      if (rel.split('/').some((s) => s.startsWith('.') || s === 'node_modules')) return; // nici scanVault nu le citește
+      if (/\.(org|canvas)$/i.test(rel)) changed.add(rel);
+      else if (rel && type === 'change') return; // atașament modificat sau folderul unui fișier salvat
+      else everything = true;
       clearTimeout(vaultWatchTimer);
       vaultWatchTimer = setTimeout(async () => {
+        const names = [...changed], all = everything;
+        changed = new Set(); everything = false;
         try {
-          const data = await scanVault(vaultRoot);
+          const data = (!all && await readChanged(vaultRoot, names)) || await scanVault(vaultRoot);
           syncLinkedStickies(data);
           sendToMain('vault:changed', data);
         } catch (e) { /* folder șters temporar */ }
@@ -277,9 +315,21 @@ ipcMain.handle('vault:rmdir', async (event, payload) => {
 ipcMain.handle('vault:write', async (event, payload) => {
   const target = safeVaultPath(payload.relPath);
   await fs.promises.mkdir(path.dirname(target), { recursive: true });
-  await fs.promises.writeFile(target, payload.content || '', 'utf8');
+  await writeNote(target, payload.content || '');
   return true;
 });
+// Fișier temporar, apoi redenumire: o întrerupere la scriere nu lasă o notiță pe jumătate.
+async function writeNote(target, text) {
+  const file = await fs.promises.realpath(target).catch(() => target); // un link simbolic rămâne link
+  const tmp = path.join(path.dirname(file), '.ov-' + crypto.randomBytes(6).toString('hex') + '.tmp');
+  try {
+    await fs.promises.writeFile(tmp, text, { encoding: 'utf8', flush: true });
+    await fs.promises.rename(tmp, file);
+  } catch (e) {
+    await fs.promises.rm(tmp, { force: true }).catch(() => {});
+    await fs.promises.writeFile(file, text, 'utf8'); // pe Windows, un fișier deschis în alt program nu poate fi înlocuit
+  }
+}
 
 ipcMain.handle('vault:rename', async (event, payload) => {
   const from = safeVaultPath(payload.from);

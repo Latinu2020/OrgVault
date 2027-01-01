@@ -22,7 +22,7 @@
     leq: '≤', geq: '≥', neq: '≠', approx: '≈', equiv: '≡', infty: '∞',
     times: '×', div: '÷', pm: '±', deg: '°', cdot: '·', ldots: '…', hellip: '…',
     mdash: '—', ndash: '–', copy: '©', reg: '®', trade: '™', euro: '€', pound: '£', sum: '∑',
-    sqrt: '√', forall: '∀', exists: '∃', cup: '∪', cap: '∩', checkmark: '✓', nbsp: ' '
+    vert: '|', sqrt: '√', forall: '∀', exists: '∃', cup: '∪', cap: '∩', checkmark: '✓', nbsp: ' '
   };
   // În matematică (în interiorul $…$) sunt sigure și numele scurte, ambigue în text obișnuit (căi Windows).
   var MATH_ENTITIES = Object.assign({ in: '∈', to: '→', le: '≤', ge: '≥', ne: '≠', dots: '…' }, ENTITIES);
@@ -92,7 +92,7 @@
     if (depth == null) depth = 0;
     var src = String(text == null ? '' : text);
     // Ordinea contează: linkuri, cod, timestamp, autolink, apoi emphasis. La sfârșit: embeds ![[…]] (grupurile 13/14).
-    var re = /\[\[([^\]]+)\]\[([^\]]+)\]\]|\[\[([^\]]+)\]\]|([~=`])((?:(?!\4)[^\n])+?)\4|\*([^*\n]+)\*|\/([^\/\n]+)\/|_([^_\n{][^_\n]*)_|\+([^+\n]+)\+|(https?:\/\/[^\s<]+)|<(\d{4}-\d{2}-\d{2}[^>\n]*)>|\[(\d{4}-\d{2}-\d{2}[^\]\n]*)\]|!\[\[([^\]]+)\]\[[^\]]+\]\]|!\[\[([^\]]+)\]\]|\[fn:([^\]\s]+)\]|\[(\d*\/\d*|\d*%)\]|\\\\(?=\s|$)|(?<![\w:\\])\\([A-Za-z]+)(?![A-Za-z])|([_^])\{([^}\n]+)\}|\\\(([^\n]+?)\\\)|\$([^\s$](?:[^$\n]*[^\s$])?)\$(?![\w$])/g;
+    var re = /\[\[([^\]]+)\]\[([^\]]+)\]\]|\[\[([^\]]+)\]\]|([~=`])((?:(?!\4)[^\n])+?)\4|\*([^*\n]+)\*|\/([^\/\n]+)\/|_([^_\n{][^_\n]*)_|\+([^+\n]+)\+|(https?:\/\/[^\s<]+)|<(\d{4}-\d{2}-\d{2}[^>\n]*)>|\[(\d{4}-\d{2}-\d{2}[^\]\n]*)\]|!\[\[([^\]]+)\]\[[^\]]+\]\]|!\[\[([^\]]+)\]\]|\[fn:([^\]\s]+)\]|\[(\d*\/\d*|\d*%)\]|\\\\(?=\s|$)|(?:(?<![\w:\\])\\|\\(?=[A-Za-z]+\{\}))([A-Za-z]+)(?:\{\}|(?![A-Za-z]))|([_^])\{([^}\n]+)\}|\\\(([^\n]+?)\\\)|\$([^\s$](?:[^$\n]*[^\s$])?)\$(?![\w$])/g;
     var out = '', last = 0, m;
     while ((m = re.exec(src)) !== null) {
       var before = src.slice(last, m.index);
@@ -325,8 +325,8 @@
     if (!p || !p.repeater) return ts;
     var today = /(\d{4})-(\d{2})-(\d{2})/.exec(todayIso || '');
     var t = today ? [+today[1], +today[2], +today[3]] : [p.y, p.m, p.d];
-    var r = p.repeater, next = stepDate(r.kind === '.+' ? t : [p.y, p.m, p.d], r);
-    if (r.kind === '++') { var guard = 0; while (isoOf(next[0], next[1], next[2]) <= isoOf(t[0], t[1], t[2]) && guard++ < 1e5) next = stepDate(next, r); }
+    var r = p.repeater, from = r.kind === '.+' ? t : [p.y, p.m, p.d], k = 1, next = stepDate(from, r);
+    if (r.kind === '++') while (isoOf(next[0], next[1], next[2]) <= isoOf(t[0], t[1], t[2]) && k < 1e5) next = stepDate(from, { n: r.n * ++k, unit: r.unit });
     return ts.replace(/(\d{4}-\d{2}-\d{2})(\s+[A-Za-z]{2,}\.?)?/, function (all, d, w) {
       return isoOf(next[0], next[1], next[2]) + (w ? ' ' + dowOf(next) : '');
     });
@@ -335,18 +335,20 @@
   function expandRepeats(ts, fromIso, toIso) {
     var p = parseTimestamp(ts), out = [];
     if (!p) return out;
-    var cur = [p.y, p.m, p.d], n = 0, r = p.repeater;
+    var first = [p.y, p.m, p.d], cur = first, n = 0, k = 0, r = p.repeater;
     // zilele și săptămânile sar direct la interval: o repetare zilnică veche de ani ar depăși limita de pași
     if (r && r.n && (r.unit === 'd' || r.unit === 'w')) {
       var gap = (Date.parse(fromIso) - Date.UTC(p.y, p.m - 1, p.d)) / 864e5;
-      if (gap > 0) cur = stepDate(cur, { n: Math.ceil(gap / (r.n * (r.unit === 'w' ? 7 : 1))) * r.n, unit: r.unit });
+      if (gap > 0) k = Math.ceil(gap / (r.n * (r.unit === 'w' ? 7 : 1)));
     }
     do {
+      // mereu de la prima dată: pas cu pas, 31 ianuarie ar rămâne pe 28 după februarie
+      if (k) cur = stepDate(first, { n: r.n * k, unit: r.unit });
       var iso = isoOf(cur[0], cur[1], cur[2]);
       if (iso > toIso) break;
       if (iso >= fromIso) out.push(iso);
       if (!r || !r.n) break;
-      cur = stepDate(cur, r);
+      k++;
     } while (++n < 800);
     return out;
   }
