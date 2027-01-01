@@ -53,7 +53,7 @@
       replaceEmpty: 'Scrie ceva de căutat.', replaceNone: 'Nicio potrivire.',
       replaceInvalid: 'Expresie regulată invalidă: ', replaceConfirm: 'Confirmă înlocuirea',
       replaceHint: 'Enter = înlocuiește tot · Esc = închide',
-      aboutBody: 'Notițe în fișiere Org Mode, pe care le păstrezi tu. Randare org-modern, linkuri între note, agendă, Kanban, calendar, sticky notes și export HTML, PDF sau Word.\n\nLicență MIT · © 2026 Latinu2020 · github.com/Latinu2020/OrgVault'
+      aboutBody: 'Notițe în fișiere Org Mode, pe care le păstrezi tu. Randare org-modern, linkuri între note, agendă, Kanban, calendar, sticky notes și export HTML, PDF sau Word.\n\nLicența Apache 2.0 · © 2026 Florin Rotaru · github.com/Latinu2020/OrgVault'
     },
     en: {
       search: 'Search notes…  ( / )', newNote: 'New note', agenda: 'Agenda', graph: 'Graph',
@@ -98,7 +98,7 @@
       replaceEmpty: 'Type something to find.', replaceNone: 'No matches.',
       replaceInvalid: 'Invalid regular expression: ', replaceConfirm: 'Confirm replace',
       replaceHint: 'Enter = replace all · Esc = close',
-      aboutBody: 'Notes in Org Mode files that you keep. org-modern rendering, links between notes, agenda, Kanban, calendar, sticky notes and export to HTML, PDF or Word.\n\nMIT License · © 2026 Latinu2020 · github.com/Latinu2020/OrgVault'
+      aboutBody: 'Notes in Org Mode files that you keep. org-modern rendering, links between notes, agenda, Kanban, calendar, sticky notes and export to HTML, PDF or Word.\n\nApache License 2.0 · © 2026 Florin Rotaru · github.com/Latinu2020/OrgVault'
     }
   };
   var lang = localStorage.getItem(LANG_KEY);

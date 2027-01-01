@@ -8,7 +8,7 @@
 [![Downloads](https://img.shields.io/github/downloads/Latinu2020/OrgVault/total)](https://github.com/Latinu2020/OrgVault/releases)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![CI](https://github.com/Latinu2020/OrgVault/actions/workflows/ci.yml/badge.svg)](https://github.com/Latinu2020/OrgVault/actions/workflows/ci.yml)
 
 [**Download**](https://github.com/Latinu2020/OrgVault/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Sync](#sync-between-computers) · [Shortcuts](#keyboard-shortcuts) · [Build](#building-from-source) · [Română](docs/README.ro.md)
@@ -29,7 +29,7 @@
 | | OrgVault | Obsidian |
 | --- | --- | --- |
 | Note format | Org Mode (`.org`) | Markdown (`.md`) |
-| Source code | Open (MIT) | Closed |
+| Source code | Open (Apache 2.0) | Closed |
 | Kanban, planning, agenda | Built in | Mostly through plugins |
 | Sync | Your Git repository or Google Drive | Obsidian Sync (paid) or plugins |
 | Plugin ecosystem | None | Large |
@@ -190,6 +190,6 @@ The interface also runs in a browser (`python -m http.server 8000`); Git, sticky
 
 ## License
 
-[MIT](LICENSE) © 2026 Latinu2020. Bundled fonts are under the [SIL Open Font License](fonts/).
+[Apache License 2.0](LICENSE) © 2026 Florin Rotaru. Versions up to and including 3.16.1 were released under MIT. Bundled fonts are under the [SIL Open Font License](fonts/).
 
 See the [releases page](https://github.com/Latinu2020/OrgVault/releases) and [CHANGELOG.org](CHANGELOG.org) for what changed.

@@ -413,3 +413,6 @@ inner headlines.
 - Salvarea e mai ușoară în vaulturi mari: se recitește doar fișierul schimbat / Saving is lighter in large vaults: only the changed file is read again.
 - Linkurile web se deschid în browserul tău / Web links open in your browser.
 - Semnul =|= în tabele lipite din Excel, imaginile cu apostrof la export, „or” între ghilimele în interogări și „Deadline:” în calendarul în engleză / The =|= sign in tables pasted from Excel, pictures with an apostrophe in exports, "or" inside quotes in queries, and "Deadline:" in the English calendar.
+
+* Nepublicat / Unreleased
+- Licența este acum Apache 2.0, © 2026 Florin Rotaru; versiunile până la 3.16.1 inclusiv rămân sub MIT / The license is now Apache 2.0, © 2026 Florin Rotaru; versions up to and including 3.16.1 stay under MIT.

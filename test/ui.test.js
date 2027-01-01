@@ -85,11 +85,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     check('File menu works and download stays in the note menu');
 
     assert((await page.textContent('#hintText')).includes('browser'));
+    await page.click('#ribbonAbout');
+    assert((await page.textContent('#modalBody')).includes('Licența Apache 2.0 · © 2026 Florin Rotaru'));
+    await page.keyboard.press('Escape');
     await page.click('#ribbonLang');
     assert.strictEqual(await page.getAttribute('[data-fmt="bold"]', 'title'), 'Bold (Ctrl+B)');
     await page.click('#ribbonAbout');
     const about = await page.textContent('#modalBody');
-    assert(about.includes('MIT') && !/Versiunea|nota se deschide/.test(about), 'About is in one language');
+    assert(about.includes('Apache License 2.0 · © 2026 Florin Rotaru') && !/Versiunea|nota se deschide/.test(about), 'About is in one language');
     check('Text follows the language');
 
     page = await open();
