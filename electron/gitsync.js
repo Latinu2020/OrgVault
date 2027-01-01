@@ -7,7 +7,7 @@ const { execFile } = require('child_process');
 
 function git(cwd, args) {
   return new Promise((resolve, reject) => {
-    execFile('git', args, {
+    execFile('git', ['-c', 'core.quotepath=false', ...args], {
       cwd, timeout: 120000, windowsHide: true, maxBuffer: 10 * 1024 * 1024,
       // fără ferestre sau întrebări de parolă în fundal
       env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' })

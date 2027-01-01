@@ -313,7 +313,7 @@
   var panels = { left: true, right: true }; // interfață curată la pornire: panouri închise, ca în Obsidian
   var stickies = [];
   var canvases = {}, activeCanvas = null;
-  var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, vaultWriteTimer = null; // memory | electron | browser
+  var vaultMode = 'memory', vaultRoot = null, vaultHandle = null, noteWriteTimers = {}; // memory | electron | browser
   var lastDiskContent = null; // ultimul conținut cunoscut pe disc (pentru watcher)
   var currentTheme = 'obsidian';
   try { var __th0 = localStorage.getItem('orgvault.theme'); if (__th0) currentTheme = __th0; } catch (e) { /* noop */ }
@@ -330,7 +330,7 @@
     }
   } catch (e) { files = {}; }
   if (!files || !Object.keys(files).length) files = JSON.parse(JSON.stringify(SEED));
-  if (!active || !files[active]) active = Object.keys(files)[0];
+  if (!active || files[active] == null) active = Object.keys(files)[0];
   if (activeCanvas && canvases[activeCanvas] == null) activeCanvas = null;
   tabs = tabs.filter(isDoc);
   if (tabs.indexOf(active) === -1) tabs.push(active);
@@ -370,6 +370,12 @@
       .map(function (seg) { return seg.trim().replace(/\.org$/i, '').replace(/[:*?"<>|]/g, '-').trim(); })
       .filter(function (seg) { return seg && seg !== '.' && seg !== '..'; });
     return parts.length ? parts.join('/') + '.org' : null;
+  }
+  // Documentul care ocupă deja numele: pe Windows „plan.org” și „Plan.org” sunt același fișier.
+  function takenName(name) {
+    if (isDoc(name)) return name;
+    var low = name.toLowerCase();
+    return Object.keys(files).concat(Object.keys(canvases)).filter(function (n) { return n.toLowerCase() === low; })[0] || null;
   }
   // Index al numelor, refăcut o dată pe rundă de lucru: altfel fiecare link parcurge tot vaultul.
   var noteIndex = null, foldedNames = new Map();
@@ -762,7 +768,7 @@
 
   function openFile(name, lineNo) {
     if (canvases[name] != null) { openCanvas(name); return; }
-    if (!files[name]) return;
+    if (files[name] == null) return;
     closeCanvasView();
     active = name;
     if (tabs.indexOf(name) === -1) tabs.push(name);
@@ -862,7 +868,7 @@
       createNote: async function (raw, md) {
         var name = normalizeName(raw), base = name.replace(/\.org$/i, ''), k = 2;
         if (!name) return null;
-        while (files[name] != null) name = base + ' ' + (k++) + '.org';
+        while (takenName(name)) name = base + ' ' + (k++) + '.org';
         files[name] = md == null ? templateFor(displayName(name)) : MdImport.toOrg(md, displayName(name));
         await writeVaultFile(name, files[name]);
         renderFileList(searchEl.value || ''); saveStore();
@@ -948,7 +954,7 @@
   }
   async function newCanvas(folder) {
     var k = 1, path;
-    do { path = (folder || '') + 'Canvas' + (k > 1 ? ' ' + k : '') + '.canvas'; k++; } while (canvases[path] != null);
+    do { path = (folder || '') + 'Canvas' + (k > 1 ? ' ' + k : '') + '.canvas'; k++; } while (takenName(path));
     canvases[path] = '{}';
     await writeVaultFile(path, '{}');
     openCanvas(path);
@@ -956,7 +962,8 @@
   async function renameCanvas(from, raw, quiet) {
     var to = canvasName(raw);
     if (!to || to === from) return false;
-    if (canvases[to] != null) { if (!quiet) await confirmText(t('exists'), to, t('ok')); return false; }
+    var hit = takenName(to);
+    if (hit && hit !== from) { if (!quiet) await confirmText(t('exists'), hit, t('ok')); return false; }
     clearTimeout(canvasWriteTimers[from]); delete canvasWriteTimers[from];
     var text = canvases[from];
     if (await renameVaultFile(from, to)) await writeVaultFile(to, text);
@@ -1359,6 +1366,7 @@
     if (link.id) { showToast((lang === 'ro' ? 'Nu am găsit nicio notă cu ID ' : 'No note has the ID ') + link.id, 'err'); return; }
     var name = normalizeName(filePart);
     if (!name) return;
+    if (takenName(name)) { openFile(takenName(name)); return; }
     var ok = await confirmText(
       displayName(name),
       target + '\n' + (lang === 'ro' ? 'Nota nu există încă. O creezi acum?' : 'This note does not exist yet. Create it now?'),
@@ -1563,10 +1571,10 @@
     var key = keyEl ? keyEl.textContent.trim() : '';
     if (!key || isNaN(lineNo)) return;
     var raw = await promptText(key, ':' + key + ':', td.textContent.trim());
-    if (raw == null) return;
+    if (raw === false) return;
     var lines = editor.value.split('\n');
     if (!lines[lineNo]) return;
-    lines[lineNo] = lines[lineNo].replace(/^(\s*:[^:]+:\s*)(.*)$/, '$1' + raw);
+    lines[lineNo] = lines[lineNo].replace(/^(\s*:[^:]+:\s*)(.*)$/, function (all, head) { return head + raw; });
     editor.value = lines.join('\n');
     onContentChanged();
   }
@@ -1937,7 +1945,8 @@
     createBtn.addEventListener('click', async function () {
       var name = normalizeName(inp.value);
       if (!name) { inp.focus(); return; }
-      if (files[name]) { closeModal(); openFile(name); return; }
+      var hit = takenName(name);
+      if (hit) { closeModal(); openFile(hit); return; }
       files[name] = templateForKind(displayName(name), sel.value);
       await writeVaultFile(name, files[name]);
       closeModal();
@@ -1967,7 +1976,8 @@
       var text = ta.value.trim();
       if (!text) { ta.focus(); return; }
       var rel = normalizeName(dest.value) || 'Inbox.org';
-      if (!files[rel]) files[rel] = templateFor(displayName(rel));
+      rel = takenName(rel) || rel;
+      if (files[rel] == null) files[rel] = templateFor(displayName(rel));
       var lines = text.split('\n');
       var entry;
       if (/^\s*(\*+\s|- \[)/.test(lines[0])) entry = text;
@@ -1985,8 +1995,8 @@
 
   async function openDailyNote(dateObj) {
     var iso = isoOfDate(dateObj);
-    var dest = 'Daily/' + iso + '.org';
-    if (!files[dest]) {
+    var dest = takenName('Daily/' + iso + '.org') || 'Daily/' + iso + '.org';
+    if (files[dest] == null) {
       files[dest] = templateForKind(iso, 'daily');
       await writeVaultFile(dest, files[dest]);
       saveStore(); renderFileList(searchEl.value || '');
@@ -2127,7 +2137,7 @@
       var sd = new Date(selected + 'T00:00:00');
       var ph = el('div', 'cal-panel-head', '');
       ph.appendChild(el('strong', '', sd.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
-      var hasDaily = !!files['Daily/' + selected + '.org'];
+      var hasDaily = !!takenName('Daily/' + selected + '.org');
       var dailyBtn = el('button', 'btn small primary', hasDaily ? (lang === 'ro' ? 'Deschide jurnalul zilei' : 'Open daily note') : (lang === 'ro' ? '＋ Jurnal pentru această zi' : '＋ Daily note for this day'));
       dailyBtn.type = 'button';
       dailyBtn.addEventListener('click', function () { if (!compact) closeModal(); openDailyNote(sd); });
@@ -2832,7 +2842,6 @@
         t('replaceAll')
       );
       if (!ok) return;
-      clearTimeout(vaultWriteTimer);
       var prevVault = {};
       targets.forEach(function (x) {
         var oldText = x.name === active ? editor.value : files[x.name];
@@ -2863,7 +2872,6 @@
         actionLabel: ro ? 'Anulează' : 'Undo',
         duration: 10000,
         onAction: async function () {
-          clearTimeout(vaultWriteTimer);
           await Promise.all(Object.keys(prevVault).map(async function (name) {
             files[name] = prevVault[name];
             await writeVaultFile(name, prevVault[name]);
@@ -2886,7 +2894,6 @@
     if (!active) return;
     var res2 = FindReplace.replaceAll(editor.value, built.re, replaceState.replacement, replaceState.regex);
     if (!res2.count) { updateReplacePreview(); return; }
-    clearTimeout(vaultWriteTimer);
     var prevNote = editor.value, noteName = active;
     pushHistory(noteName, prevNote, 'before-replace');
     editor.value = res2.text;
@@ -2905,8 +2912,7 @@
       actionLabel: ro ? 'Anulează' : 'Undo',
       duration: 10000,
       onAction: async function () {
-        if (!files[noteName]) return;
-        clearTimeout(vaultWriteTimer);
+        if (files[noteName] == null) return;
         files[noteName] = prevNote;
         if (noteName === active) {
           editor.value = prevNote;
@@ -3702,13 +3708,14 @@
   async function renameNote(oldActive, raw, quiet) {
     if (canvases[oldActive] != null) return renameCanvas(oldActive, raw, quiet);
     var name = normalizeName(raw);
-    if (!name || name === oldActive || !files[oldActive]) return false;
-    if (files[name]) {
-      if (!quiet) await confirmText(t('exists'), name, t('ok'));
+    if (!name || name === oldActive || files[oldActive] == null) return false;
+    var hit = takenName(name);
+    if (hit && hit !== oldActive) {
+      if (!quiet) await confirmText(t('exists'), hit, t('ok'));
       return false;
     }
-    clearTimeout(vaultWriteTimer);
     if (active) files[active] = editor.value;
+    await flushWrites(); // altfel ultimele taste rămân legate de numele vechi
     var before = {};
     Object.keys(files).forEach(function (fn) { before[fn] = files[fn]; });
     var oldBase = baseName(oldActive), newBase = baseName(name);
@@ -3754,13 +3761,12 @@
   $('menuDeleteBtn').addEventListener('click', function () { closeNoteMenu(); deleteNote(active); });
   async function deleteNote(victim, quiet) {
     if (canvases[victim] != null) return deleteCanvas(victim, quiet);
-    if (!files[victim]) return false;
+    if (files[victim] == null) return false;
     var ok = quiet || await confirmText(
       displayName(victim),
       t('deleteConfirm') + ' „' + victim + '”?\n' + (vaultMode === 'electron' ? (lang === 'ro' ? 'Va fi mutată în coș (Setări → Coș); poți anula imediat din notificare.' : 'It will be moved to the trash (Settings → Trash); you can undo right away from the toast.') : (lang === 'ro' ? 'Poți anula imediat din notificare.' : 'You can undo right away from the toast.')),
       t('delete'));
     if (!ok) return false;
-    clearTimeout(vaultWriteTimer);
     if (active && active !== victim) files[active] = editor.value;
     var deletedBody = files[victim];
     pushHistory(victim, deletedBody, 'before-delete');
@@ -3778,8 +3784,7 @@
         actionLabel: roDel ? 'Anulează' : 'Undo',
         duration: 8000,
         onAction: async function () {
-          if (files[victim]) return;
-          clearTimeout(vaultWriteTimer);
+          if (files[victim] != null) return;
           files[victim] = deletedBody;
           await writeVaultFile(victim, deletedBody);
           renderFileList(searchEl.value || '');
@@ -3794,7 +3799,8 @@
   }
   async function createNoteAt(rel) {
     if (!rel) return;
-    if (!files[rel]) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
+    rel = takenName(rel) || rel;
+    if (files[rel] == null) { files[rel] = templateFor(displayName(rel)); await writeVaultFile(rel, files[rel]); }
     openFile(rel); setView('editor'); editor.focus();
   }
   function filesIn(prefix) { return Object.keys(files).concat(Object.keys(canvases)).filter(function (n) { return n.indexOf(prefix) === 0; }); }
@@ -3845,7 +3851,7 @@
       { icon: '↗', label: ro ? 'Deschide' : 'Open', fn: function () { openFile(name); } },
       { icon: '⧉', label: ro ? 'Duplică' : 'Duplicate', fn: async function () {
         var base = baseName(name), k = 2, rel;
-        do { rel = normalizeName(base + ' ' + k++); } while (files[rel]);
+        do { rel = normalizeName(base + ' ' + k++); } while (takenName(rel));
         files[rel] = name === active ? editor.value : files[name];
         await writeVaultFile(rel, files[rel]); openFile(rel);
       } },
@@ -4003,11 +4009,11 @@
     pairs.forEach(function (p) {
       var rawName = String(p.name || '');
       var isMd = /\.(md|markdown|mkd)$/i.test(rawName);
-      var text = p.text;
+      var text = lf(p.text);
       if (isMd && MdImport) { text = MdImport.toOrg(text, rawName); converted++; }
       var name = normalizeName(isMd ? rawName.replace(/\.(md|markdown|mkd)$/i, '') : rawName) || ('Nota-' + Date.now() + '.org');
       var base = name, k = 2;
-      while (files[name]) { name = baseName(base) + '-' + (k++) + '.org'; }
+      while (takenName(name)) { name = baseName(base) + '-' + (k++) + '.org'; }
       files[name] = text; added.push(name); if (!first) first = name;
     });
     if (first) {
@@ -4883,6 +4889,7 @@
     for (var i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
     await dir.removeEntry(parts[parts.length - 1]);
   }
+  function lf(text) { return String(text).replace(/\r\n/g, '\n'); } // restul codului împarte liniile doar după \n
   async function scanBrowserDir(dir, prefix, out) {
     for await (const entry of dir.values()) {
       var rel = prefix ? prefix + '/' + entry.name : entry.name;
@@ -4891,7 +4898,7 @@
         (out.folders = out.folders || []).push(rel);
         await scanBrowserDir(entry, rel, out);
       } else if (entry.kind === 'file' && /\.(org|canvas)$/i.test(entry.name)) {
-        out.push({ path: rel, content: await (await entry.getFile()).text() });
+        out.push({ path: rel, content: lf(await (await entry.getFile()).text()) });
       }
     }
     return out;
@@ -4912,7 +4919,14 @@
       try { await bridge().renameVaultFile(from, to); return true; } catch (e) { return false; }
     }
     if (vaultMode === 'browser' && vaultHandle) {
-      try { await browserWrite(to, files[from] || ''); await browserDelete(from); return true; } catch (e) { return false; }
+      try {
+        // doar majuscule schimbate: pe Windows e același fișier, deci ștergerea trebuie să fie prima
+        var same = to.toLowerCase() === from.toLowerCase();
+        if (same) await browserDelete(from);
+        await browserWrite(to, files[from] || '');
+        if (!same) await browserDelete(from);
+        return true;
+      } catch (e) { return false; }
     }
     return false;
   }
@@ -4926,14 +4940,30 @@
   function scheduleVaultWrite() {
     noteEdited();
     if (vaultMode === 'memory' || !active) return;
-    var rel = active, content = editor.value;
-    clearTimeout(vaultWriteTimer);
-    vaultWriteTimer = setTimeout(async function write() {
+    var rel = active;
+    clearTimeout(noteWriteTimers[rel]);
+    noteWriteTimers[rel] = setTimeout(async function write() {
       // în timpul sincronizării nu atingem fișierele
-      if (syncing) { vaultWriteTimer = setTimeout(write, 500); return; }
-      var ok = await writeVaultFile(rel, content);
-      if (ok) { if (rel === active) lastDiskContent = content; refreshGitStatus(); }
+      if (syncing) { noteWriteTimers[rel] = setTimeout(write, 500); return; }
+      if (await writePendingNote(rel)) refreshGitStatus();
     }, 500);
+  }
+  // Scrie textul de acum al notei, nu cel de la programare; o notă ștearsă sau redenumită între timp nu reapare.
+  async function writePendingNote(rel) {
+    clearTimeout(noteWriteTimers[rel]); delete noteWriteTimers[rel];
+    var content = files[rel];
+    if (content == null || !(await writeVaultFile(rel, content))) return false;
+    if (rel === active) lastDiskContent = content;
+    return true;
+  }
+  // Scrie acum tot ce așteaptă: la ieșire, înainte de redenumire, de sincronizare sau de alt folder.
+  async function flushWrites() {
+    var notes = Object.keys(noteWriteTimers), boards = Object.keys(canvasWriteTimers);
+    for (var n = 0; n < notes.length; n++) await writePendingNote(notes[n]);
+    for (var i = 0; i < boards.length; i++) {
+      clearTimeout(canvasWriteTimers[boards[i]]); delete canvasWriteTimers[boards[i]];
+      if (canvases[boards[i]] != null) await writeVaultFile(boards[i], canvases[boards[i]]);
+    }
   }
 
   function updateVaultUI() {
@@ -4962,7 +4992,9 @@
     var nf = {}, nc = {}, openPath = activeCanvas;
     (data.files || []).forEach(function (f) { if (f && f.path) (isCanvasPath(f.path) ? nc : nf)[f.path] = f.content || ''; });
     // un canvas cu o scriere în așteptare rămâne cel din aplicație
-    if (!preserveDirty) Object.keys(canvasWriteTimers).forEach(function (p) { clearTimeout(canvasWriteTimers[p]); delete canvasWriteTimers[p]; });
+    if (!preserveDirty) [canvasWriteTimers, noteWriteTimers].forEach(function (timers) {
+      Object.keys(timers).forEach(function (p) { clearTimeout(timers[p]); delete timers[p]; });
+    });
     var busy = Object.keys(canvasWriteTimers);
     if (preserveDirty && canvasView && canvasView.isEditing()) busy.push(openPath);
     busy.forEach(function (p) { if (nc[p] != null && canvases[p] != null) nc[p] = canvases[p]; });
@@ -4970,6 +5002,8 @@
     if (preserveDirty && active && nf[active] != null && editor.value !== lastDiskContent && editor.value !== nf[active]) {
       dirtyText = editor.value; dirtyActive = active; incomingActive = nf[active];
     }
+    // la fel și notele cu o scriere în așteptare
+    Object.keys(noteWriteTimers).forEach(function (p) { if (files[p] != null) nf[p] = files[p]; });
     files = nf;
     canvases = nc;
     folders = {};
@@ -4981,7 +5015,7 @@
     }
     if (dirtyActive && files[dirtyActive] != null) files[dirtyActive] = dirtyText;
     tabs = tabs.filter(isDoc);
-    if (!files[active]) {
+    if (files[active] == null) {
       var pref = Object.keys(files).filter(function (n) { return /bine ai venit|welcome/i.test(n); })[0];
       active = pref || Object.keys(files).sort()[0];
     }
@@ -4998,6 +5032,7 @@
 
   async function openElectronVault(useDialog, savedRoot) {
     if (!bridge()) return false;
+    await flushWrites(); // în folderul vechi, cât mai e deschis
     var data = useDialog ? await bridge().selectVault() : await bridge().openVault(savedRoot);
     if (!data || !data.root) return false;
     try { localStorage.setItem('orgvault.vaultRoot', data.root); } catch (e) { /* noop */ }
@@ -5013,6 +5048,7 @@
     }
     try {
       var handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      await flushWrites();
       vaultHandle = handle;
       var arr = await scanBrowserDir(handle, '', []);
       applyFolderData({ files: arr, folders: arr.folders }, 'browser', handle.name, false);
@@ -5119,7 +5155,7 @@
       renderConflicts(st);
       st.changes.slice(0, 40).forEach(function (ch) {
         var b = el('button', '', ch.code + '  ' + ch.path);
-        b.addEventListener('click', function () { if (files[ch.path]) openFile(ch.path); });
+        b.addEventListener('click', function () { if (files[ch.path] != null) openFile(ch.path); });
         changesEl.appendChild(b);
       });
       setGitButtons({ gitSyncBtn: true, gitPullBtn: true, gitRemoteBtn: !!st.remote });
@@ -5137,6 +5173,7 @@
     statusEl.className = 'git-status';
     statusEl.textContent = t('syncing');
     try {
+      await flushWrites();
       var res = null;
       if (kind === 'init') res = await bridge().gitInit();
       else if (kind === 'pull') res = await bridge().gitPull();
@@ -5269,6 +5306,9 @@
     if (!raw) return null;
     var rel = normalizeName(raw);
     if (!rel) return null;
+    var hit = takenName(rel);
+    if (hit && s.filePath !== 'vault:' + hit) { await confirmText(t('exists'), hit, t('ok')); return null; }
+    rel = hit || rel;
     s.filePath = 'vault:' + rel; s.fileLabel = rel;
     files[rel] = s.body;
     await writeVaultFile(rel, s.body);
@@ -5665,7 +5705,7 @@
           var g = el('div', 'grow', ''); g.appendChild(el('span', '', it.rel)); g.appendChild(el('small', '', it.stamp.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*$/, '$1-$2-$3 $4:$5')));
           var bR = el('button', 'btn small', ro2 ? 'Restaurează' : 'Restore'); bR.type = 'button';
           bR.addEventListener('click', async function () {
-            try { var rel = await bridge().trashRestore(it.id); await reloadCurrentFolder(); closeModal(); if (files[rel]) openFile(rel); }
+            try { var rel = await bridge().trashRestore(it.id); await reloadCurrentFolder(); closeModal(); if (files[rel] != null) openFile(rel); }
             catch (e) { g.lastChild.textContent = '✕ ' + String(e && e.message || e).slice(0, 80); }
           });
           row.appendChild(g); row.appendChild(bR); trashBox.appendChild(row);
@@ -5726,7 +5766,6 @@
     var prev = files[name] != null ? files[name] : '';
     if (prev === body) return;
     pushHistory(name, prev, 'before-restore');
-    clearTimeout(vaultWriteTimer);
     files[name] = body;
     if (active === name) {
       editor.value = body;
@@ -5744,7 +5783,6 @@
       actionLabel: ro ? 'Anulează' : 'Undo',
       duration: 8000,
       onAction: async function () {
-        clearTimeout(vaultWriteTimer);
         files[name] = prev;
         if (active === name) {
           editor.value = prev;
@@ -5971,7 +6009,6 @@
   async function setNoteText(name, text) {
     files[name] = text;
     if (name === active) {
-      clearTimeout(vaultWriteTimer);
       editor.value = text; lastDiskContent = text; updatePreview(); updateCursorPos();
     }
     await writeVaultFile(name, text);
@@ -6017,6 +6054,7 @@
     var raw = await showDialog({ title: ro ? 'Mută în altă notă' : 'Move to another note', label: ro ? 'Notița destinație (poate fi nouă)' : 'Target note (may be new)', input: true, list: 'noteNames' });
     if (!raw || name !== active) return;
     var target = normalizeName(String(raw));
+    target = target && takenName(target) || target;
     if (!target || target === name) return;
     var cut = Org.extractSubtree(editor.value, line);
     if (!cut) return;
@@ -6061,7 +6099,7 @@
     syncing = true;
     try {
       // întâi scriem pe disc ce e în editor
-      clearTimeout(vaultWriteTimer);
+      await flushWrites();
       if (active && editor.value !== lastDiskContent && await writeVaultFile(active, editor.value)) lastDiskContent = editor.value;
       var before = editor.value, name = active;
       var r = autoSyncOn() ? await bridge().gitAutoSync() : { state: '' };
@@ -6073,7 +6111,6 @@
       lastSyncState = r.state;
       var d = driveLinked ? await syncDrive(force === true) : {};
       if (r.pulled || r.state === 'conflict' || d.pulled) {
-        clearTimeout(vaultWriteTimer);
         await reloadCurrentFolder();
         // ai scris în aceeași notă care a venit modificată: păstrăm textul tău, iar cealaltă versiune intră în istoric
         if (name === active && editor.value !== before && lastDiskContent !== before && lastDiskContent !== editor.value) {
@@ -6088,15 +6125,10 @@
     } catch (e) { showSyncState('error'); }
     finally { syncing = false; }
   }
-  // Ieșire din aplicație: așteaptă sincronizarea în curs, scrie tablele rămase, apoi mai sincronizează o dată.
+  // Ieșire din aplicație: așteaptă sincronizarea în curs, scrie ce a rămas, apoi mai sincronizează o dată.
   async function syncBeforeQuit() {
-    if (!syncOn()) return;
     while (syncing) await new Promise(function (done) { setTimeout(done, 100); });
-    var boards = Object.keys(canvasWriteTimers);
-    for (var i = 0; i < boards.length; i++) {
-      clearTimeout(canvasWriteTimers[boards[i]]); delete canvasWriteTimers[boards[i]];
-      if (canvases[boards[i]] != null) await writeVaultFile(boards[i], canvases[boards[i]]);
-    }
+    await flushWrites();
     await runAutoSync();
   }
   function noteEdited() {
@@ -6278,7 +6310,7 @@
     var body = (item.kind === 'DEADLINE' ? (ro ? 'Termen: ' : 'Deadline: ') : (ro ? 'Programat: ' : 'Scheduled: ')) + time + ' · ' + noteTitle;
     var go = function () {
       if (bridge() && bridge().showWindow) bridge().showWindow(); else window.focus();
-      if (name && files[name]) openFile(name, item.line);
+      if (name && files[name] != null) openFile(name, item.line);
     };
     showToast('⏰ ' + title + ' — ' + body, 'ok', { actionLabel: ro ? 'Deschide' : 'Open', duration: 24 * 3600000, onAction: go, more: [
       { label: '+10 min', fn: function () { snooze(item, name, noteTitle, Date.now() + 10 * 60000); } },
@@ -6376,6 +6408,7 @@
     name = String(name).trim();
     if (!validVaultName(name)) { showToast(ro ? 'Nume de folder nevalid.' : 'Invalid folder name.', 'err'); return false; }
     try {
+      await flushWrites();
       if (bridge()) {
         var data = await bridge().createVault(name);
         if (!data || !data.root) return false;

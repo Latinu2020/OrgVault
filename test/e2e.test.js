@@ -6,7 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const { _electron: electron } = require('playwright-core');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -38,14 +38,9 @@ async function waitUntil(fn, message, timeout = 10000) {
   const check = (msg) => { passed++; console.log('ok - ' + msg); };
 
   try {
-    electronApp = await electron.launch({
-      args: [ROOT, '--no-sandbox', '--disable-gpu'],
-      env: Object.assign({}, process.env, {
-        ORGVAULT_USER_DATA: userData,
-        ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
-      }),
-      timeout: 60000
-    });
+    const args = [ROOT, '--no-sandbox', '--disable-gpu'];
+    const envFor = (profile) => Object.assign({}, process.env, { ORGVAULT_USER_DATA: profile, ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' });
+    electronApp = await electron.launch({ args, env: envFor(userData), timeout: 60000 });
 
     const mainPage = await electronApp.firstWindow({ timeout: 30000 });
     const consoleErrors = [];
@@ -314,6 +309,55 @@ async function waitUntil(fn, message, timeout = 10000) {
     assert(!fs.existsSync(ghost) || fs.readFileSync(ghost, 'utf8').includes('nodes'), 'no empty ghost file');
     check('A canvas removed outside does not come back empty');
 
+    // ---- scrieri în așteptare, sfârșituri de linie Windows, coș, a doua pornire ----
+    const disk = (f) => fs.readFileSync(path.join(vaultDir, f), 'utf8');
+    const type = (text) => mainPage.evaluate((v) => { const e = document.getElementById('editor'); e.value = v; e.dispatchEvent(new Event('input')); }, text);
+    fs.writeFileSync(path.join(vaultDir, 'First.org'), '* First\n');
+    fs.writeFileSync(path.join(vaultDir, 'Second.org'), '* Second\n');
+    fs.writeFileSync(path.join(vaultDir, 'Windows.org'), '* TODO Pay rent\r\nSCHEDULED: <2027-01-01>\r\n');
+    await waitUntil(() => findFile('Windows').count(), 'the new notes appear');
+    await findFile('First').click();
+    await type('* First edited\n');
+    await findFile('Second').click();
+    await type('* Second edited\n');
+    await waitUntil(() => disk('First.org') === '* First edited\n' && disk('Second.org') === '* Second edited\n', 'both edits reach the disk');
+    await type('* Second again\n');
+    await findFile('Second').click({ button: 'right' });
+    await mainPage.getByText('Rename', { exact: false }).last().click();
+    await mainPage.evaluate(() => { document.getElementById('promptInput').value = 'Third'; document.getElementById('promptOk').click(); });
+    await waitUntil(() => disk('Third.org') === '* Second again\n', 'the last edit follows the new name');
+    await sleep(800);
+    assert(!fs.existsSync(path.join(vaultDir, 'Second.org')), 'the old name does not come back');
+    check('Edits made just before switching or renaming a note are saved');
+
+    await mainPage.click('#ribbonKanban');
+    await mainPage.click('#modalBody .kb-bar .seg button:nth-child(2)');
+    await waitUntil(async () => (await mainPage.textContent('#modalBody')).includes('Pay rent'), 'task from a CRLF note');
+    await mainPage.keyboard.press('Escape');
+    assert(disk('Windows.org').includes('\r\n'), 'reading does not rewrite the file');
+    check('Tasks are found in notes with Windows line endings');
+
+    const restored = await mainPage.evaluate(async () => {
+      const b = window.orgvaultElectron, out = [];
+      for (const text of ['one', 'two']) {
+        await b.writeVaultFile('Bin.org', text);
+        await b.deleteVaultFile('Bin.org');
+        const id = (await b.trashList()).find((x) => x.rel === 'Bin.org').id;
+        await b.writeVaultFile('Bin.org', 'current');
+        out.push(await b.trashRestore(id));
+      }
+      return out;
+    });
+    assert.deepStrictEqual(restored.map(disk), ['one', 'two']);
+    assert.strictEqual(disk('Bin.org'), 'current');
+    check('Restoring twice from the trash keeps both versions');
+
+    await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).hide());
+    const second = spawn(electronApp.process().spawnfile, args, { env: envFor(userData), stdio: 'ignore' });
+    try { await waitUntil(() => second.exitCode !== null, 'the second copy closes by itself', 20000); } finally { second.kill(); }
+    await waitUntil(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('index.html')).isVisible()), 'the open window comes back');
+    check('Starting the app again shows the window that is already open');
+
     // ---- sincronizare automată cu un depozit Git real ----
     const remote = path.join(tmpDir, 'remote.git');
     const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();
@@ -327,6 +371,45 @@ async function waitUntil(fn, message, timeout = 10000) {
     await waitUntil(async () => (await mainPage.locator('#syncStatus').textContent()).includes('synced'), 'auto-sync runs at start', 30000);
     assert(git(remote, 'log', '--oneline', 'main').includes('OrgVault auto'), 'notes reached the remote');
     check('Auto-sync sends the vault to the Git remote');
+
+    // ---- Commit & Push și Pull manuale, cu modificări pe ambele calculatoare ----
+    await mainPage.evaluate(() => localStorage.setItem('orgvault.autosync', '0'));
+    await mainPage.reload();
+    await waitUntil(() => findFile('Alpha').count(), 'vault reopens');
+    const other = path.join(tmpDir, 'other');
+    git(tmpDir, 'clone', remote, other);
+    git(other, 'config', 'user.name', 'e2e');
+    git(other, 'config', 'user.email', 'e2e@example.invalid');
+    const api = (fn, ...a) => mainPage.evaluate(([f, x]) => window.orgvaultElectron[f](...x).then((r) => r, (e) => ({ error: String(e) })), [fn, a]);
+    const lf = (s) => s.replace(/\r\n/g, '\n');
+    const CLASH = 'Ședință.org';
+    fs.writeFileSync(path.join(vaultDir, CLASH), '* start\n');
+    assert(!(await api('gitSync', 'start')).error);
+    git(other, 'pull');
+    const fromOther = (text) => { fs.writeFileSync(path.join(other, CLASH), text); git(other, 'commit', '-am', 'other'); git(other, 'push'); };
+    fromOther('* other\n');
+    fs.writeFileSync(path.join(vaultDir, CLASH), '* mine\n');
+    assert((await api('gitSync', 'mine')).error.includes('OV_CONFLICT:' + CLASH), 'the conflict is reported');
+    assert((await api('gitSync', 'again')).error.includes('OV_CONFLICT'), 'and stays until it is resolved');
+    assert.strictEqual(git(remote, 'show', 'main:' + CLASH), '* other\n', 'nothing broken is sent');
+    let state = await api('gitResolve', CLASH, 'local');
+    assert(!state.error && !state.conflicts.length, JSON.stringify(state));
+    assert.strictEqual(lf(disk(CLASH)), '* mine\n', '“local” is the version from this computer');
+    assert(!(await api('gitSync', 'done')).error);
+    assert.strictEqual(git(remote, 'show', 'main:' + CLASH), '* mine\n');
+    check('Commit & Push stops at a conflict and never sends conflict markers');
+
+    git(other, 'pull');
+    git(other, 'rm', CLASH); git(other, 'commit', '-m', 'delete'); git(other, 'push');
+    fs.writeFileSync(path.join(vaultDir, CLASH), '* mine 2\n');
+    assert((await api('gitPull')).error.includes('OV_CONFLICT:' + CLASH));
+    state = await api('gitResolve', CLASH, 'remote');
+    assert(!state.error && !state.conflicts.length, JSON.stringify(state));
+    assert(!fs.existsSync(path.join(vaultDir, CLASH)), 'the deletion is accepted');
+    assert(!(await api('gitSync', 'deleted')).error);
+    check('A note deleted on the other computer can be resolved');
+    await mainPage.reload();
+    await waitUntil(() => findFile('Alpha').count(), 'vault reopens');
 
     // ---- Google Drive, prin procesul principal real; doar serviciul Google este simulat ----
     await electronApp.evaluate(({ shell, safeStorage }) => {
@@ -384,6 +467,23 @@ async function waitUntil(fn, message, timeout = 10000) {
     await closed;
     assert.strictEqual(fs.readFileSync(sentFile, 'utf8'), '* Written just before quitting\n');
     check('Quitting right after an edit still sends it to Drive');
+
+    // ---- la fel, fără nicio sincronizare ----
+    const plainDir = path.join(tmpDir, 'plain');
+    fs.mkdirSync(plainDir);
+    fs.writeFileSync(path.join(plainDir, 'Solo.org'), '* Solo\n');
+    electronApp = await electron.launch({ args, env: envFor(path.join(tmpDir, 'userdata2')), timeout: 60000 });
+    const solo = await electronApp.firstWindow({ timeout: 30000 });
+    await solo.waitForSelector('#fileList', { state: 'attached', timeout: 20000 });
+    await solo.evaluate((root) => localStorage.setItem('orgvault.vaultRoot', root), plainDir);
+    await solo.reload();
+    await waitUntil(async () => (await solo.inputValue('#editor')) === '* Solo\n', 'the plain vault opens');
+    await solo.evaluate(() => { const e = document.getElementById('editor'); e.value = '* Last words\n'; e.dispatchEvent(new Event('input')); });
+    const soloClosed = new Promise((r) => electronApp.process().once('exit', r));
+    await electronApp.evaluate(({ app }) => { app.quit(); });
+    await soloClosed;
+    assert.strictEqual(fs.readFileSync(path.join(plainDir, 'Solo.org'), 'utf8'), '* Last words\n');
+    check('Quitting right after an edit saves it without any sync');
 
     console.log('\nToate cele ' + passed + ' verificări E2E au trecut.');
   } finally {

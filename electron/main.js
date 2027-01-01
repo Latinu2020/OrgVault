@@ -14,6 +14,13 @@ if (process.env.ORGVAULT_USER_DATA) {
   try { app.setPath('userData', process.env.ORGVAULT_USER_DATA); } catch (e) { /* ignore */ }
 }
 
+// O singură instanță: a doua ar porni pe același profil, fără vault și fără sticky notes.
+const firstInstance = app.requestSingleInstanceLock();
+if (!firstInstance) app.quit();
+app.on('second-instance', (event, argv) => {
+  if (!isQuitting && !argv.includes('--startup-stickies')) showMain();
+});
+
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
@@ -63,6 +70,7 @@ function createWindow() {
 
 function showMain() {
   if (!mainWindow || mainWindow.isDestroyed()) { createWindow(); return; }
+  if (mainWindow.isMinimized()) mainWindow.restore();
   if (!mainWindow.isVisible()) mainWindow.show();
   mainWindow.focus();
 }
@@ -165,7 +173,7 @@ async function scanVault(root) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) { folders.push(path.relative(root, full).split(path.sep).join('/')); await walk(full); }
       else if (entry.isFile() && /\.(org|canvas)$/i.test(entry.name)) {
-        const content = await fs.promises.readFile(full, 'utf8');
+        const content = (await fs.promises.readFile(full, 'utf8')).replace(/\r\n/g, '\n'); // restul codului împarte liniile doar după \n
         files.push({ path: path.relative(root, full).split(path.sep).join('/'), content });
       }
     }
@@ -319,8 +327,9 @@ ipcMain.handle('vault:trash-list', async () => {
 ipcMain.handle('vault:trash-restore', async (event, payload) => {
   const from = safeVaultPath('.trash/' + String(payload.id));
   const rel = String(payload.id).slice(String(payload.id).indexOf('/') + 1);
-  let to = safeVaultPath(rel);
-  if (fs.existsSync(to)) to = to.replace(/(\.[^.\\/]+)?$/, ' (restaurat)$1');
+  const original = safeVaultPath(rel);
+  let to = original;
+  for (let n = 1; fs.existsSync(to); n++) to = original.replace(/(\.[^.\\/]+)?$/, ' (restaurat' + (n > 1 ? ' ' + n : '') + ')$1');
   await fs.promises.mkdir(path.dirname(to), { recursive: true });
   await fs.promises.rename(from, to);
   return path.relative(vaultRoot, to).split(path.sep).join('/');
@@ -472,7 +481,8 @@ function gitHandle(channel, fn) {
 }
 function runGit(args) {
   return new Promise((resolve, reject) => {
-    execFile('git', args, {
+    // quotepath: altfel Git scrie „Ședință.org” ca "\310\230edin..." și fișierul nu mai e găsit
+    execFile('git', ['-c', 'core.quotepath=false', ...args], {
       cwd: vaultRoot,
       timeout: 120000,
       windowsHide: true,
@@ -519,15 +529,25 @@ async function gitStatusData() {
   return { isRepo: true, root: vaultRoot, branch, remote, ahead, behind, changes, conflicts: await conflictFiles(), merging: mergeInProgress() };
 }
 
-async function gitPullInternal(steps) {
+async function gitCommitAll(message) {
+  await runGit(['add', '-A']);
+  try { return (await runGit(['commit', '-m', message])).stdout.split('\n')[0] || ''; }
+  catch (e) { if (/nothing to commit|no changes added/i.test(e.output || '')) return null; throw e; }
+}
+// Întâi commit, apoi pull: cu --autostash, un conflict lăsa marcajele <<<<<<< în notă, iar Git raporta succes.
+async function gitPullInternal(steps, message) {
   const st = await gitStatusData();
+  if (st.conflicts.length) throw new Error('OV_CONFLICT:' + st.conflicts.join('|'));
+  if (st.branch === 'HEAD') throw new Error(tr('HEAD detașat', 'Detached HEAD'));
+  const done = await gitCommitAll(message);
+  steps.push(done === null ? tr('nimic de commitat', 'nothing to commit') : 'commit ✓ ' + done);
   if (!st.remote) { steps.push(tr('fără remote origin — fără pull', 'no origin remote — pull skipped')); return; }
   await runGit(['fetch', 'origin']);
   steps.push('fetch ✓');
   let hasUpstream = true;
   try { await runGit(['rev-parse', '--abbrev-ref', '@{u}']); } catch (e) { hasUpstream = false; }
   if (hasUpstream) {
-    try { await runGit(['pull', '--no-rebase', '--no-edit', '--autostash']); }
+    try { await runGit(['pull', '--no-rebase', '--no-edit']); }
     catch (e) {
       const c = await conflictFiles();
       if (c.length) throw new Error('OV_CONFLICT:' + c.join('|'));
@@ -548,7 +568,7 @@ gitHandle('git:init', async () => {
 gitHandle('git:autosync', async () => autoSync(vaultRoot));
 gitHandle('git:pull', async () => {
   const steps = [];
-  try { await gitPullInternal(steps); }
+  try { await gitPullInternal(steps, 'OrgVault sync'); }
   catch (e) { throw gitError(e); }
   return { steps: steps.join('\n'), status: await gitStatusData() };
 });
@@ -568,15 +588,7 @@ gitHandle('git:sync', async (event, payload) => {
       steps.push('merge ✓');
       merged = true;
     }
-    if (!merged) await gitPullInternal(steps);
-    await runGit(['add', '-A']);
-    try {
-      const c = await runGit(['commit', '-m', (payload && payload.message) || 'OrgVault sync']);
-      steps.push('commit ✓ ' + (c.stdout.split('\n')[0] || ''));
-    } catch (e) {
-      if (/nothing to commit|no changes added/i.test(e.output || '')) steps.push('nimic de commitat');
-      else throw e;
-    }
+    if (!merged) await gitPullInternal(steps, (payload && payload.message) || 'OrgVault sync');
     await runGit(['push', '-u', 'origin', before.branch]);
     steps.push('push ✓ ' + before.branch);
   } catch (e) { throw gitError(e); }
@@ -587,6 +599,13 @@ gitHandle('git:resolve', async (event, payload) => {
   const file = String((payload && payload.path) || '');
   const abs = safeVaultPath(file);
   try {
+    // varianta aleasă poate fi o ștergere: atunci nu există ce prelua, notița se șterge
+    const side = { local: '2', remote: '3' }[payload.choice];
+    const stages = (await runGit(['ls-files', '-u', '--', file])).stdout.split('\n').filter(Boolean).map((l) => l.split(/\s/)[2]);
+    if (side && stages.length && !stages.includes(side)) {
+      await runGit(['rm', '-q', '--', file]);
+      return gitStatusData();
+    }
     if (payload.choice === 'local') await runGit(['checkout', '--ours', '--', file]);
     else if (payload.choice === 'remote') await runGit(['checkout', '--theirs', '--', file]);
     else {
@@ -1040,6 +1059,7 @@ function allowVideoEmbeds() {
 app.whenReady().then(allowVideoEmbeds);
 
 app.whenReady().then(() => {
+  if (!firstInstance) return;
   app.setAppUserModelId('app.orgvault.desktop'); // necesar pentru notificări Windows
   Menu.setApplicationMenu(null);
   createWindow();

@@ -314,6 +314,13 @@ check('opțiunea breaks păstrează rândurile scrise unul sub altul', () => {
   assert(Org.render('unu\ndoi').includes('>unu doi</p>'));
 });
 
+check('o repetare zilnică sau săptămânală începută acum mulți ani apare în continuare', () => {
+  assert.deepStrictEqual(Org.expandRepeats('<2020-01-01 Wed +1d>', '2027-01-01', '2027-01-03'), ['2027-01-01', '2027-01-02', '2027-01-03']);
+  assert.deepStrictEqual(Org.expandRepeats('<2000-01-03 Mon +2w>', '2027-01-01', '2027-01-31'), ['2027-01-11', '2027-01-25']);
+  assert.deepStrictEqual(Org.expandRepeats('<2027-01-02 Sat +3d>', '2027-01-01', '2027-01-08'), ['2027-01-02', '2027-01-05', '2027-01-08']);
+  assert.deepStrictEqual(Org.expandRepeats('<2027-01-02 Sat +0d>', '2027-01-01', '2027-01-08'), ['2027-01-02']);
+  assert.strictEqual(Org.shiftTimestamp('<2020-01-01 Wed ++1d>', '2027-01-01'), '<2027-01-02 Sat ++1d>');
+});
 check('sarcinile unui vault mare nu se recitesc la fiecare calendar', () => {
   const texts = Array.from({ length: 50 }, (_, i) => '* TODO t' + i + '\nSCHEDULED: <2026-01-01>\n');
   const first = texts.map(Org.parseAgendaItems);

@@ -59,6 +59,14 @@ async function check(name, fn) { await fn(); passed++; console.log('ok -', name)
     git(a, 'merge', '--abort');
   });
 
+  await check('un conflict într-o notă cu diacritice are numele ei adevărat', async () => {
+    git(a, 'fetch'); git(a, 'reset', '--hard', 'origin/main');
+    write(b, 'Ședință.org', '* b\n'); await autoSync(b);
+    write(a, 'Ședință.org', '* a\n');
+    assert.deepStrictEqual((await autoSync(a)).files, ['Ședință.org']);
+    git(a, 'merge', '--abort');
+  });
+
   await check('fără conexiune păstrează modificările local', async () => {
     git(b, 'remote', 'set-url', 'origin', path.join(tmp, 'lipsa.git'));
     write(b, 'off.org', '* offline\n');

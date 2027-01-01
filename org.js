@@ -326,7 +326,7 @@
     var today = /(\d{4})-(\d{2})-(\d{2})/.exec(todayIso || '');
     var t = today ? [+today[1], +today[2], +today[3]] : [p.y, p.m, p.d];
     var r = p.repeater, next = stepDate(r.kind === '.+' ? t : [p.y, p.m, p.d], r);
-    if (r.kind === '++') { var guard = 0; while (isoOf(next[0], next[1], next[2]) <= isoOf(t[0], t[1], t[2]) && guard++ < 1000) next = stepDate(next, r); }
+    if (r.kind === '++') { var guard = 0; while (isoOf(next[0], next[1], next[2]) <= isoOf(t[0], t[1], t[2]) && guard++ < 1e5) next = stepDate(next, r); }
     return ts.replace(/(\d{4}-\d{2}-\d{2})(\s+[A-Za-z]{2,}\.?)?/, function (all, d, w) {
       return isoOf(next[0], next[1], next[2]) + (w ? ' ' + dowOf(next) : '');
     });
@@ -335,13 +335,18 @@
   function expandRepeats(ts, fromIso, toIso) {
     var p = parseTimestamp(ts), out = [];
     if (!p) return out;
-    var cur = [p.y, p.m, p.d], n = 0;
+    var cur = [p.y, p.m, p.d], n = 0, r = p.repeater;
+    // zilele și săptămânile sar direct la interval: o repetare zilnică veche de ani ar depăși limita de pași
+    if (r && r.n && (r.unit === 'd' || r.unit === 'w')) {
+      var gap = (Date.parse(fromIso) - Date.UTC(p.y, p.m - 1, p.d)) / 864e5;
+      if (gap > 0) cur = stepDate(cur, { n: Math.ceil(gap / (r.n * (r.unit === 'w' ? 7 : 1))) * r.n, unit: r.unit });
+    }
     do {
       var iso = isoOf(cur[0], cur[1], cur[2]);
       if (iso > toIso) break;
       if (iso >= fromIso) out.push(iso);
-      if (!p.repeater) break;
-      cur = stepDate(cur, p.repeater);
+      if (!r || !r.n) break;
+      cur = stepDate(cur, r);
     } while (++n < 800);
     return out;
   }
