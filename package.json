@@ -4,7 +4,7 @@
   "productName": "OrgVault",
   "description": "Org Mode notes rendered in org-modern style, with an Obsidian-like interface. Notițe Org Mode randate org-modern, interfață tip Obsidian.",
   "author": "Latinu2020",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
@@ -19,7 +19,7 @@
   "build": {
     "appId": "app.orgvault.desktop",
     "productName": "OrgVault",
-    "copyright": "Copyright © OrgVault",
+    "copyright": "Copyright © 2026 Florin Rotaru",
     "files": [
       "index.html",
       "styles.css",
@@ -38,6 +38,8 @@
       "canvas.css",
       "appearance.js",
       "fonts/**",
+      "LICENSE",
+      "NOTICE",
       "THIRD-PARTY-NOTICES.txt",
       "sticky.html",
       "sticky.css",

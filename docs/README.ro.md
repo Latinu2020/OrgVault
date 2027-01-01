@@ -8,7 +8,7 @@
 
 **Instalare:** descarcă din [ultimul release](https://github.com/Latinu2020/OrgVault/releases/latest) fie `OrgVault-Setup-x.y.z.exe` (instalare per utilizator, **fără drepturi de administrator**), fie `OrgVault-Portable.exe` (fără instalare). Pornește aplicația și alege **Deschide folder vault**.
 
-Licență: [MIT](../LICENSE).
+Licență: [Apache 2.0](../LICENSE) © 2026 Florin Rotaru. Versiunile până la 3.16.1 inclusiv au fost publicate sub MIT.
 
 Executabilele nu sunt încă semnate digital: la prima pornire, Windows SmartScreen poate afișa un avertisment — alege **Mai multe informații → Rulează oricum**.
 
