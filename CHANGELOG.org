@@ -399,3 +399,17 @@ inner headlines.
 - Temă nouă „Obsidian”, implicită la instalările noi / New "Obsidian" theme, the default for new installs.
 - În ferestre înguste, nota ocupă tot spațiul când panoul din stânga e închis / In narrow windows the note fills the space when the left panel is closed.
 - La ieșirea din aplicație se sincronizează ultimele modificări (Google Drive și Git) / Quitting the app syncs the latest changes (Google Drive and Git).
+
+* OrgVault 3.16.1 — Notițe mai în siguranță / Safer notes
+- „Commit & Push” și „Pull” fac întâi commit: la un conflict, marcajele =<<<<<<<= nu mai ajung în notițe / Commit & Push and Pull commit first, so a conflict no longer puts =<<<<<<<= markers in notes.
+- Conflictele se pot rezolva și la notițe cu diacritice în nume sau șterse pe celălalt calculator / Conflicts can be resolved for notes with diacritics in the name or deleted on the other computer.
+- A doua pornire a aplicației arată fereastra deja deschisă / Starting the app again shows the window that is already open.
+- Ultimele modificări se salvează și când schimbi repede notița, o redenumești sau închizi aplicația / The last edits are saved when you quickly switch notes, rename or quit.
+- O notiță nouă nu mai poate înlocui una cu același nume scris cu alte majuscule / A new note can no longer replace one whose name differs only in capitals.
+- Salvarea întreruptă nu mai lasă o notiță pe jumătate, iar coșul păstrează toate versiunile restaurate / An interrupted save no longer leaves half a note, and the trash keeps every restored version.
+- „Anulează” la o proprietate nu mai scrie „false” / Cancel on a property no longer writes "false".
+- Notițele goale se pot deschide, redenumi și șterge / Empty notes can be opened, renamed and deleted.
+- Sarcinile apar și din fișiere cu sfârșit de linie Windows; repetările vechi nu mai dispar, iar cele lunare din 31 nu mai alunecă pe 28 / Tasks show from files with Windows line endings; old repeats no longer vanish and monthly ones on the 31st no longer drift to the 28th.
+- Salvarea e mai ușoară în vaulturi mari: se recitește doar fișierul schimbat / Saving is lighter in large vaults: only the changed file is read again.
+- Linkurile web se deschid în browserul tău / Web links open in your browser.
+- Semnul =|= în tabele lipite din Excel, imaginile cu apostrof la export, „or” între ghilimele în interogări și „Deadline:” în calendarul în engleză / The =|= sign in tables pasted from Excel, pictures with an apostrophe in exports, "or" inside quotes in queries, and "Deadline:" in the English calendar.
